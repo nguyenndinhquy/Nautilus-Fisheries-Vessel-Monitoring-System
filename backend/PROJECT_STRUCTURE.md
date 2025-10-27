@@ -11,6 +11,7 @@ src/
 │   │
 │   ├── auth/               # Module xác thực người dùng.
 │   │   ├── auth.controller.ts  # Tầng controller, nhận request và trả về response.
+│   │   ├── auth.repository.ts  # Tầng repository, tương tác trực tiếp với database.
 │   │   ├── auth.route.ts       # Định nghĩa các API endpoint cho module auth.
 │   │   ├── auth.service.ts     # Tầng service, xử lý business logic.
 │   │   └── auth.validation.ts  # Định nghĩa các schema để validate request body.
@@ -62,6 +63,7 @@ src/
 2.  **`api/{feature}/{feature}.route.ts`**: Router của module xử lý request.
 3.  **`core/middlewares/*.middleware.ts`**: Các middleware (nếu có) được thực thi (ví dụ: `authenticate` để kiểm tra token, `validate` để kiểm tra dữ liệu).
 4.  **`api/{feature}/{feature}.controller.ts`**: Controller nhận request đã được xử lý, gọi service tương ứng để thực hiện business logic.
-5.  **`api/{feature}/{feature}.service.ts`**: Service xử lý logic nghiệp vụ, tương tác với database (thông qua Prisma trong `core/config/db.config.ts`).
-6.  **Controller -> Response**: Service trả kết quả về cho Controller, Controller định dạng và gửi response về cho client.
-7.  **`core/middlewares/error.middleware.ts`**: Nếu có lỗi xảy ra ở bất kỳ đâu, middleware lỗi sẽ bắt lại và gửi về một response lỗi có cấu trúc thống nhất.
+5.  **`api/{feature}/{feature}.service.ts`**: Service xử lý logic nghiệp vụ, gọi đến repository để thao tác với dữ liệu.
+6.  **`api/{feature}/{feature}.repository.ts`**: Repository thực hiện các truy vấn đến database (thông qua Prisma).
+7.  **Controller -> Response**: Service trả kết quả về cho Controller, Controller định dạng và gửi response về cho client.
+8.  **`core/middlewares/error.middleware.ts`**: Nếu có lỗi xảy ra ở bất kỳ đâu, middleware lỗi sẽ bắt lại và gửi về một response lỗi có cấu trúc thống nhất.
