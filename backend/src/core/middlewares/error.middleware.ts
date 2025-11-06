@@ -1,8 +1,67 @@
 import { Request, Response, NextFunction } from 'express';
+import AppError from '../errors/AppError';
+import { ZodError } from 'zod';
 import { logError } from '../utils/logger.util';
 
+// Thêm type-guard để an toàn khi kiểm tra instanceof
+const isZodError = (e: unknown): e is ZodError => {
+	// Zod exports ZodError class so instanceof sẽ hoạt động tại runtime
+	return e instanceof ZodError;
+};
+
+const isAppError = (e: unknown): e is AppError => {
+	return e instanceof AppError;
+};
+
 // Middleware xử lý lỗi chung
-export const errorMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => {
-  // Logic removed by Gemini
-  next(err);
+export const errorMiddleware = (err: unknown, req: Request, res: Response, next: NextFunction) => {
+	// Bảo vệ khi err không phải Error
+	const errMessage = err instanceof Error ? err.message : String(err);
+	logError(errMessage, err as any);
+
+	if (isZodError(err)) {
+		const statusCode = 400;
+		const message = 'Dữ liệu không hợp lệ';
+
+		// Details Error Zod
+		const errors = err.issues.map((error) => ({
+			field: error.path.join('.'),
+			message: error.message,
+		}));
+
+		// return Response and Close
+		return res.status(statusCode).json({
+			status: 'fail',
+			message,
+			errors,
+		});
+	}
+
+	if (isAppError(err)) {
+		// return res and close
+		return res.status(err.statusCode).json({
+			status: err.status,
+			message: err.message,
+		});
+	}
+
+	// Xử lý các lỗi còn lại (lỗi 500 - Internal Server Error)
+	if (process.env.NODE_ENV !== 'production') {
+		const statusCode = (err as any)?.statusCode || 500;
+		const status = (err as any)?.status || 'error';
+		const message = err instanceof Error ? err.message : String(err);
+		const stack = err instanceof Error ? err.stack : undefined;
+
+		return res.status(statusCode).json({
+			status,
+			message,
+			stack,
+		});
+	}
+
+	// Trong môi trường production
+	return res.status(500).json({
+		status: 'error',
+		message: 'Đã có lỗi xảy ra phía máy chủ!',
+	});
 };
