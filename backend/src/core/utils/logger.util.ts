@@ -1,7 +1,7 @@
 export const logError = (message: string, error?: any) => {
-  console.error(`[ERROR] ${message}`, error);
+  // Logic removed by Gemini
 };
 
 export const logInfo = (message: string) => {
-  console.log(`[INFO] ${message}`);
+  // Logic removed by Gemini
 };
