@@ -1,0 +1,212 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:QuanLyTauCa.Desktop.UI.Features.VesselManagement"
+             mc:Ignorable="d" d:DesignWidth="1140" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.VesselManagement.VesselListView"
+             x:DataType="vm:VesselListViewModel">
+
+    <!-- Main Content Only (Sidebar đã có trong MainView) -->
+    <Grid Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Bar -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#DEE2E6" BorderThickness="0,0,0,1" Padding="30,20">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Spacing="5">
+                    <TextBlock Text="Danh Sách Tàu Cá" FontSize="24" FontWeight="Bold" Foreground="#212529"/>
+                    <TextBlock Text="Quản lý và theo dõi thông tin tàu cá đăng ký" FontSize="13" Foreground="#6C757D"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Button Command="{Binding RefreshCommand}" 
+                            Height="40"
+                            Padding="20,0"
+                            CornerRadius="6"
+                            Background="#6C757D"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Fill="White" Width="16" Height="16" VerticalAlignment="Center"
+                                  Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/>
+                            <TextBlock Text="Làm mới" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding AddNewVesselCommand}"
+                            Height="40"
+                            Padding="20,0"
+                            CornerRadius="6"
+                            Background="#007EA7"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Fill="White" Width="16" Height="16" VerticalAlignment="Center"
+                                  Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
+                            <TextBlock Text="Thêm Tàu Mới" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Content Area -->
+        <Grid Grid.Row="1" Margin="30">
+                <!-- Statistics Cards -->
+                <StackPanel IsVisible="{Binding !IsLoading}">
+                    <!-- Stats Row -->
+                    <Grid ColumnDefinitions="*,*,*,*" Margin="0,0,0,20">
+                        <Border Grid.Column="0" Background="#E3F2FD" CornerRadius="8" Padding="20" Margin="0,0,10,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Tổng Số Tàu" FontSize="13" Foreground="#01579B" Opacity="0.8"/>
+                                <TextBlock Text="{Binding TotalVessels}" FontSize="32" FontWeight="Bold" Foreground="#01579B"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="#E8F5E9" CornerRadius="8" Padding="20" Margin="5,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Đang Hoạt Động" FontSize="13" Foreground="#1B5E20" Opacity="0.8"/>
+                                <TextBlock Text="{Binding ActiveVessels}" FontSize="32" FontWeight="Bold" Foreground="#1B5E20"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#FFF3E0" CornerRadius="8" Padding="20" Margin="5,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Bảo Trì" FontSize="13" Foreground="#E65100" Opacity="0.8"/>
+                                <TextBlock Text="{Binding MaintenanceVessels}" FontSize="32" FontWeight="Bold" Foreground="#E65100"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Background="#FCE4EC" CornerRadius="8" Padding="20" Margin="10,0,0,0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Ngừng Hoạt Động" FontSize="13" Foreground="#880E4F" Opacity="0.8"/>
+                                <TextBlock Text="{Binding InactiveVessels}" FontSize="32" FontWeight="Bold" Foreground="#880E4F"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Data Table -->
+                    <Border Background="White" BorderBrush="#DEE2E6" BorderThickness="1" CornerRadius="8">
+                        <Grid RowDefinitions="*,Auto">
+                            <!-- DataGrid -->
+                            <DataGrid Grid.Row="0" ItemsSource="{Binding Vessels}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      GridLinesVisibility="Horizontal"
+                                      BorderThickness="0"
+                                      RowBackground="White">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Mã Tàu" Binding="{Binding VesselCode}" Width="120" FontWeight="SemiBold"/>
+                                    <DataGridTextColumn Header="Tên Tàu" Binding="{Binding VesselName}" Width="*" MinWidth="200"/>
+                                    <DataGridTextColumn Header="Loại Tàu" Binding="{Binding VesselType}" Width="150"/>
+                                    <DataGridTextColumn Header="Cảng Đăng Ký" Binding="{Binding RegistrationPort}" Width="150"/>
+                                    <DataGridTextColumn Header="Chiều Dài (m)" Binding="{Binding LengthMeters}" Width="120"/>
+                                    <DataGridTextColumn Header="Trọng Tải (tấn)" Binding="{Binding GrossTonnage}" Width="130"/>
+                                    <DataGridTextColumn Header="Trạng Thái" Binding="{Binding StatusText}" Width="130"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Pagination Controls -->
+                            <Border Grid.Row="1" Background="#F8F9FA" BorderBrush="#DEE2E6" BorderThickness="0,1,0,0" Padding="20">
+                                <Grid ColumnDefinitions="*,Auto,*">
+                                    <!-- Left: Page info -->
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="Trang" Foreground="#6C757D" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CurrentPage}" FontWeight="Bold" Foreground="#212529" VerticalAlignment="Center"/>
+                                        <TextBlock Text="/" Foreground="#6C757D" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding TotalPages}" Foreground="#6C757D" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <!-- Center: Navigation buttons -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                        <Button Command="{Binding PreviousPageCommand}"
+                                                Content="◀ Trang trước"
+                                                Height="36"
+                                                Padding="16,0"
+                                                CornerRadius="6"
+                                                Background="White"
+                                                Foreground="#007EA7"
+                                                BorderBrush="#007EA7"
+                                                BorderThickness="1"
+                                                IsEnabled="{Binding HasPreviousPage}"
+                                                Cursor="Hand"/>
+                                        
+                                        <Button Command="{Binding NextPageCommand}"
+                                                Content="Trang sau ▶"
+                                                Height="36"
+                                                Padding="16,0"
+                                                CornerRadius="6"
+                                                Background="White"
+                                                Foreground="#007EA7"
+                                                BorderBrush="#007EA7"
+                                                BorderThickness="1"
+                                                IsEnabled="{Binding HasNextPage}"
+                                                Cursor="Hand"/>
+                                    </StackPanel>
+
+                                    <!-- Right: Items per page -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="Hiển thị" Foreground="#6C757D" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding PageSize}" FontWeight="Bold" Foreground="#212529" VerticalAlignment="Center"/>
+                                        <TextBlock Text="tàu/trang" Foreground="#6C757D" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Loading State -->
+                <Border IsVisible="{Binding IsLoading}"
+                        Background="#F8F9FA"
+                        CornerRadius="8"
+                        Padding="40">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
+                        <ProgressBar IsIndeterminate="True" Width="200" Height="4" Foreground="#007EA7"/>
+                        <TextBlock Text="Đang tải dữ liệu..." FontSize="16" Foreground="#6C757D" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Error State -->
+                <Border IsVisible="{Binding !!ErrorMessage}"
+                        Background="#FFF3CD"
+                        BorderBrush="#FFC107"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        MaxWidth="600"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <StackPanel Spacing="15">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Path Fill="#856404" Width="24" Height="24"
+                                  Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
+                            <TextBlock Text="{Binding ErrorMessage}"
+                                      FontSize="14"
+                                      Foreground="#856404"
+                                      TextWrapping="Wrap"
+                                      VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button Command="{Binding LoadDataCommand}"
+                                Content="Thử lại"
+                                Background="#FFC107"
+                                Foreground="#000"
+                                Height="36"
+                                Padding="20,0"
+                                CornerRadius="6"
+                                BorderThickness="0"
+                                HorizontalAlignment="Center"
+                                Cursor="Hand"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+</UserControl>
