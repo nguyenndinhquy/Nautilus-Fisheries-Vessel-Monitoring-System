@@ -1,32 +1,47 @@
 import jwt from 'jsonwebtoken';
+import { config } from '../config';
+import AppError  from '../errors/AppError';
 
-// Define the structure of the JWT payload
 export interface JwtPayload {
     userId: string;
     role: string;
-    // Thêm các thuộc tính khác nếu cần, ví dụ: iat, exp
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_access_secret_key_here'; // Nên là một chuỗi ngẫu nhiên, mạnh mẽ
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'your_refresh_secret_key_here'; // Nên là một chuỗi ngẫu nhiên, mạnh mẽ
-const JWT_EXPIRES_IN = '1h'; // Access token hết hạn sau 1 giờ
-const JWT_REFRESH_EXPIRES_IN = '7d'; // Refresh token hết hạn sau 7 ngày
+const JWT_EXPIRES_IN = '1h';
+const JWT_REFRESH_EXPIRES_IN = '7d';
 
 export const generateToken = (payload: JwtPayload): string => {
-	return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN }); // Ký payload với secret và thời gian hết hạn
+    return jwt.sign(payload, config.JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 };
 
 export const generateRefreshToken = (payload: JwtPayload): string => {
-	return jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN }); // Ký payload với refresh secret và thời gian hết hạn
+    return jwt.sign(payload, config.JWT_REFRESH_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN });
 };
 
 export const verifyToken = (token: string): JwtPayload => {
-	// Hàm này sẽ ném lỗi nếu token không hợp lệ hoặc hết hạn
-	return jwt.verify(token, JWT_SECRET) as JwtPayload; // Ép kiểu kết quả về JwtPayload
+    try {
+        return jwt.verify(token, config.JWT_SECRET) as JwtPayload;
+    } catch (error) {
+        if (error instanceof jwt.TokenExpiredError) {
+            throw new AppError('Token đã hết hạn', 401);
+        }
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new AppError('Token không hợp lệ', 401);
+        }
+        throw new AppError('Lỗi xác thực token', 401);
+    }
 };
 
 export const verifyRefreshToken = (token: string): JwtPayload => {
-	// Hàm này sẽ ném lỗi nếu token không hợp lệ hoặc hết hạn
-	
-	return jwt.verify(token, JWT_REFRESH_SECRET) as JwtPayload; // Ép kiểu kết quả về JwtPayload
+    try {
+        return jwt.verify(token, config.JWT_REFRESH_SECRET) as JwtPayload;
+    } catch (error) {
+        if (error instanceof jwt.TokenExpiredError) {
+            throw new AppError('Refresh token đã hết hạn', 401);
+        }
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new AppError('Refresh token không hợp lệ', 401);
+        }
+        throw new AppError('Lỗi xác thực refresh token', 401);
+    }
 };

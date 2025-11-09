@@ -1,60 +1,63 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyToken, JwtPayload } from '../utils/jwt.util';
-import AppError from '../errors/AppError';
-import { logError } from '../utils/logger.util';
+import  AppError  from '../errors/AppError';
+import { logWarn } from '../utils/logger.util';
 
-// Extend Express Request to add User information
-export interface AuthRequest extends Request {
-	// Tái sử dụng JwtPayload để đảm bảo tính nhất quán
-	user?: JwtPayload;
+declare global {
+    namespace Express {
+        interface Request {
+            user?: JwtPayload;
+        }
+    }
 }
 
-// Middleware Auth JWT
-export const authenticate = (req: AuthRequest, _res: Response, next: NextFunction) => {
-	try {
-		// 1. Lấy token từ header Authorization
-		const authHeader = req.headers.authorization;
-		if (!authHeader || !authHeader.startsWith('Bearer ')) {
-			throw new AppError('Không có token xác thực hoặc định dạng không hợp lệ.', 401);
-		}
+export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+        const authHeader = req.headers.authorization;
+        
+        if (!authHeader) {
+            throw new AppError('Token không được cung cấp', 401);
+        }
 
-		const token = authHeader.split(' ')[1];
+        if (!authHeader.startsWith('Bearer ')) {
+            throw new AppError('Token phải có định dạng Bearer', 401);
+        }
 
-		// 2. Xác thực token
-		// verifyToken sẽ ném lỗi nếu token không hợp lệ, được bắt bởi khối catch.
-		// Nếu thành công, nó sẽ trả về payload đã được xác thực.
-		const decoded = verifyToken(token);
+        const token = authHeader.substring(7);
+        
+        if (!token) {
+            throw new AppError('Token không được cung cấp', 401);
+        }
 
-		// 3. Gắn payload đã giải mã vào req.user
-		req.user = decoded;
-		next();
-	} catch (error) {
-		// Log lỗi xác thực và chuyển cho middleware xử lý lỗi chung
-		logError('Authentication failed', error);
-		next(error);
-	}
+        const decoded = verifyToken(token);
+        req.user = decoded;
+        next();
+    } catch (error) {
+        logWarn('Authentication failed', { 
+            ip: req.ip, 
+            userAgent: req.get('User-Agent'),
+            path: req.path 
+        });
+        next(error);
+    }
 };
 
-// Middleware check role (Use after Authenticate)
-export const authorize = (...allowedRoles: string[]) => {
-	return (req: AuthRequest, _res: Response, next: NextFunction) => {
-		try {
-			// 1. Đảm bảo authenticate đã chạy và req.user tồn tại
-			if (!req.user || !req.user.role) {
-				throw new AppError('Không có thông tin người dùng để phân quyền. Hãy đảm bảo authenticate middleware đã chạy trước.', 403);
-			}
+export const authorize = (...roles: string[]) => {
+    return (req: Request, res: Response, next: NextFunction): void => {
+        if (!req.user) {
+            throw new AppError('Chưa xác thực', 401);
+        }
 
-			// 2. Kiểm tra xem vai trò của người dùng có nằm trong danh sách cho phép không
-			if (!allowedRoles.includes(req.user.role)) {
-				throw new AppError('Bạn không có quyền truy cập tài nguyên này.', 403);
-			}
+        if (!roles.includes(req.user.role)) {
+            logWarn('Authorization failed', { 
+                userId: req.user.userId,
+                requiredRoles: roles,
+                userRole: req.user.role,
+                path: req.path
+            });
+            throw new AppError('Không có quyền truy cập', 403);
+        }
 
-			// 3. Nếu có quyền, chuyển sang middleware/controller tiếp theo
-			next();
-		} catch (error) {
-			// Log lỗi phân quyền và chuyển cho middleware xử lý lỗi chung
-			logError('Authorization failed', error);
-			next(error);
-		}
-	};
+        next();
+    };
 };
