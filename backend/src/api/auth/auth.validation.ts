@@ -1,46 +1,151 @@
 import { z } from 'zod';
+import { UserRole } from '@prisma/client';
 
-export const registerSchema = z.object({
-  username: z.string().min(3).max(50),
-  password: z.string().min(6),
-  email: z.string().email(),
-  phone: z.string(),
-  role: z.enum(['admin', 'government', 'fleet_owner', 'fisherman']),
+const passthroughObject = z.object({}).passthrough();
+
+const toLowerCase = (value: string): string => value.toLowerCase();
+
+const usernameSchema = z
+	.string({ required_error: 'Username is required' })
+	.trim()
+	.min(4, 'Username must be at least 4 characters long')
+	.max(32, 'Username must not exceed 32 characters')
+	.regex(/^[a-zA-Z0-9._-]+$/, 'Username may only contain letters, numbers, dot, underscore, and hyphen');
+
+const basePasswordSchema = z
+	.string({ required_error: 'Password is required' })
+	.min(8, 'Password must be at least 8 characters long')
+	.max(128, 'Password must not exceed 128 characters');
+
+const strongPasswordSchema = basePasswordSchema.regex(
+	/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/,
+	'Password must include upper and lower case letters, a number, and a special character'
+);
+
+const emailSchema = z
+	.string({ required_error: 'Email is required' })
+	.trim()
+	.email('Email is not valid')
+	.max(100, 'Email must not exceed 100 characters')
+	.transform(toLowerCase);
+
+const optionalEmailSchema = emailSchema.optional();
+
+const phoneSchema = z
+	.string()
+	.trim()
+	.regex(/^[+]?\d{9,15}$/u, 'Phone number must contain 9 to 15 digits and may start with +')
+	.optional();
+
+const requestSchema = <T extends z.ZodTypeAny>(body: T) =>
+	z.object({
+		body,
+		query: passthroughObject,
+		params: passthroughObject,
+	});
+
+const registerBodySchema = z
+	.object({
+		username: usernameSchema,
+		password: strongPasswordSchema,
+		confirmPassword: z.string({ required_error: 'Please confirm your password' }),
+		email: optionalEmailSchema,
+		phone: phoneSchema,
+		role: z.nativeEnum(UserRole, { errorMap: () => ({ message: 'Role is not valid' }) }).optional(),
+		isActive: z.boolean().optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.password !== data.confirmPassword) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: 'Passwords do not match',
+				path: ['confirmPassword'],
+			});
+		}
+	})
+	.transform(({ confirmPassword, ...rest }) => rest);
+
+const loginBodySchema = z.discriminatedUnion('username', [
+    z.object({
+        username: usernameSchema,
+        email: z.undefined().optional(),
+        password: basePasswordSchema,
+        rememberMe: z.boolean().optional().default(false),
+    }),
+    z.object({
+        username: z.undefined().optional(), 
+        email: emailSchema,
+        password: basePasswordSchema,
+        rememberMe: z.boolean().optional().default(false),
+    })
+]);
+
+const refreshTokenBodySchema = z.object({
+	refreshToken: z.string({ required_error: 'Refresh token is required' }).min(10, 'Refresh token is not valid'),
 });
 
-export const loginSchema = z.object({
-  username: z.string().nonempty(),
-  password: z.string().nonempty(),
-});
+const forgotPasswordBodySchema = z
+	.object({
+		email: optionalEmailSchema,
+		username: usernameSchema.optional(),
+	})
+	.refine((data) => Boolean(data.email || data.username), {
+		message: 'Provide either email or username',
+		path: ['email'],
+	});
 
-export const changePasswordSchema = z.object({
-  oldPassword: z.string().nonempty(),
-  newPassword: z.string().min(6),
-});
+const resetPasswordBodySchema = z
+	.object({
+		token: z.string({ required_error: 'Reset token is required' }).min(10, 'Reset token is not valid'),
+		newPassword: strongPasswordSchema,
+		confirmPassword: z.string({ required_error: 'Please confirm your password' }),
+	})
+	.superRefine((data, ctx) => {
+		if (data.newPassword !== data.confirmPassword) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: 'Passwords do not match',
+				path: ['confirmPassword'],
+			});
+		}
+	})
+	.transform(({ confirmPassword, ...rest }) => rest);
 
-export const updateProfileSchema = z.object({
-  email: z.string().email().optional(),
-  phone: z.string().optional(),
-});
+const changePasswordBodySchema = z
+	.object({
+		currentPassword: basePasswordSchema,
+		newPassword: strongPasswordSchema,
+		confirmPassword: z.string({ required_error: 'Please confirm your password' }),
+	})
+	.superRefine((data, ctx) => {
+		if (data.newPassword === data.currentPassword) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: 'New password must be different from current password',
+				path: ['newPassword'],
+			});
+		}
 
-export const refreshTokenSchema = z.object({
-  refreshToken: z.string().nonempty(),
-});
+		if (data.newPassword !== data.confirmPassword) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: 'Passwords do not match',
+				path: ['confirmPassword'],
+			});
+		}
+	})
+	.transform(({ confirmPassword, ...rest }) => rest);
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().email(),
-});
+export const registerSchema = requestSchema(registerBodySchema);
+export const loginSchema = requestSchema(loginBodySchema);
+export const refreshTokenSchema = requestSchema(refreshTokenBodySchema);
+export const forgotPasswordSchema = requestSchema(forgotPasswordBodySchema);
+export const resetPasswordSchema = requestSchema(resetPasswordBodySchema);
+export const changePasswordSchema = requestSchema(changePasswordBodySchema);
 
-export const resetPasswordSchema = z.object({
-  token: z.string().nonempty(),
-  newPassword: z.string().min(6),
-});
-
-// Export the inferred types for use in controllers and services
-export type RegisterBody = z.infer<typeof registerSchema>;
-export type LoginBody = z.infer<typeof loginSchema>;
-export type ChangePasswordBody = z.infer<typeof changePasswordSchema>;
-export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;
-export type RefreshTokenBody = z.infer<typeof refreshTokenSchema>;
-export type ForgotPasswordBody = z.infer<typeof forgotPasswordSchema>;
-export type ResetPasswordBody = z.infer<typeof resetPasswordSchema>;
+export type RegisterBody = z.infer<typeof registerBodySchema>;
+export type LoginBody = z.infer<typeof loginBodySchema>;
+export type RefreshTokenBody = z.infer<typeof refreshTokenBodySchema>;
+export type ForgotPasswordBody = z.infer<typeof forgotPasswordBodySchema>;
+export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
+export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
