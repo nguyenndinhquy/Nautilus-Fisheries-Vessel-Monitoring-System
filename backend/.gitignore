@@ -173,3 +173,7 @@ yarn-error.log*
 # IDE / OS specific
 .DS_Store
 .vscode/
+
+# Project documentation
+PROJECT_STRUCTURE.md
+Gemini.md
