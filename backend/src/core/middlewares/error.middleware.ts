@@ -3,9 +3,7 @@ import AppError from '../errors/AppError';
 import { ZodError } from 'zod';
 import { logError } from '../utils/logger.util';
 
-// Thêm type-guard để an toàn khi kiểm tra instanceof
 const isZodError = (e: unknown): e is ZodError => {
-	// Zod exports ZodError class so instanceof sẽ hoạt động tại runtime
 	return e instanceof ZodError;
 };
 

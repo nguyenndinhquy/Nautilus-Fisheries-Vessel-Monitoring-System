@@ -16,7 +16,8 @@ const options: swaggerJsdoc.Options = {
     ],
   },
   // Đường dẫn đến các file chứa chú thích OpenAPI
-  apis: ['./src/features/**/*.route.ts'],
+  // Quét các route trong thư mục api thay vì features
+  apis: ['./src/api/**/*.route.ts'],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

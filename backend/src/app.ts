@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { PORT } from './core/config';
 import { errorMiddleware } from './core/middlewares/error.middleware';
 import { logInfo } from './core/utils/logger.util';
@@ -11,8 +13,12 @@ import swaggerSpec from './swagger';
 const app = express();
 
 // Middlewares
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
+// rate limit cơ bản cho toàn bộ API
+const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 });
+app.use('/api', apiLimiter);
 
 // API Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
