@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using QuanLyTauCa.Desktop.UI.Common.Services;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Auth;
 
@@ -36,6 +37,7 @@ public class RegisterViewModel : ViewModelBase
     private readonly IApiClient _apiClient;
     private readonly ISecureStorageService _secureStorage;
     private readonly ILoggingService _logger;
+    private readonly INavigationService _navigationService;
 
     private string _username = "";
     private string _password = "";
@@ -59,7 +61,25 @@ public class RegisterViewModel : ViewModelBase
     public string Password
     {
         get => _password;
-        set => this.RaiseAndSetIfChanged(ref _password, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _password, value);
+            
+            // Calculate password strength when password changes
+            PasswordStrength = CalculatePasswordStrength(value);
+            
+            // Validate password if not empty
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                ValidatePassword();
+            }
+            
+            // Also revalidate confirm password if it's not empty
+            if (!string.IsNullOrWhiteSpace(ConfirmPassword))
+            {
+                ValidateConfirmPassword();
+            }
+        }
     }
 
     public bool IsPasswordVisible
@@ -79,7 +99,16 @@ public class RegisterViewModel : ViewModelBase
     public string ConfirmPassword
     {
         get => _confirmPassword;
-        set => this.RaiseAndSetIfChanged(ref _confirmPassword, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _confirmPassword, value);
+            
+            // Validate confirm password if not empty
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                ValidateConfirmPassword();
+            }
+        }
     }
 
     public bool IsConfirmPasswordVisible
@@ -138,6 +167,64 @@ public class RegisterViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _isLoading, value);
     }
 
+    // Validation error properties
+    private string _usernameError = "";
+    private string _emailError = "";
+    private string _phoneError = "";
+    private string _fullNameError = "";
+    private string _passwordError = "";
+    private string _confirmPasswordError = "";
+    private string _roleError = "";
+    private int _passwordStrength = 0;
+
+    public string UsernameError
+    {
+        get => _usernameError;
+        set => this.RaiseAndSetIfChanged(ref _usernameError, value);
+    }
+
+    public string EmailError
+    {
+        get => _emailError;
+        set => this.RaiseAndSetIfChanged(ref _emailError, value);
+    }
+
+    public string PhoneError
+    {
+        get => _phoneError;
+        set => this.RaiseAndSetIfChanged(ref _phoneError, value);
+    }
+
+    public string FullNameError
+    {
+        get => _fullNameError;
+        set => this.RaiseAndSetIfChanged(ref _fullNameError, value);
+    }
+
+    public string PasswordError
+    {
+        get => _passwordError;
+        set => this.RaiseAndSetIfChanged(ref _passwordError, value);
+    }
+
+    public string ConfirmPasswordError
+    {
+        get => _confirmPasswordError;
+        set => this.RaiseAndSetIfChanged(ref _confirmPasswordError, value);
+    }
+
+    public string RoleError
+    {
+        get => _roleError;
+        set => this.RaiseAndSetIfChanged(ref _roleError, value);
+    }
+
+    public int PasswordStrength
+    {
+        get => _passwordStrength;
+        set => this.RaiseAndSetIfChanged(ref _passwordStrength, value);
+    }
+
     public ObservableCollection<UserRoleDto> Roles { get; } = new();
 
     public ICommand RegisterCommand { get; }
@@ -146,11 +233,13 @@ public class RegisterViewModel : ViewModelBase
     public RegisterViewModel(
         IApiClient apiClient,
         ISecureStorageService secureStorage,
-        ILoggingService logger)
+        ILoggingService logger,
+        INavigationService navigationService)
     {
         _apiClient = apiClient;
         _secureStorage = secureStorage;
         _logger = logger;
+        _navigationService = navigationService;
 
         RegisterCommand = new AsyncCommand(RegisterAsync);
         BackToLoginCommand = new AsyncCommand(BackToLoginAsync);
@@ -183,92 +272,22 @@ public class RegisterViewModel : ViewModelBase
                 IsLoading = true;
             });
 
-            // Validate inputs
-            if (string.IsNullOrWhiteSpace(Username))
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Vui lòng nhập tên đăng nhập";
-                    IsLoading = false;
-                });
-                return;
-            }
+            // Run all validations
+            bool isUsernameValid = await ValidateUsernameAsync();
+            bool isEmailValid = await ValidateEmailAsync();
+            bool isPhoneValid = ValidatePhone();
+            bool isFullNameValid = ValidateFullName();
+            bool isPasswordValid = ValidatePassword();
+            bool isConfirmPasswordValid = ValidateConfirmPassword();
+            bool isRoleValid = ValidateRole();
 
-            if (string.IsNullOrWhiteSpace(Password))
+            // Check if all validations passed
+            if (!isUsernameValid || !isEmailValid || !isPhoneValid || 
+                !isFullNameValid || !isPasswordValid || !isConfirmPasswordValid || !isRoleValid)
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    ErrorMessage = "Vui lòng nhập mật khẩu";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (Password.Length < 8)
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Mật khẩu phải có ít nhất 8 ký tự";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (Password != ConfirmPassword)
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Mật khẩu xác nhận không khớp";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(Email))
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Vui lòng nhập email";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (!Email.Contains("@"))
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Email không hợp lệ";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(Phone))
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Vui lòng nhập số điện thoại";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(FullName))
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Vui lòng nhập họ và tên";
-                    IsLoading = false;
-                });
-                return;
-            }
-
-            if (SelectedRole == null)
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ErrorMessage = "Vui lòng chọn vai trò";
+                    ErrorMessage = "Vui lòng kiểm tra lại các thông tin đã nhập";
                     IsLoading = false;
                 });
                 return;
@@ -281,15 +300,19 @@ public class RegisterViewModel : ViewModelBase
                 Email = Email.Trim(),
                 Phone = Phone.Trim(),
                 FullName = FullName.Trim(),
-                Role = SelectedRole.Value
+                Role = SelectedRole!.Value
             };
 
-            var response = await _apiClient.PostAsync<RegisterResponse>("/api/auth/register", registerDto);
+            // Use the new RegisterAsync method
+            var response = await _apiClient.RegisterAsync<RegisterResponse>(registerDto);
 
-            if (response?.Success == true)
+            if (response?.Success == true && response.Data != null)
             {
                 _logger.LogInformation($"User registered successfully: {Username}");
                 
+                // Auto-login: Try to get tokens from the response
+                // The backend should return tokens in the response for auto-login
+                // For now, we'll navigate to login as tokens structure needs verification
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     SuccessMessage = "Đăng ký thành công! Đang chuyển về trang đăng nhập...";
@@ -311,10 +334,11 @@ public class RegisterViewModel : ViewModelBase
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Network error during registration");
+            _logger.LogError(ex, "HTTP error during registration");
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                ErrorMessage = "Lỗi kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.";
+                // Use backend error message if available
+                ErrorMessage = ex.Message;
                 IsLoading = false;
             });
         }
@@ -323,42 +347,214 @@ public class RegisterViewModel : ViewModelBase
             _logger.LogError(ex, "Registration error");
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                ErrorMessage = ex.Message.Contains("đã tồn tại") || ex.Message.Contains("đã được đăng ký") 
-                    ? ex.Message 
-                    : "Đăng ký thất bại. Vui lòng thử lại.";
+                ErrorMessage = ex.Message;
                 IsLoading = false;
             });
         }
     }
 
+    private async Task<bool> ValidateUsernameAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Username))
+        {
+            UsernameError = "Tên đăng nhập không được để trống";
+            return false;
+        }
+
+        if (Username.Length < 3)
+        {
+            UsernameError = "Tên đăng nhập phải có ít nhất 3 ký tự";
+            return false;
+        }
+
+        if (Username.Length > 50)
+        {
+            UsernameError = "Tên đăng nhập không được quá 50 ký tự";
+            return false;
+        }
+
+        try
+        {
+            bool exists = await _apiClient.CheckUsernameExistsAsync(Username);
+            if (exists)
+            {
+                UsernameError = "Tên đăng nhập đã tồn tại";
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking username availability");
+            // Don't block registration if check fails
+        }
+
+        UsernameError = "";
+        return true;
+    }
+
+    private async Task<bool> ValidateEmailAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Email))
+        {
+            EmailError = "Email không được để trống";
+            return false;
+        }
+
+        if (!Email.Contains("@") || !Email.Contains("."))
+        {
+            EmailError = "Email không hợp lệ";
+            return false;
+        }
+
+        try
+        {
+            bool exists = await _apiClient.CheckEmailExistsAsync(Email);
+            if (exists)
+            {
+                EmailError = "Email đã được sử dụng";
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking email availability");
+            // Don't block registration if check fails
+        }
+
+        EmailError = "";
+        return true;
+    }
+
+    private bool ValidatePhone()
+    {
+        if (string.IsNullOrWhiteSpace(Phone))
+        {
+            PhoneError = "Số điện thoại không được để trống";
+            return false;
+        }
+
+        if (Phone.Length < 10)
+        {
+            PhoneError = "Số điện thoại phải có ít nhất 10 số";
+            return false;
+        }
+
+        PhoneError = "";
+        return true;
+    }
+
+    private bool ValidateFullName()
+    {
+        if (string.IsNullOrWhiteSpace(FullName))
+        {
+            FullNameError = "Họ và tên không được để trống";
+            return false;
+        }
+
+        if (FullName.Length < 2)
+        {
+            FullNameError = "Họ và tên phải có ít nhất 2 ký tự";
+            return false;
+        }
+
+        FullNameError = "";
+        return true;
+    }
+
+    private bool ValidatePassword()
+    {
+        if (string.IsNullOrWhiteSpace(Password))
+        {
+            PasswordError = "Mật khẩu không được để trống";
+            return false;
+        }
+
+        if (Password.Length < 8)
+        {
+            PasswordError = "Mật khẩu phải có ít nhất 8 ký tự";
+            return false;
+        }
+
+        if (Password.Length > 100)
+        {
+            PasswordError = "Mật khẩu không được quá 100 ký tự";
+            return false;
+        }
+
+        // Calculate password strength
+        PasswordStrength = CalculatePasswordStrength(Password);
+
+        PasswordError = "";
+        return true;
+    }
+
+    private bool ValidateConfirmPassword()
+    {
+        if (string.IsNullOrWhiteSpace(ConfirmPassword))
+        {
+            ConfirmPasswordError = "Vui lòng xác nhận mật khẩu";
+            return false;
+        }
+
+        if (Password != ConfirmPassword)
+        {
+            ConfirmPasswordError = "Mật khẩu xác nhận không khớp";
+            return false;
+        }
+
+        ConfirmPasswordError = "";
+        return true;
+    }
+
+    private bool ValidateRole()
+    {
+        if (SelectedRole == null)
+        {
+            RoleError = "Vui lòng chọn vai trò";
+            return false;
+        }
+
+        RoleError = "";
+        return true;
+    }
+
+    private int CalculatePasswordStrength(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password)) return 0;
+
+        int strength = 0;
+
+        // Length check
+        if (password.Length >= 8) strength++;
+        if (password.Length >= 12) strength++;
+
+        // Contains lowercase
+        if (password.Any(char.IsLower)) strength++;
+
+        // Contains uppercase
+        if (password.Any(char.IsUpper)) strength++;
+
+        // Contains digit
+        if (password.Any(char.IsDigit)) strength++;
+
+        // Contains special character
+        if (password.Any(c => !char.IsLetterOrDigit(c))) strength++;
+
+        // Normalize to 0-4 scale
+        if (strength >= 6) return 4; // Very strong
+        if (strength >= 5) return 3; // Strong
+        if (strength >= 3) return 2; // Medium
+        if (strength >= 2) return 1; // Weak
+        return 0; // Very weak
+    }
+
     private async Task BackToLoginAsync()
     {
-        // Quick navigation without loading state
-        await Task.Run(async () =>
+        // Use navigation service to navigate back to login
+        // This ensures LoginCompleted event handler is properly attached
+        await Task.Run(() =>
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                try
-                {
-                    var mainWindow = Avalonia.Application.Current?.ApplicationLifetime 
-                        is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop 
-                        ? desktop.MainWindow as Views.MainWindow 
-                        : null;
-
-                    if (mainWindow != null)
-                    {
-                        var loginView = new QuanLyTauCa.Desktop.UI.Features.Authentication.LoginView
-                        {
-                            DataContext = new QuanLyTauCa.Desktop.UI.Features.Authentication.LoginViewModel(_apiClient, _secureStorage, _logger)
-                        };
-                        mainWindow.Content = loginView;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error navigating back to login");
-                }
-            });
+            _navigationService.NavigateToLogin();
         });
     }
 }

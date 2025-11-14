@@ -2,14 +2,17 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using Avalonia.ReactiveUI;
 using System;
 using System.Linq;
-using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
-using QuanLyTauCa.Desktop.UI.Features.VesselManagement;
+using QuanLyTauCa.Desktop.UI.Features.Vessels;
 using QuanLyTauCa.Desktop.UI.Features.Authentication;
 using QuanLyTauCa.Desktop.UI.ViewModels;
 using QuanLyTauCa.Desktop.UI.Views;
+using ReactiveUI;
 
 namespace QuanLyTauCa.Desktop.UI;
 
@@ -19,6 +22,9 @@ public partial class App : Avalonia.Application
 
     public override void Initialize()
     {
+        // Align ReactiveUI with Avalonia's dispatcher to keep command notifications on the UI thread.
+    RxApp.MainThreadScheduler = AvaloniaScheduler.Instance;
+
         AvaloniaXamlLoader.Load(this);
         
         // Configure Dependency Injection
@@ -60,8 +66,25 @@ public partial class App : Avalonia.Application
                     mainViewModel.CurrentView = vesselListView;
                     
                     // Set user info (từ login response)
-                    // TODO: Get actual user info from login response
-                    mainViewModel.SetUserInfo(loginViewModel.Username ?? "Người dùng", "admin@fvmms.gov.vn", "admin");
+                     // Use User data populated by LoginViewModel if available
+                     var user = loginViewModel.CurrentUser;
+                     if (user != null)
+                     {
+                         mainViewModel.SetUserInfo(
+                             user.Username,
+                             user.Email ?? string.Empty, 
+                             user.Role ?? string.Empty,
+                             user.AvatarUrl,
+                             user.FullName,
+                             user.Phone);
+
+                         vesselListViewModel.SetCurrentUserRole(user.Role);
+                     }
+                     else
+                     {
+                         mainViewModel.SetUserInfo(loginViewModel.Username ?? "Người dùng", string.Empty, string.Empty);
+                         vesselListViewModel.SetCurrentUserRole(null);
+                     }
                     
                     // Handle logout request
                     mainViewModel.LogoutRequested += (s, e) =>

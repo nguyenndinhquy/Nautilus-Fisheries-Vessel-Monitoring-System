@@ -1,10 +1,12 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Threading;
 using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
+using QuanLyTauCa.Application.Common.Models;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
 
 namespace QuanLyTauCa.Desktop.UI.Features.UserProfile;
@@ -141,9 +143,9 @@ public class UserProfileViewModel : ViewModelBase
         {
             await Dispatcher.UIThread.InvokeAsync(() => IsLoading = true);
 
-            var response = await _apiClient.GetAsync<UserProfileResponse>("/api/users/profile");
+            var response = await _apiClient.GetCurrentUserProfileAsync();
 
-            if (response?.Success == true && response.Data != null)
+            if (response.Success && response.Data != null)
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -156,6 +158,16 @@ public class UserProfileViewModel : ViewModelBase
                     Role = GetRoleLabel(response.Data.Role ?? "");
                 });
             }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            _logger.LogError(httpEx, "HTTP error loading user profile");
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                ErrorMessage = httpEx.StatusCode == HttpStatusCode.Unauthorized
+                    ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+                    : "Không thể tải thông tin người dùng";
+            });
         }
         catch (Exception ex)
         {
@@ -186,16 +198,16 @@ public class UserProfileViewModel : ViewModelBase
                 IsLoading = true;
             });
 
-            var updateDto = new UpdateProfileDto
+            var updateDto = new UpdateUserProfileRequest
             {
                 Email = Email,
                 Phone = Phone,
                 FullName = FullName
             };
 
-            var response = await _apiClient.PutAsync<UserProfileResponse>("/api/auth/profile", updateDto);
+            var response = await _apiClient.UpdateUserProfileAsync(updateDto);
 
-            if (response?.Success == true)
+            if (response.Success)
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -210,17 +222,33 @@ public class UserProfileViewModel : ViewModelBase
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    ErrorMessage = response?.Message ?? "Cập nhật thất bại";
+                    ErrorMessage = string.IsNullOrWhiteSpace(response.Message)
+                        ? "Cập nhật thất bại"
+                        : response.Message;
                 });
             }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            _logger.LogError(httpEx, "HTTP error updating profile");
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                ErrorMessage = httpEx.StatusCode switch
+                {
+                    HttpStatusCode.BadRequest => "Dữ liệu không hợp lệ. Vui lòng kiểm tra và thử lại.",
+                    HttpStatusCode.Conflict => "Email hoặc số điện thoại đã được sử dụng.",
+                    HttpStatusCode.Unauthorized => "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+                    _ => "Lỗi khi cập nhật thông tin"
+                };
+            });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to update profile");
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                ErrorMessage = ex.Message.Contains("đã được sử dụng") 
-                    ? ex.Message 
+                ErrorMessage = ex.Message.Contains("đã được sử dụng")
+                    ? ex.Message
                     : "Lỗi khi cập nhật thông tin";
             });
         }
@@ -299,15 +327,9 @@ public class UserProfileViewModel : ViewModelBase
                 return;
             }
 
-            var changePasswordDto = new ChangePasswordDto
-            {
-                OldPassword = CurrentPassword,
-                NewPassword = NewPassword
-            };
+            var response = await _apiClient.ChangePasswordAsync(CurrentPassword, NewPassword);
 
-            var response = await _apiClient.PutAsync<GenericResponse>("/api/auth/change-password", changePasswordDto);
-
-            if (response?.Success == true)
+            if (response.Success)
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -325,20 +347,31 @@ public class UserProfileViewModel : ViewModelBase
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    ErrorMessage = response?.Message ?? "Đổi mật khẩu thất bại";
+                    ErrorMessage = string.IsNullOrWhiteSpace(response.Message)
+                        ? "Đổi mật khẩu thất bại"
+                        : response.Message;
                 });
             }
         }
-        catch (Exception ex)
+        catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Failed to change password");
+            var statusCode = HttpStatusCode.InternalServerError;
+            if (ex.Data.Contains("StatusCode") && ex.Data["StatusCode"] is int statusCodeValue)
+            {
+                statusCode = (HttpStatusCode)statusCodeValue;
+            }
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                ErrorMessage = ex.Message.Contains("Incorrect") || ex.Message.Contains("không chính xác")
-                    ? "Mật khẩu hiện tại không đúng"
-                    : "Lỗi khi đổi mật khẩu";
+                ErrorMessage = statusCode switch
+                {
+                    HttpStatusCode.BadRequest => "Mật khẩu hiện tại không chính xác hoặc mật khẩu mới không hợp lệ.",
+                    HttpStatusCode.Unauthorized => "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                    _ => "Lỗi khi đổi mật khẩu"
+                };
             });
-        }
+    }
         finally
         {
             await Dispatcher.UIThread.InvokeAsync(() => IsLoading = false);
@@ -368,7 +401,7 @@ public class UserProfileViewModel : ViewModelBase
 
             if (mainWindow != null)
             {
-                var vesselListView = new Features.VesselManagement.VesselListView();
+                var vesselListView = new Features.Vessels.VesselListView();
                 mainWindow.Content = vesselListView;
             }
         });
@@ -385,42 +418,4 @@ public class UserProfileViewModel : ViewModelBase
             _ => role
         };
     }
-}
-
-// DTOs
-public class UpdateProfileDto
-{
-    public string? Email { get; set; }
-    public string? Phone { get; set; }
-    public string? FullName { get; set; }
-}
-
-public class ChangePasswordDto
-{
-    public string OldPassword { get; set; } = "";
-    public string NewPassword { get; set; } = "";
-}
-
-public class UserProfileResponse
-{
-    public bool Success { get; set; }
-    public UserProfileData? Data { get; set; }
-    public string? Message { get; set; }
-}
-
-public class UserProfileData
-{
-    public string? UserId { get; set; }
-    public string? Username { get; set; }
-    public string? Email { get; set; }
-    public string? Phone { get; set; }
-    public string? FullName { get; set; }
-    public string? AvatarUrl { get; set; }
-    public string? Role { get; set; }
-}
-
-public class GenericResponse
-{
-    public bool Success { get; set; }
-    public string? Message { get; set; }
 }
