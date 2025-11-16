@@ -14,7 +14,7 @@ using QuanLyTauCa.Desktop.UI.Common.Services;
 using QuanLyTauCa.Desktop.UI.Common.Services.Models;
 using QuanLyTauCa.Desktop.UI.Common.Validation;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
-using ViewModelBase = QuanLyTauCa.Desktop.UI.ViewModels.ViewModelBase;
+using ReactiveUI;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Admin.UserManagement;
 
@@ -29,9 +29,6 @@ public class UserRegistrationViewModel : ViewModelBase
     private readonly IUserRegistrationWorkflow _registrationWorkflow;
 
     private bool _isInitialized;
-    private bool _isLoading;
-    private bool _hasError;
-    private string? _errorMessage;
     private string? _notificationMessage;
     private string? _formErrorMessage;
     private string _searchKeyword = string.Empty;
@@ -105,8 +102,8 @@ public class UserRegistrationViewModel : ViewModelBase
         Users = new ObservableCollection<ManagedUserRowViewModel>();
         Users.CollectionChanged += (_, _) =>
         {
-            OnPropertyChanged(nameof(PaginationLabel));
-            OnPropertyChanged(nameof(ShowEmptyState));
+            this.RaisePropertyChanged(nameof(PaginationLabel));
+            this.RaisePropertyChanged(nameof(ShowEmptyState));
         };
         PageSizeOptions = new ObservableCollection<int>(new[] { 10, 20, 50 });
         PageNumbers = new ObservableCollection<int>(Enumerable.Range(1, 1));
@@ -149,38 +146,30 @@ public class UserRegistrationViewModel : ViewModelBase
     public AsyncCommand<ManagedUserRowViewModel> DeleteUserCommand { get; }
     public AsyncCommand<ManagedUserRowViewModel> EditUserCommand { get; }
 
-    public bool IsLoading
+    public new bool IsLoading
     {
-        get => _isLoading;
-        private set
+        get => base.IsLoading;
+        set
         {
-            if (SetProperty(ref _isLoading, value))
-            {
-                OnPropertyChanged(nameof(ShowEmptyState));
-            }
+            if (base.IsLoading == value) return;
+            base.IsLoading = value;
+            this.RaisePropertyChanged(nameof(IsLoading));
+            this.RaisePropertyChanged(nameof(ShowEmptyState));
         }
     }
 
-    public bool HasError
-    {
-        get => _hasError;
-        private set => SetProperty(ref _hasError, value);
-    }
-
-    public string? ErrorMessage
-    {
-        get => _errorMessage;
-        private set => SetProperty(ref _errorMessage, value);
-    }
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
     public string? NotificationMessage
     {
         get => _notificationMessage;
         private set
         {
-            if (SetProperty(ref _notificationMessage, value))
+            var changed = _notificationMessage != value;
+            this.RaiseAndSetIfChanged(ref _notificationMessage, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasNotification));
+                this.RaisePropertyChanged(nameof(HasNotification));
             }
         }
     }
@@ -190,9 +179,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _formErrorMessage;
         private set
         {
-            if (SetProperty(ref _formErrorMessage, value))
+            var changed = _formErrorMessage != value;
+            this.RaiseAndSetIfChanged(ref _formErrorMessage, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasFormError));
+                this.RaisePropertyChanged(nameof(HasFormError));
             }
         }
     }
@@ -203,7 +194,7 @@ public class UserRegistrationViewModel : ViewModelBase
     public string SearchKeyword
     {
         get => _searchKeyword;
-        set => SetProperty(ref _searchKeyword, value);
+        set => this.RaiseAndSetIfChanged(ref _searchKeyword, value);
     }
 
     public FilterOption SelectedRoleFilter
@@ -211,7 +202,9 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _selectedRoleFilter;
         set
         {
-            if (SetProperty(ref _selectedRoleFilter, value))
+            var changed = _selectedRoleFilter != value;
+            this.RaiseAndSetIfChanged(ref _selectedRoleFilter, value);
+            if (changed)
             {
                 _ = ApplyFiltersAsync();
             }
@@ -223,7 +216,9 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _selectedStatusFilter;
         set
         {
-            if (SetProperty(ref _selectedStatusFilter, value))
+            var changed = _selectedStatusFilter != value;
+            this.RaiseAndSetIfChanged(ref _selectedStatusFilter, value);
+            if (changed)
             {
                 _ = ApplyFiltersAsync();
             }
@@ -233,19 +228,19 @@ public class UserRegistrationViewModel : ViewModelBase
     public RoleOption SelectedFormRole
     {
         get => _selectedFormRole;
-        set => SetProperty(ref _selectedFormRole, value);
+        set => this.RaiseAndSetIfChanged(ref _selectedFormRole, value);
     }
 
     public bool NewAccountIsActive
     {
         get => _newAccountIsActive;
-        set => SetProperty(ref _newAccountIsActive, value);
+        set => this.RaiseAndSetIfChanged(ref _newAccountIsActive, value);
     }
 
     public string NewUsername
     {
         get => _newUsername;
-        set => SetProperty(ref _newUsername, value);
+        set => this.RaiseAndSetIfChanged(ref _newUsername, value);
     }
 
     public string NewPassword
@@ -253,10 +248,12 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _newPassword;
         set
         {
-            if (SetProperty(ref _newPassword, value))
+            var changed = _newPassword != value;
+            this.RaiseAndSetIfChanged(ref _newPassword, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(IsCopyPasswordEnabled));
-                OnPropertyChanged(nameof(CanSubmitForm));
+                this.RaisePropertyChanged(nameof(IsCopyPasswordEnabled));
+                this.RaisePropertyChanged(nameof(CanSubmitForm));
             }
         }
     }
@@ -266,9 +263,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _confirmPassword;
         set
         {
-            if (SetProperty(ref _confirmPassword, value))
+            var changed = _confirmPassword != value;
+            this.RaiseAndSetIfChanged(ref _confirmPassword, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(CanSubmitForm));
+                this.RaisePropertyChanged(nameof(CanSubmitForm));
             }
         }
     }
@@ -276,13 +275,13 @@ public class UserRegistrationViewModel : ViewModelBase
     public string? NewEmail
     {
         get => _newEmail;
-        set => SetProperty(ref _newEmail, value);
+        set => this.RaiseAndSetIfChanged(ref _newEmail, value);
     }
 
     public string? NewPhone
     {
         get => _newPhone;
-        set => SetProperty(ref _newPhone, value);
+        set => this.RaiseAndSetIfChanged(ref _newPhone, value);
     }
 
     public bool IsEditMode
@@ -290,16 +289,18 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _isEditMode;
         private set
         {
-            if (SetProperty(ref _isEditMode, value))
+            var changed = _isEditMode != value;
+            this.RaiseAndSetIfChanged(ref _isEditMode, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(FormTitle));
-                OnPropertyChanged(nameof(PrimaryButtonText));
-                OnPropertyChanged(nameof(SecondaryButtonText));
-                OnPropertyChanged(nameof(IsUsernameEnabled));
-                OnPropertyChanged(nameof(FormRoleIsEnabled));
-                OnPropertyChanged(nameof(IsPasswordEditable));
-                OnPropertyChanged(nameof(ShowPasswordFields));
-                OnPropertyChanged(nameof(CanSubmitForm));
+                this.RaisePropertyChanged(nameof(FormTitle));
+                this.RaisePropertyChanged(nameof(PrimaryButtonText));
+                this.RaisePropertyChanged(nameof(SecondaryButtonText));
+                this.RaisePropertyChanged(nameof(IsUsernameEnabled));
+                this.RaisePropertyChanged(nameof(FormRoleIsEnabled));
+                this.RaisePropertyChanged(nameof(IsPasswordEditable));
+                this.RaisePropertyChanged(nameof(ShowPasswordFields));
+                this.RaisePropertyChanged(nameof(CanSubmitForm));
             }
         }
     }
@@ -309,9 +310,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _isSubmitting;
         private set
         {
-            if (SetProperty(ref _isSubmitting, value))
+            var changed = _isSubmitting != value;
+            this.RaiseAndSetIfChanged(ref _isSubmitting, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(CanSubmitForm));
+                this.RaisePropertyChanged(nameof(CanSubmitForm));
             }
         }
     }
@@ -333,9 +336,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _isPasswordVisible;
         set
         {
-            if (SetProperty(ref _isPasswordVisible, value))
+            var changed = _isPasswordVisible != value;
+            this.RaiseAndSetIfChanged(ref _isPasswordVisible, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(PasswordChar));
+                this.RaisePropertyChanged(nameof(PasswordChar));
             }
         }
     }
@@ -347,9 +352,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _isConfirmPasswordVisible;
         set
         {
-            if (SetProperty(ref _isConfirmPasswordVisible, value))
+            var changed = _isConfirmPasswordVisible != value;
+            this.RaiseAndSetIfChanged(ref _isConfirmPasswordVisible, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(ConfirmPasswordChar));
+                this.RaisePropertyChanged(nameof(ConfirmPasswordChar));
             }
         }
     }
@@ -361,9 +368,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _usernameError;
         private set
         {
-            if (SetProperty(ref _usernameError, value))
+            var changed = _usernameError != value;
+            this.RaiseAndSetIfChanged(ref _usernameError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasUsernameError));
+                this.RaisePropertyChanged(nameof(HasUsernameError));
             }
         }
     }
@@ -373,9 +382,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _emailError;
         private set
         {
-            if (SetProperty(ref _emailError, value))
+            var changed = _emailError != value;
+            this.RaiseAndSetIfChanged(ref _emailError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasEmailError));
+                this.RaisePropertyChanged(nameof(HasEmailError));
             }
         }
     }
@@ -385,9 +396,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _phoneError;
         private set
         {
-            if (SetProperty(ref _phoneError, value))
+            var changed = _phoneError != value;
+            this.RaiseAndSetIfChanged(ref _phoneError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasPhoneError));
+                this.RaisePropertyChanged(nameof(HasPhoneError));
             }
         }
     }
@@ -397,9 +410,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _passwordError;
         private set
         {
-            if (SetProperty(ref _passwordError, value))
+            var changed = _passwordError != value;
+            this.RaiseAndSetIfChanged(ref _passwordError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasPasswordError));
+                this.RaisePropertyChanged(nameof(HasPasswordError));
             }
         }
     }
@@ -409,9 +424,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _confirmPasswordError;
         private set
         {
-            if (SetProperty(ref _confirmPasswordError, value))
+            var changed = _confirmPasswordError != value;
+            this.RaiseAndSetIfChanged(ref _confirmPasswordError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasConfirmPasswordError));
+                this.RaisePropertyChanged(nameof(HasConfirmPasswordError));
             }
         }
     }
@@ -421,9 +438,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _roleError;
         private set
         {
-            if (SetProperty(ref _roleError, value))
+            var changed = _roleError != value;
+            this.RaiseAndSetIfChanged(ref _roleError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasRoleError));
+                this.RaisePropertyChanged(nameof(HasRoleError));
             }
         }
     }
@@ -431,7 +450,7 @@ public class UserRegistrationViewModel : ViewModelBase
     public string NewFullName
     {
         get => _newFullName;
-        set => SetProperty(ref _newFullName, value);
+        set => this.RaiseAndSetIfChanged(ref _newFullName, value);
     }
 
     public string? FullNameError
@@ -439,9 +458,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _fullNameError;
         private set
         {
-            if (SetProperty(ref _fullNameError, value))
+            var changed = _fullNameError != value;
+            this.RaiseAndSetIfChanged(ref _fullNameError, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(HasFullNameError));
+                this.RaisePropertyChanged(nameof(HasFullNameError));
             }
         }
     }
@@ -459,7 +480,9 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _selectedUser;
         set
         {
-            if (SetProperty(ref _selectedUser, value) && value != null)
+            var changed = _selectedUser != value;
+            this.RaiseAndSetIfChanged(ref _selectedUser, value);
+            if (changed && value != null)
             {
                 PopulateFormFromUser(value);
             }
@@ -471,9 +494,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _currentPage;
         private set
         {
-            if (SetProperty(ref _currentPage, value))
+            var changed = _currentPage != value;
+            this.RaiseAndSetIfChanged(ref _currentPage, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(PaginationLabel));
+                this.RaisePropertyChanged(nameof(PaginationLabel));
                 UpdatePageNumbers();
             }
         }
@@ -484,9 +509,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _totalPages;
         private set
         {
-            if (SetProperty(ref _totalPages, value))
+            var changed = _totalPages != value;
+            this.RaiseAndSetIfChanged(ref _totalPages, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(PaginationLabel));
+                this.RaisePropertyChanged(nameof(PaginationLabel));
                 UpdatePageNumbers();
             }
         }
@@ -497,9 +524,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _totalItems;
         private set
         {
-            if (SetProperty(ref _totalItems, value))
+            var changed = _totalItems != value;
+            this.RaiseAndSetIfChanged(ref _totalItems, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(PaginationLabel));
+                this.RaisePropertyChanged(nameof(PaginationLabel));
             }
         }
     }
@@ -509,9 +538,11 @@ public class UserRegistrationViewModel : ViewModelBase
         get => _pageSize;
         private set
         {
-            if (SetProperty(ref _pageSize, value))
+            var changed = _pageSize != value;
+            this.RaiseAndSetIfChanged(ref _pageSize, value);
+            if (changed)
             {
-                OnPropertyChanged(nameof(PaginationLabel));
+                this.RaisePropertyChanged(nameof(PaginationLabel));
             }
         }
     }
@@ -543,7 +574,6 @@ public class UserRegistrationViewModel : ViewModelBase
         {
             _logger.LogInformation("=== START LoadUsersAsync ===");
             IsLoading = true;
-            HasError = false;
             ErrorMessage = null;
             NotificationMessage = null;
 
@@ -601,7 +631,6 @@ public class UserRegistrationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load managed users");
-            HasError = true;
             ErrorMessage = ex is HttpRequestException
                 ? ex.Message
                 : "Không thể tải danh sách tài khoản. Vui lòng thử lại.";
@@ -627,10 +656,10 @@ public class UserRegistrationViewModel : ViewModelBase
             TotalPages = Math.Max(data.TotalPages, 1);
             CurrentPage = Math.Min(Math.Max(data.Page, 1), TotalPages);
 
-            OnPropertyChanged(nameof(CanGoToPreviousPage));
-            OnPropertyChanged(nameof(CanGoToNextPage));
-            OnPropertyChanged(nameof(ShowEmptyState));
-            OnPropertyChanged(nameof(PaginationLabel));
+            this.RaisePropertyChanged(nameof(CanGoToPreviousPage));
+            this.RaisePropertyChanged(nameof(CanGoToNextPage));
+            this.RaisePropertyChanged(nameof(ShowEmptyState));
+            this.RaisePropertyChanged(nameof(PaginationLabel));
             _logger.LogInformation(
                 "Users collection now has {UserCount} items (TotalItems={TotalItems}, CurrentPage={CurrentPage})",
                 Users.Count,
@@ -1105,7 +1134,7 @@ public class UserRegistrationViewModel : ViewModelBase
 
             user.UpdateFromDto(response.Data);
             NotificationMessage = "Cập nhật trạng thái tài khoản thành công.";
-            OnPropertyChanged(nameof(Users));
+            this.RaisePropertyChanged(nameof(Users));
         }
         catch (Exception ex)
         {
@@ -1187,8 +1216,8 @@ public class UserRegistrationViewModel : ViewModelBase
             PageNumbers.Add(i);
         }
 
-        OnPropertyChanged(nameof(CanGoToNextPage));
-        OnPropertyChanged(nameof(CanGoToPreviousPage));
+        this.RaisePropertyChanged(nameof(CanGoToNextPage));
+        this.RaisePropertyChanged(nameof(CanGoToPreviousPage));
     }
 }
 
@@ -1222,7 +1251,7 @@ public sealed class RoleOption
     public override string ToString() => DisplayName;
 }
 
-public class ManagedUserRowViewModel : ViewModelBase
+public class ManagedUserRowViewModel : ReactiveObject
 {
     public ManagedUserRowViewModel(ManagedUserDto dto)
     {
@@ -1256,7 +1285,7 @@ public class ManagedUserRowViewModel : ViewModelBase
     {
         UserId = dto.UserId;
         Username = dto.Username;
-    FullName = dto.FullName;
+        FullName = dto.FullName;
         Email = dto.Email;
         Phone = dto.Phone;
         Role = dto.Role;
@@ -1264,16 +1293,16 @@ public class ManagedUserRowViewModel : ViewModelBase
         CreatedAt = dto.CreatedAt;
         UpdatedAt = dto.UpdatedAt;
 
-        OnPropertyChanged(nameof(Email));
-    OnPropertyChanged(nameof(FullName));
-        OnPropertyChanged(nameof(Phone));
-        OnPropertyChanged(nameof(Role));
-        OnPropertyChanged(nameof(IsActive));
-        OnPropertyChanged(nameof(CreatedAt));
-        OnPropertyChanged(nameof(UpdatedAt));
-        OnPropertyChanged(nameof(RoleDisplay));
-        OnPropertyChanged(nameof(StatusDisplay));
-        OnPropertyChanged(nameof(CreatedAtDisplay));
-        OnPropertyChanged(nameof(UpdatedAtDisplay));
+        this.RaisePropertyChanged(nameof(Email));
+        this.RaisePropertyChanged(nameof(FullName));
+        this.RaisePropertyChanged(nameof(Phone));
+        this.RaisePropertyChanged(nameof(Role));
+        this.RaisePropertyChanged(nameof(IsActive));
+        this.RaisePropertyChanged(nameof(CreatedAt));
+        this.RaisePropertyChanged(nameof(UpdatedAt));
+        this.RaisePropertyChanged(nameof(RoleDisplay));
+        this.RaisePropertyChanged(nameof(StatusDisplay));
+        this.RaisePropertyChanged(nameof(CreatedAtDisplay));
+        this.RaisePropertyChanged(nameof(UpdatedAtDisplay));
     }
 }
