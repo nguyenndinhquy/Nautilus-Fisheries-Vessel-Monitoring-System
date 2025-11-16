@@ -83,3 +83,6 @@ PublishProfiles/
 # Application specific
 appsettings.Development.json
 appsettings.Local.json
+
+.gemini/
+gha-creds-*.json

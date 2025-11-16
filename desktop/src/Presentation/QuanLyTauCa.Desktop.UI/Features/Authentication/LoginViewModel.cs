@@ -7,6 +7,8 @@ using Avalonia.Threading;
 using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
+using QuanLyTauCa.Application.DTOs;
 using QuanLyTauCa.Desktop.UI.Common.Services;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Authentication;
@@ -16,7 +18,7 @@ namespace QuanLyTauCa.Desktop.UI.Features.Authentication;
 /// </summary>
 public class LoginViewModel : ViewModelBase
 {
-    private readonly IApiClient _apiClient;
+    private readonly IAuthService _authService;
     private readonly ISecureStorageService _secureStorage;
     private readonly ILoggingService _logger;
     private readonly INavigationService _navigationService;
@@ -125,12 +127,12 @@ public class LoginViewModel : ViewModelBase
     }
 
     public LoginViewModel(
-        IApiClient apiClient,
+        IAuthService authService,
         ISecureStorageService secureStorage,
         ILoggingService logger,
         INavigationService navigationService)
     {
-        _apiClient = apiClient;
+        _authService = authService;
         _secureStorage = secureStorage;
         _logger = logger;
         _navigationService = navigationService;
@@ -185,10 +187,7 @@ public class LoginViewModel : ViewModelBase
 
             _logger.LogDebug("Login request created for: {Username}", loginRequest.Username);
 
-            var response = await _apiClient.PostAsync<LoginResponse>(
-                "api/auth/login",
-                loginRequest
-            );
+            var response = await _authService.LoginAsync(loginRequest, CancellationToken.None); // TODO: Pass actual CancellationToken
 
             _logger.LogDebug("Login response received: Success={Success}, HasData={HasData}", 
                 response?.Success ?? false, response?.Data != null);
@@ -222,7 +221,7 @@ public class LoginViewModel : ViewModelBase
             }
 
             // Save tokens
-            _apiClient.SetAccessToken(response.Data.AccessToken);
+            _authService.SetAccessToken(response.Data.AccessToken);
             await _secureStorage.SaveAsync("refresh_token", response.Data.RefreshToken);
 
             // Store current user info for other parts of the app
@@ -487,34 +486,4 @@ public class LoginViewModel : ViewModelBase
     }
 }
 
-// Response models
-public class LoginRequest
-{
-    public string Username { get; set; } = "";
-    public string Password { get; set; } = "";
-}
 
-public class LoginResponse
-{
-    public bool Success { get; set; }
-    public LoginData? Data { get; set; }
-    public string? Message { get; set; }
-}
-
-public class LoginData
-{
-    public string AccessToken { get; set; } = "";
-    public string RefreshToken { get; set; } = "";
-    public UserData? User { get; set; }
-}
-
-public class UserData
-{
-    public string UserId { get; set; } = "";
-    public string Username { get; set; } = "";
-    public string? Email { get; set; }
-    public string? FullName { get; set; }
-    public string? Phone { get; set; }
-    public string Role { get; set; } = "";
-    public string? AvatarUrl { get; set; }
-}

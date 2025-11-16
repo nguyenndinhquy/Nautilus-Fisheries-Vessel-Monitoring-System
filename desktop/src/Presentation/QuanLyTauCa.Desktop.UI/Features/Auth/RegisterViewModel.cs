@@ -4,37 +4,24 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Threading;
 using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
+using QuanLyTauCa.Application.DTOs;
 using QuanLyTauCa.Desktop.UI.Common.Services;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Auth;
 
-// DTOs
-public class RegisterUserDto
-{
-    public string Username { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string Phone { get; set; } = string.Empty;
-    public string FullName { get; set; } = string.Empty;
-    public string Role { get; set; } = string.Empty;
-}
 
-public class UserRoleDto
-{
-    public string Value { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-}
 
 public class RegisterViewModel : ViewModelBase
 {
-    private readonly IApiClient _apiClient;
+    private readonly IAuthService _authService;
     private readonly ISecureStorageService _secureStorage;
     private readonly ILoggingService _logger;
     private readonly INavigationService _navigationService;
@@ -231,12 +218,12 @@ public class RegisterViewModel : ViewModelBase
     public ICommand BackToLoginCommand { get; }
 
     public RegisterViewModel(
-        IApiClient apiClient,
+        IAuthService authService,
         ISecureStorageService secureStorage,
         ILoggingService logger,
         INavigationService navigationService)
     {
-        _apiClient = apiClient;
+        _authService = authService;
         _secureStorage = secureStorage;
         _logger = logger;
         _navigationService = navigationService;
@@ -304,9 +291,9 @@ public class RegisterViewModel : ViewModelBase
             };
 
             // Use the new RegisterAsync method
-            var response = await _apiClient.RegisterAsync<RegisterResponse>(registerDto);
+            var response = await _authService.RegisterAsync(registerDto, CancellationToken.None); // TODO: Pass actual CancellationToken
 
-            if (response?.Success == true && response.Data != null)
+            if (response?.Succeeded == true && response.Data != null)
             {
                 _logger.LogInformation($"User registered successfully: {Username}");
                 
@@ -375,7 +362,7 @@ public class RegisterViewModel : ViewModelBase
 
         try
         {
-            bool exists = await _apiClient.CheckUsernameExistsAsync(Username);
+            bool exists = await _authService.CheckUsernameExistsAsync(Username, CancellationToken.None); // TODO: Pass actual CancellationToken
             if (exists)
             {
                 UsernameError = "Tên đăng nhập đã tồn tại";
@@ -408,7 +395,7 @@ public class RegisterViewModel : ViewModelBase
 
         try
         {
-            bool exists = await _apiClient.CheckEmailExistsAsync(Email);
+            bool exists = await _authService.CheckEmailExistsAsync(Email, CancellationToken.None); // TODO: Pass actual CancellationToken
             if (exists)
             {
                 EmailError = "Email đã được sử dụng";
@@ -559,19 +546,4 @@ public class RegisterViewModel : ViewModelBase
     }
 }
 
-// Response models
-public class RegisterResponse
-{
-    public bool Success { get; set; }
-    public RegisterData? Data { get; set; }
-    public string? Message { get; set; }
-}
 
-public class RegisterData
-{
-    public string UserId { get; set; } = "";
-    public string Username { get; set; } = "";
-    public string Email { get; set; } = "";
-    public string? FullName { get; set; }
-    public string Role { get; set; } = "";
-}

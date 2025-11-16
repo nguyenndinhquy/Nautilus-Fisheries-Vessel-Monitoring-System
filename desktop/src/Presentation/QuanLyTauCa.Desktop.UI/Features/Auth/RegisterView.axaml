@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:auth="clr-namespace:QuanLyTauCa.Desktop.UI.Features.Auth"
+             xmlns:dtos="clr-namespace:QuanLyTauCa.Application.DTOs;assembly=QuanLyTauCa.Application"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="800"
              x:Class="QuanLyTauCa.Desktop.UI.Features.Auth.RegisterView"
              x:DataType="auth:RegisterViewModel"
@@ -356,7 +357,7 @@
                                   PlaceholderText="Chọn vai trò..."
                                   KeyDown="RoleComboBox_OnKeyDown">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate DataType="auth:UserRoleDto">
+                                <DataTemplate DataType="dtos:UserRoleDto">
                                     <StackPanel Spacing="4" Margin="5">
                                         <TextBlock Text="{Binding Label}" 
                                                    FontWeight="SemiBold" 

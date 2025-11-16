@@ -2,7 +2,9 @@ using System;
 using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
 using QuanLyTauCa.Application.Common.Interfaces;
-using QuanLyTauCa.Application.Features.Vessels;
+
+using QuanLyTauCa.Application.Common.Interfaces.Services;
+using QuanLyTauCa.Application.Services;
 using QuanLyTauCa.Infrastructure.Http;
 using QuanLyTauCa.Infrastructure.Logging;
 using QuanLyTauCa.Infrastructure.Storage;
@@ -44,7 +46,7 @@ public static class DependencyInjection
         // HttpClient Configuration (singleton ApiClient backed by HttpClientFactory)
         services.AddHttpClient(ApiClient.HttpClientName, client =>
         {
-            client.BaseAddress = new Uri("http://localhost:4000/");
+            client.BaseAddress = new Uri("http://localhost:3000/");
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
@@ -59,11 +61,10 @@ public static class DependencyInjection
 
         // === Application Layer ===
         
-        // MediatR - đăng ký tất cả handlers trong Application assembly
-        services.AddMediatR(cfg =>
-        {
-            cfg.RegisterServicesFromAssemblyContaining<GetVesselListQueryHandler>();
-        });
+        // Register Services
+        services.AddScoped<IVesselService, VesselService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserManagementService, UserManagementService>();
 
         // === Presentation Layer (ViewModels) ===
         

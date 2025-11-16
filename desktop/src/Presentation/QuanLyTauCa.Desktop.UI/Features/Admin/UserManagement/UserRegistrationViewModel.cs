@@ -3,9 +3,11 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using QuanLyTauCa.Application.Common.Interfaces;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
 using QuanLyTauCa.Application.Common.Models;
 using QuanLyTauCa.Desktop.UI.Common.Models;
 using QuanLyTauCa.Desktop.UI.Common.Services;
@@ -20,7 +22,8 @@ public class UserRegistrationViewModel : ViewModelBase
 {
     private static readonly Regex UsernameRegex = new("^[A-Z0-9-]{5,20}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex PhoneRegex = new("^[+0-9-]{10,20}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private readonly IApiClient _apiClient;
+    private readonly IAuthService _authService; // For username/email checks
+    private readonly IUserManagementService _userManagementService;
     private readonly ILoggingService _logger;
     private readonly IDialogService _dialogService;
     private readonly IUserRegistrationWorkflow _registrationWorkflow;
@@ -61,12 +64,14 @@ public class UserRegistrationViewModel : ViewModelBase
     private ManagedUserRowViewModel? _selectedUser;
 
     public UserRegistrationViewModel(
-        IApiClient apiClient,
+        IAuthService authService,
+        IUserManagementService userManagementService,
         ILoggingService logger,
         IDialogService dialogService,
         IUserRegistrationWorkflow registrationWorkflow)
     {
-        _apiClient = apiClient;
+        _authService = authService;
+        _userManagementService = userManagementService;
         _logger = logger;
         _dialogService = dialogService;
         _registrationWorkflow = registrationWorkflow;
@@ -559,7 +564,7 @@ public class UserRegistrationViewModel : ViewModelBase
                 query.Status ?? "<null>",
                 query.Search ?? string.Empty);
 
-            var response = await _apiClient.GetManagedUsersAsync(query);
+            var response = await _userManagementService.GetManagedUsersAsync(query, CancellationToken.None); // TODO: Pass actual CancellationToken
 
             _logger.LogInformation(
                 "Managed users response Success={Success}, DataNull={DataNull}, Message={Message}",
@@ -719,7 +724,7 @@ public class UserRegistrationViewModel : ViewModelBase
             IsActive = form.IsActive
         };
 
-        var response = await _apiClient.CreateManagedUserAsync(request);
+        var response = await _userManagementService.CreateManagedUserAsync(request, CancellationToken.None); // TODO: Pass actual CancellationToken
         if (!response.Success || response.Data is null)
         {
             throw new InvalidOperationException(response.Message ?? "Không thể tạo tài khoản.");
@@ -758,7 +763,7 @@ public class UserRegistrationViewModel : ViewModelBase
             return;
         }
 
-        var response = await _apiClient.UpdateManagedUserAsync(_editingUserId!, request);
+        var response = await _userManagementService.UpdateManagedUserAsync(_editingUserId!, request, CancellationToken.None); // TODO: Pass actual CancellationToken
         if (!response.Success || response.Data is null)
         {
             throw new InvalidOperationException(response.Message ?? "Không thể cập nhật tài khoản.");
@@ -1045,7 +1050,7 @@ public class UserRegistrationViewModel : ViewModelBase
                 return;
             }
 
-            var response = await _apiClient.ResetManagedUserPasswordAsync(user.UserId);
+            var response = await _userManagementService.ResetManagedUserPasswordAsync(user.UserId, CancellationToken.None); // TODO: Pass actual CancellationToken
             if (!response.Success || response.Data is null)
             {
                 throw new InvalidOperationException(response.Message ?? "Không thể đặt lại mật khẩu.");
@@ -1088,10 +1093,10 @@ public class UserRegistrationViewModel : ViewModelBase
                 return;
             }
 
-            var response = await _apiClient.UpdateManagedUserStatusAsync(user.UserId, new UpdateManagedUserStatusRequest
+            var response = await _userManagementService.UpdateManagedUserStatusAsync(user.UserId, new UpdateManagedUserStatusRequest
             {
                 IsActive = newStatus
-            });
+            }, CancellationToken.None); // TODO: Pass actual CancellationToken
 
             if (!response.Success || response.Data is null)
             {
@@ -1134,7 +1139,7 @@ public class UserRegistrationViewModel : ViewModelBase
                 return;
             }
 
-            await _apiClient.DeleteManagedUserAsync(user.UserId);
+            await _userManagementService.DeleteManagedUserAsync(user.UserId, CancellationToken.None); // TODO: Pass actual CancellationToken
             NotificationMessage = "Xóa tài khoản thành công.";
             await RefreshAsync();
         }
