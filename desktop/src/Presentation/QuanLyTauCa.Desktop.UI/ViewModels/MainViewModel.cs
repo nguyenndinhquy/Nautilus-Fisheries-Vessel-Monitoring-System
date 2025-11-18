@@ -28,7 +28,7 @@ public class MainViewModel : ReactiveObject
     private string _currentUsername = "Người dùng";
     private string _currentUserEmail = "";
     private string _currentUserRole = "";
-    private string _currentUserRoleCode = ""; // Lưu role code (admin, government, fleet_owner, fisherman)
+    private string _currentUserRoleCode = ""; 
     private string? _currentUserFullName;
     private string? _currentUserPhone;
     private string? _avatarUrl;
@@ -273,7 +273,6 @@ public class MainViewModel : ReactiveObject
                 // Subscribe to profile updated event
                 viewModel.ProfileUpdated += (s, e) =>
                 {
-                    // TODO: Refresh user data
                     _logger.LogInformation("Profile updated, refreshing data");
                 };
 

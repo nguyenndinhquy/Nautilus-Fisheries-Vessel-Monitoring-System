@@ -22,7 +22,7 @@ namespace QuanLyTauCa.Desktop.UI.Models
             Length = dto.LengthMeters;
             GrossTonnage = dto.GrossTonnage;
             EnginePower = dto.EnginePowerHp;
-            Status = dto.Status.ToString(); // Convert enum to string
+            Status = dto.Status.ToString(); 
             HomePort = dto.RegistrationPort ?? string.Empty;
             ImoNumber = dto.ImoNumber;
             BuildYear = dto.BuildYear;

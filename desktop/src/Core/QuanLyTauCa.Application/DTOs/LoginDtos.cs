@@ -11,7 +11,7 @@ namespace QuanLyTauCa.Application.DTOs
 
     public class LoginResponse
     {
-        public bool Success { get; set; }
+        public string Status { get; set; } = "";
         public LoginData? Data { get; set; }
         public string? Message { get; set; }
     }
@@ -25,6 +25,7 @@ namespace QuanLyTauCa.Application.DTOs
 
     public class UserData
     {
+        [JsonPropertyName("id")] // Map 'id' from JSON to UserId
         public string UserId { get; set; } = "";
         public string Username { get; set; } = "";
         public string? Email { get; set; }
@@ -32,5 +33,10 @@ namespace QuanLyTauCa.Application.DTOs
         public string? Phone { get; set; }
         public string Role { get; set; } = "";
         public string? AvatarUrl { get; set; }
+        public bool IsActive { get; set; } // Added to match backend
+        public DateTime? LastLogin { get; set; } // Added to match backend
+        public DateTime? CreatedAt { get; set; } // Added to match backend
+        public DateTime? UpdatedAt { get; set; } // Added to match backend
+        public DateTime? DeletedAt { get; set; } // Added to match backend
     }
 }

@@ -26,10 +26,10 @@ public class LoginViewModel : ViewModelBase
     private string _username = "";
     private string _password = "";
     private bool _isPasswordVisible;
-    private DateTime? _accountLockedUntil; // Track unlock time
+    private DateTime? _accountLockedUntil; 
     private CancellationTokenSource? _countdownCancellation;
-    private string? _countdownMessage; // "Còn X giây..."
-    private int _remainingAttempts = 5; // Remaining retry attempts before lockout
+    private string? _countdownMessage;
+    private int _remainingAttempts = 5; 
 
     public string Username
     {
@@ -37,7 +37,6 @@ public class LoginViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _username, value);
-            // Clear error when user starts typing
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
                 ClearError();
@@ -51,7 +50,6 @@ public class LoginViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _password, value);
-            // Clear error when user starts typing
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
                 ClearError();
@@ -187,12 +185,12 @@ public class LoginViewModel : ViewModelBase
 
             _logger.LogDebug("Login request created for: {Username}", loginRequest.Username);
 
-            var response = await _authService.LoginAsync(loginRequest, CancellationToken.None); // TODO: Pass actual CancellationToken
+            var response = await _authService.LoginAsync(loginRequest, CancellationToken.None);
 
-            _logger.LogDebug("Login response received: Success={Success}, HasData={HasData}", 
-                response?.Success ?? false, response?.Data != null);
+            _logger.LogDebug("Login response received: Status={Status}, HasData={HasData}", 
+                response?.Status ?? "null", response?.Data != null);
 
-            if (response == null || !response.Success || response.Data == null)
+            if (response == null || response.Status != "success" || response.Data == null)
             {
                 var errorMsg = response?.Message ?? "Đăng nhập thất bại. Sai tên đăng nhập hoặc mật khẩu.";
                 _logger.LogWarning("Login failed: {Message}", errorMsg);
@@ -226,11 +224,10 @@ public class LoginViewModel : ViewModelBase
 
             // Store current user info for other parts of the app
             CurrentUser = response.Data.User;
-            RemainingAttempts = 5; // reset counter after successful login
+            RemainingAttempts = 5;
             
-            _logger.LogInformation("Login successful for user: {Username}, UserId: {UserId}", 
-                Username, CurrentUser.UserId);
-            
+            _logger.LogInformation("Login successful for user: {Username}", 
+                Username);
             // Notify success on UI thread
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -252,12 +249,6 @@ public class LoginViewModel : ViewModelBase
             // Handle specific error codes from backend
             if (statusCode == 429 || errorCode == "LOGIN_ERROR")
             {
-                // Account locked - parse backend message directly
-                // Backend messages:
-                // - "Tài khoản đã bị khóa tạm thời do quá nhiều lần đăng nhập sai (5 lần). Vui lòng thử lại sau 1 phút."
-                // - "Tài khoản đã bị khóa tạm thời do quá nhiều lần đăng nhập sai (10 lần). Vui lòng thử lại sau 5 phút."
-                
-                // Extract minutes from message (e.g., "sau 1 phút" or "sau 5 phút")
                 var minutesMatch = System.Text.RegularExpressions.Regex.Match(
                     httpEx.Message, @"sau (\d+) phút");
                 
@@ -267,8 +258,8 @@ public class LoginViewModel : ViewModelBase
                     _accountLockedUntil = DateTime.Now.AddMinutes(minutes);
                     
                     // Display backend message with lockout details
-                    errorMsg = $"⏱️ {httpEx.Message}\n\n" +
-                              $"💡 Mẹo: Kiểm tra lại tên đăng nhập và mật khẩu, hoặc liên hệ quản trị viên nếu cần hỗ trợ.";
+                    errorMsg = $" {httpEx.Message}\n\n" +
+                              $"Kiểm tra lại tên đăng nhập và mật khẩu, hoặc liên hệ quản trị viên nếu cần hỗ trợ.";
                     
                     // Start countdown timer in background
                     _ = StartCountdownTimer();
@@ -277,7 +268,7 @@ public class LoginViewModel : ViewModelBase
                 else
                 {
                     // Fallback if can't parse minutes from backend message
-                    errorMsg = $"⏱️ {httpEx.Message}";
+                    errorMsg = $" {httpEx.Message}";
                     RemainingAttempts = 0;
                 }
             }
@@ -293,9 +284,9 @@ public class LoginViewModel : ViewModelBase
                 if (remainingMatch.Success)
                 {
                     // Display backend message exactly as returned
-                    errorMsg = $"❌ {httpEx.Message}\n\n" +
-                              $"💡 Mẹo: Kiểm tra lại tên đăng nhập và mật khẩu.\n" +
-                              $"⚠️ Lưu ý: Sau 5 lần đăng nhập sai, tài khoản sẽ bị khóa 1 phút. Sau 10 lần sẽ bị khóa 5 phút.";
+                    errorMsg = $"{httpEx.Message}\n\n" +
+                              $"Mẹo: Kiểm tra lại tên đăng nhập và mật khẩu.\n" +
+                              $"Lưu ý: Sau 5 lần đăng nhập sai, tài khoản sẽ bị khóa 1 phút. Sau 10 lần sẽ bị khóa 5 phút.";
 
                     if (int.TryParse(remainingMatch.Groups[1].Value, out var remaining))
                     {
@@ -305,20 +296,16 @@ public class LoginViewModel : ViewModelBase
                 else
                 {
                     // Generic wrong credentials message
-                    errorMsg = "❌ Tên đăng nhập hoặc mật khẩu không chính xác.\n\n" +
-                              "💡 Mẹo: Kiểm tra lại thông tin đăng nhập của bạn.\n" +
-                              "⚠️ Lưu ý: Sau 5 lần đăng nhập sai, tài khoản sẽ bị khóa 1 phút. Sau 10 lần sẽ bị khóa 5 phút.";
+                    errorMsg = "Tên đăng nhập hoặc mật khẩu không chính xác.\n\n" +
+                              "Mẹo: Kiểm tra lại thông tin đăng nhập của bạn.\n" +
+                              "Lưu ý: Sau 5 lần đăng nhập sai, tài khoản sẽ bị khóa 1 phút. Sau 10 lần sẽ bị khóa 5 phút.";
                     RemainingAttempts = Math.Max(RemainingAttempts - 1, 0);
                 }
             }
             else
             {
                 // Network or other HTTP errors
-                errorMsg = "🌐 Lỗi kết nối. Vui lòng kiểm tra:\n\n" +
-                          "• Kết nối mạng của bạn\n" +
-                          "• Backend server đang chạy tại http://localhost:4000\n" +
-                          "• Tường lửa/antivirus không chặn kết nối\n\n" +
-                          $"Chi tiết: {httpEx.Message}";
+                errorMsg = $"Lỗi kết nối: {httpEx.Message}";
             }
             
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -338,51 +325,51 @@ public class LoginViewModel : ViewModelBase
             if (ex.Message.Contains("429") || ex.Message.Contains("Too Many Requests") || ex.Message.Contains("khóa"))
             {
                 // Display EXACT backend message - DO NOT override with generic text
-                errorMsg = $"⏱️ {ex.Message}\n\n" +
-                          "💡 Vui lòng đợi và thử lại sau.";
+                errorMsg = $"{ex.Message}\n\n" +
+                          "Vui lòng đợi và thử lại sau.";
             }
             else if (ex.Message.Contains("400") || ex.Message.Contains("Bad Request"))
             {
                 // Display backend error message directly
-                errorMsg = $"❌ {ex.Message}\n\n" +
-                          "💡 Vui lòng kiểm tra lại tên đăng nhập và mật khẩu.";
+                errorMsg = $" {ex.Message}\n\n" +
+                          " Vui lòng kiểm tra lại tên đăng nhập và mật khẩu.";
             }
             else if (ex.Message.Contains("401") || ex.Message.Contains("Unauthorized"))
             {
                 // Display backend error message directly
-                errorMsg = $"❌ {ex.Message}\n\n" +
-                          "💡 Vui lòng kiểm tra lại thông tin đăng nhập.";
+                errorMsg = $" {ex.Message}\n\n" +
+                          " Vui lòng kiểm tra lại thông tin đăng nhập.";
             }
             else if (ex.Message.Contains("500") || ex.Message.Contains("Internal Server"))
             {
-                errorMsg = "🔧 Lỗi máy chủ. Vui lòng thử lại sau.\n\n" +
-                          "💡 Nếu lỗi vẫn tiếp tục, liên hệ quản trị viên.";
+                errorMsg = " Lỗi máy chủ. Vui lòng thử lại sau.\n\n" +
+                          " Nếu lỗi vẫn tiếp tục, liên hệ quản trị viên.";
             }
             else if (ex is UnauthorizedAccessException)
             {
-                errorMsg = "🔐 Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.";
+                errorMsg = "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.";
             }
             else if (ex.Message.Contains("JsonException") || ex.Message.Contains("deserialization"))
             {
-                errorMsg = "📦 Lỗi xử lý dữ liệu từ server.\n\n" +
-                          "💡 Vui lòng thử lại hoặc liên hệ quản trị viên.\n" +
+                errorMsg = " Lỗi xử lý dữ liệu từ server.\n\n" +
+                          " Vui lòng thử lại hoặc liên hệ quản trị viên.\n" +
                           $"Chi tiết kỹ thuật: {ex.Message}";
             }
             else if (ex.Message.Contains("TaskCanceledException") || ex.Message.Contains("timeout"))
             {
-                errorMsg = "⏱️ Kết nối bị timeout.\n\n" +
-                          "💡 Vui lòng kiểm tra:\n" +
-                          "• Kết nối mạng của bạn\n" +
-                          "• Backend server đang chạy\n" +
-                          "• Không có firewall chặn kết nối";
+                errorMsg = "Kết nối bị timeout.\n\n" +
+                          "Vui lòng kiểm tra:\n" +
+                          "Kết nối mạng của bạn\n" +
+                          "Backend server đang chạy\n" +
+                          "Không có firewall chặn kết nối";
             }
             else
             {
-                errorMsg = "❌ Lỗi không xác định xảy ra khi đăng nhập.\n\n" +
-                          "💡 Vui lòng thử lại. Nếu lỗi vẫn tiếp tục:\n" +
-                          "1. Kiểm tra kết nối mạng\n" +
-                          "2. Đảm bảo backend server đang chạy\n" +
-                          "3. Liên hệ quản trị viên nếu cần hỗ trợ\n\n" +
+                errorMsg = "Lỗi không xác định xảy ra khi đăng nhập.\n\n" +
+                          " Vui lòng thử lại. Nếu lỗi vẫn tiếp tục:\n" +
+                          "Kiểm tra kết nối mạng\n" +
+                          "Đảm bảo backend server đang chạy\n" +
+                          "Liên hệ quản trị viên nếu cần hỗ trợ\n\n" +
                           $"Chi tiết kỹ thuật: {ex.GetType().Name} - {ex.Message}";
             }
             

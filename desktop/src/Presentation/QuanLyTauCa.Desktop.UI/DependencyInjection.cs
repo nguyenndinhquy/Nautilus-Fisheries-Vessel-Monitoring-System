@@ -1,8 +1,11 @@
 using System;
 using System.Net.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Events;
 using QuanLyTauCa.Application.Common.Interfaces;
-
 using QuanLyTauCa.Application.Common.Interfaces.Services;
 using QuanLyTauCa.Application.Services;
 using QuanLyTauCa.Infrastructure.Http;
@@ -18,19 +21,37 @@ using QuanLyTauCa.Desktop.UI.Common.Services;
 
 namespace QuanLyTauCa.Desktop.UI;
 
-/// <summary>
-/// Dependency Injection configuration
-/// Đăng ký tất cả services, handlers, và ViewModels vào ServiceCollection
-/// </summary>
 public static class DependencyInjection
 {
     public static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 
-        // === Infrastructure Layer ===
+        // Build configuration to read appsettings.json
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .Build();
         
-        // Logging Service (Singleton)
+        services.AddSingleton<IConfiguration>(configuration);
+
+        // Configure Serilog
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Debug() 
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Information) 
+            .Enrich.FromLogContext()
+            .WriteTo.Console() 
+            .CreateLogger();
+
+        // Add Serilog to the logging pipeline
+        services.AddLogging(loggingBuilder =>
+        {
+            loggingBuilder.ClearProviders(); 
+            loggingBuilder.AddSerilog(dispose: true);
+        });
+
+        // === Infrastructure Layer ===
+        // Logging Service (Singleton) - Use the ILogger from DI
         services.AddSingleton<ILoggingService, LoggingService>();
 
         // Secure Storage Service (Singleton) - DPAPI on Windows, no-op elsewhere
@@ -46,7 +67,9 @@ public static class DependencyInjection
         // HttpClient Configuration (singleton ApiClient backed by HttpClientFactory)
         services.AddHttpClient(ApiClient.HttpClientName, client =>
         {
-            client.BaseAddress = new Uri("http://localhost:3000/");
+            // Read ApiBaseUrl from configuration
+            var apiBaseUrl = configuration["ApiBaseUrl"] ?? throw new InvalidOperationException("ApiBaseUrl not found in configuration.");
+            client.BaseAddress = new Uri(apiBaseUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 

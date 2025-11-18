@@ -22,7 +22,7 @@ public class UserRegistrationViewModel : ViewModelBase
 {
     private static readonly Regex UsernameRegex = new("^[A-Z0-9-]{5,20}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex PhoneRegex = new("^[+0-9-]{10,20}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private readonly IAuthService _authService; // For username/email checks
+    private readonly IAuthService _authService; 
     private readonly IUserManagementService _userManagementService;
     private readonly ILoggingService _logger;
     private readonly IDialogService _dialogService;

@@ -182,7 +182,7 @@
                                     Watermark="Nhập mật khẩu..."
                                     FontSize="14"
                                     BorderThickness="0"
-                                    Background="Transparent"
+                                    Background="white"
                                     Padding="15,12"
                                     VerticalAlignment="Center"
                                     KeyDown="PasswordTextBox_OnKeyDown"/>
