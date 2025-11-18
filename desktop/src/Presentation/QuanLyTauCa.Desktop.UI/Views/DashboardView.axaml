@@ -4,8 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:QuanLyTauCa.Desktop.UI.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="800"
-             x:Class="QuanLyTauCa.Desktop.UI.Views.MainView"
-             x:DataType="vm:MainViewModel">
+             x:Class="QuanLyTauCa.Desktop.UI.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -68,6 +68,7 @@
                                         </Button>
                                         
                                         <Separator Height="1" Background="#E0E0E0"/>
+                                        
                                         
                                         <!-- Logout Button (red accent) -->
                                         <Button Classes="menu-item" Command="{Binding LogoutCommand}" Padding="12,10">

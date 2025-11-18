@@ -2,10 +2,9 @@ using Avalonia.Controls;
 
 namespace QuanLyTauCa.Desktop.UI.Views;
 
-public partial class MainView : UserControl
+public partial class DashboardView : UserControl
 {
-    public MainView()
-    {
+            public DashboardView()    {
         InitializeComponent();
     }
 }

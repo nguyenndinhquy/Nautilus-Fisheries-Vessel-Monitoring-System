@@ -121,7 +121,7 @@ public class NavigationService : INavigationService
                 var mainWindow = GetMainWindow();
                 if (mainWindow == null) return;
 
-                var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+                var dashboardViewModel = _serviceProvider.GetRequiredService<DashboardViewModel>();
                 var vesselListViewModel = _serviceProvider.GetRequiredService<VesselListViewModel>();
                 var vesselListView = new VesselListView
                 {
@@ -129,26 +129,26 @@ public class NavigationService : INavigationService
                 };
 
                 // Set initial view
-                mainViewModel.CurrentView = vesselListView;
+                dashboardViewModel.CurrentView = vesselListView;
 
                 // Get current user from login
                 var apiClient = _serviceProvider.GetRequiredService<IApiClient>();
                 // You may need to fetch user info or pass it through another way
-                mainViewModel.SetUserInfo("Người dùng", string.Empty, string.Empty);
+                dashboardViewModel.SetUserInfo("Người dùng", string.Empty, string.Empty);
 
                 // Handle logout
-                mainViewModel.LogoutRequested += (s, e) =>
+                dashboardViewModel.LogoutRequested += (s, e) =>
                 {
                     NavigateToLogin();
                 };
 
-                var mainView = new MainView
+                var dashboardView = new DashboardView
                 {
-                    DataContext = mainViewModel
+                    DataContext = dashboardViewModel
                 };
 
-                mainWindow.Content = mainView;
-                _logger.LogInformation("Navigated to Main view");
+                mainWindow.Content = dashboardView;
+                _logger.LogInformation("Navigated to Dashboard view");
             }
             catch (Exception ex)
             {
@@ -157,12 +157,12 @@ public class NavigationService : INavigationService
         });
     }
 
-    private MainWindow? GetMainWindow()
+    private ShellView? GetMainWindow()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime 
             is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            return desktop.MainWindow as MainWindow;
+            return (desktop.MainWindow as ShellView);
         }
         return null;
     }

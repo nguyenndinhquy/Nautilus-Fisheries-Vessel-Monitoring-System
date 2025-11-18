@@ -4,8 +4,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="800"
-        x:Class="QuanLyTauCa.Desktop.UI.Views.MainWindow"
-        x:DataType="vm:MainWindowViewModel"
+        x:Class="QuanLyTauCa.Desktop.UI.Views.ShellView"
+        x:DataType="vm:ShellViewModel"
         Title="Hệ Thống Giám Sát Tàu Cá — FVMMS"
         Width="1400"
         Height="800"
@@ -13,7 +13,7 @@
         CanResize="True">
 
     <Design.DataContext>
-        <vm:MainWindowViewModel/>
+        <vm:ShellViewModel/>
     </Design.DataContext>
 
     <TextBlock Text="{Binding Greeting}" HorizontalAlignment="Center" VerticalAlignment="Center"/>

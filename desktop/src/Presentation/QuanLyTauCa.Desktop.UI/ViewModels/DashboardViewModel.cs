@@ -18,7 +18,7 @@ using QuanLyTauCa.Desktop.UI.Views;
 namespace QuanLyTauCa.Desktop.UI.ViewModels;
 
 [INotifyPropertyChanged]
-public partial class MainViewModel
+public partial class DashboardViewModel : ObservableObject
 {
     private readonly ILoggingService _logger;
     private readonly ISecureStorageService _secureStorage;
@@ -64,7 +64,7 @@ public partial class MainViewModel
     // Event để thông báo cần logout
     public event EventHandler? LogoutRequested;
 
-    public MainViewModel(
+    public DashboardViewModel(
         ILoggingService logger,
         ISecureStorageService secureStorage,
         IApiClient apiClient,

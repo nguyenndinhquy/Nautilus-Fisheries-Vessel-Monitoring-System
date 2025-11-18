@@ -97,7 +97,7 @@ public static class DependencyInjection
         services.AddSingleton<IUserRegistrationWorkflow, UserRegistrationWorkflow>();
         
         // ViewModels (Transient - tạo mới mỗi lần inject)
-        services.AddTransient<MainViewModel>();
+        services.AddTransient<DashboardViewModel>();
         services.AddTransient<VesselListViewModel>();
         services.AddTransient<LoginViewModel>();
         services.AddTransient<Features.Auth.RegisterViewModel>();

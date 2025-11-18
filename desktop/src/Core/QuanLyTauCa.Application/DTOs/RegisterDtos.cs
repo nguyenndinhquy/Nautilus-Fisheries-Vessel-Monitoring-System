@@ -5,21 +5,21 @@ namespace QuanLyTauCa.Application.DTOs
 {
     public class RegisterUserDto
     {
-        public string Username { get; set; }
-        public string Email { get; set; }
-        public string Password { get; set; }
-        public string ConfirmPassword { get; set; }
-        public string Phone { get; set; }
-        public string FullName { get; set; }
-        public string Role { get; set; }
+        public required string Username { get; set; }
+        public required string Email { get; set; }
+        public required string Password { get; set; }
+        public required string ConfirmPassword { get; set; }
+        public required string Phone { get; set; }
+        public required string FullName { get; set; }
+        public required string Role { get; set; }
     }
 
     public class RegisterResponse
     {
-        public bool Succeeded { get; set; }
-        public string[] Errors { get; set; } = Array.Empty<string>();
-        public string UserId { get; set; }
-        public string Message { get; set; }
+        public required bool Succeeded { get; set; }
+        public required string[] Errors { get; set; }
+        public required string UserId { get; set; }
+        public required string Message { get; set; }
         public RegisterData? Data { get; set; } // Added from RegisterViewModel
     }
 
