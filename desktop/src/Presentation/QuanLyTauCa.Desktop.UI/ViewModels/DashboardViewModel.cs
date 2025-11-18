@@ -17,7 +17,6 @@ using QuanLyTauCa.Desktop.UI.Views;
 
 namespace QuanLyTauCa.Desktop.UI.ViewModels;
 
-[INotifyPropertyChanged]
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly ILoggingService _logger;
@@ -84,14 +83,16 @@ public partial class DashboardViewModel : ObservableObject
         // Initialize navigation items
         NavigationItems = new ObservableCollection<NavigationItemViewModel>
         {
-            new("Quản Lý Tàu Cá", IconProvider.Vessel, new AsyncRelayCommand(NavigateToVesselManagementAsync)),
-            new("Giám Sát Vị Trí", IconProvider.Location, new AsyncRelayCommand(NavigateToLocationTrackingAsync)),
-            new("Nhật Ký Đánh Bắt", IconProvider.FishingLog, new AsyncRelayCommand(NavigateToFishingLogAsync)),
-            new("Báo Cáo & Thống Kê", IconProvider.Reports, new AsyncRelayCommand(NavigateToReportsAsync))
+            new("Trang chủ", IconProvider.Vessel, new AsyncRelayCommand(NavigateToHomeAsync)),
+            new("Giám sát và bản đồ", IconProvider.Location, new AsyncRelayCommand(NavigateToMonitoringAndMapAsync)),
+            new("Quản lý chuyến đi", IconProvider.FishingLog, new AsyncRelayCommand(NavigateToTripManagementAsync)),
+            new("Quản lý tàu cá", IconProvider.Vessel, new AsyncRelayCommand(NavigateToVesselManagementAsync)),
+            new("Báo cáo và thống kê", IconProvider.Reports, new AsyncRelayCommand(NavigateToReportsAndStatisticsAsync))
         };
 
         FooterNavigationItems = new ObservableCollection<NavigationItemViewModel>
         {
+            new("Quản trị hệ thống", IconProvider.Settings, new AsyncRelayCommand(NavigateToSystemAdminAsync)),
             new("Cài Đặt", IconProvider.Settings, new AsyncRelayCommand(NavigateToSettingsAsync))
         };
         
@@ -132,6 +133,30 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("User info set: {Username} ({Role})", username, role);
     }
 
+    private async Task NavigateToHomeAsync()
+    {
+        _logger.LogInformation("Navigating to Home (Vessel Management)");
+        await NavigateToVesselManagementAsync(); // For now, Home is Vessel Management
+    }
+
+    private async Task NavigateToMonitoringAndMapAsync()
+    {
+        _logger.LogInformation("Navigating to Monitoring and Map");
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            ErrorMessage = "Chức năng Giám Sát và Bản Đồ đang được phát triển...";
+        });
+    }
+
+    private async Task NavigateToTripManagementAsync()
+    {
+        _logger.LogInformation("Navigating to Trip Management");
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            ErrorMessage = "Chức năng Quản Lý Chuyến Đi đang được phát triển...";
+        });
+    }
+
     private async Task NavigateToVesselManagementAsync()
     {
         _logger.LogInformation("Navigating to Vessel Management");
@@ -157,30 +182,21 @@ public partial class DashboardViewModel : ObservableObject
         });
     }
 
-    private async Task NavigateToLocationTrackingAsync()
+    private async Task NavigateToReportsAndStatisticsAsync()
     {
-        _logger.LogInformation("Navigating to Location Tracking");
+        _logger.LogInformation("Navigating to Reports and Statistics");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Giám Sát Vị Trí đang được phát triển...";
+            ErrorMessage = "Chức năng Báo Cáo và Thống Kê đang được phát triển...";
         });
     }
 
-    private async Task NavigateToFishingLogAsync()
+    private async Task NavigateToSystemAdminAsync()
     {
-        _logger.LogInformation("Navigating to Fishing Log");
+        _logger.LogInformation("Navigating to System Administration");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Nhật Ký Đánh Bắt đang được phát triển...";
-        });
-    }
-
-    private async Task NavigateToReportsAsync()
-    {
-        _logger.LogInformation("Navigating to Reports");
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            ErrorMessage = "Chức năng Báo Cáo & Thống Kê đang được phát triển...";
+            ErrorMessage = "Chức năng Quản Trị Hệ Thống đang được phát triển...";
         });
     }
 

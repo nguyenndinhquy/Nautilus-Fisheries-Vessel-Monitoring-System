@@ -451,10 +451,10 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                     Debug.WriteLine($"[VesselListViewModel] ✗ ENTERING else block - no data");
                 }
 
-                if (result != null && result.Data != null)
+                if (result?.Data != null)
                 {
                     Debug.WriteLine($"[VesselListViewModel] ✓ INSIDE if block");
-                    var vesselList = result.Data.Select(dto => new VesselModel(dto)).ToList(); // Map DTO to Model
+                    var vesselList = result.Data.Where(dto => dto != null).Select(dto => new VesselModel(dto)).ToList(); // Map DTO to Model
                     var pagination = result; // PaginatedResult itself contains pagination info
 
                     Debug.WriteLine($"[VesselListViewModel] vesselList count: {vesselList.Count}");
@@ -467,8 +467,17 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                         pagination?.Pagination?.Limit ?? 0);
 
                     // Pre-calculate display index to avoid repeated UI thread work
-                    var pageSize = pagination?.Pagination?.Limit ?? ItemsPerPage;
-                    var startIndex = ((pagination?.Pagination?.Page ?? CurrentPage) - 1) * pageSize;
+                    var paginationInfo = pagination?.Pagination;
+                    var startIndex = (CurrentPage - 1) * ItemsPerPage;
+                    if (paginationInfo != null)
+                    {
+                        var pageSize = paginationInfo.Limit;
+                        startIndex = (paginationInfo.Page - 1) * pageSize;
+                    }
+                    for (var i = 0; i < vesselList.Count; i++)
+                    {
+                        vesselList[i].DisplayIndex = startIndex + i + 1;
+                    }
                     for (var i = 0; i < vesselList.Count; i++)
                     {
                         vesselList[i].DisplayIndex = startIndex + i + 1;
@@ -761,9 +770,15 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 
         private void ReplaceVesselCollection(IEnumerable<VesselModel> vessels)
         {
-            Debug.WriteLine($"[VesselListViewModel] ReplaceVesselCollection called - vessels param count: {vessels?.Count() ?? 0}");
+            if (vessels == null)
+            {
+                _logging.LogWarning("[DEBUG] ReplaceVesselCollection called with null enumerable.");
+                return;
+            }
+
+            Debug.WriteLine($"[VesselListViewModel] ReplaceVesselCollection called - vessels param count: {vessels.Count()}");
             _logging.LogInformation("[DEBUG] ReplaceVesselCollection called - vessels param count: {Count}, IsUIThread: {IsUI}",
-                vessels?.Count() ?? 0, Dispatcher.UIThread.CheckAccess());
+                vessels.Count(), Dispatcher.UIThread.CheckAccess());
 
             if (!Dispatcher.UIThread.CheckAccess())
             {
@@ -781,23 +796,12 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                 Debug.WriteLine($"[VesselListViewModel] Cleared - new count: {_vessels.Count}");
                 _logging.LogInformation("[DEBUG] Cleared - new count: {Count}", _vessels.Count);
 
-                if (vessels is ICollection<VesselModel> collection && collection.Count == 0)
+                foreach (var vessel in vessels)
                 {
-                    Debug.WriteLine($"[VesselListViewModel] Vessels collection is empty, returning early");
-                    _logging.LogInformation("[DEBUG] Vessels collection is empty, returning early");
-                    return;
-                }
-
-                var vesselList = vessels.ToList();
-                Debug.WriteLine($"[VesselListViewModel] Starting to add {vesselList.Count} vessels");
-                _logging.LogInformation("[DEBUG] Adding {Count} vessels to collection", vesselList.Count);
-
-                foreach (var vessel in vesselList)
-                {
-                    Debug.WriteLine($"[VesselListViewModel] Adding vessel: {vessel?.RegistrationNumber}");
-                    _vessels.Add(vessel);
                     if (vessel != null)
                     {
+                        Debug.WriteLine($"[VesselListViewModel] Adding vessel: {vessel.RegistrationNumber}");
+                        _vessels.Add(vessel);
                         _logging.LogInformation("[DEBUG] Added vessel: {Registration} - {Name}", 
                             vessel.RegistrationNumber ?? "(null)", 
                             vessel.Name ?? "(null)");

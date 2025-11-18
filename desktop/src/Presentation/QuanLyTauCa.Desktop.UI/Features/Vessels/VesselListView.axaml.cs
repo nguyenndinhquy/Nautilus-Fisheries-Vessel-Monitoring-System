@@ -146,4 +146,8 @@ public partial class VesselListView : UserControl
     {
         AvaloniaXamlLoader.Load(this);
     }
+
+    private void Button_ActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+    }
 }

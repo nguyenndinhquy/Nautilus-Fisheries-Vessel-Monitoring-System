@@ -115,7 +115,7 @@ namespace QuanLyTauCa.Desktop.UI.Features.Auth
                 else
                 {
                     ErrorMessage = response.Message ?? "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.";
-                    _logger.LogWarning("Failed to send password reset email for: {Email}. Message: {Message}", Email, response.Message);
+                    _logger.LogWarning("Failed to send password reset email for: {Email}. Message: {Message}", Email, response.Message ?? "N/A");
                 }
             }
             catch (Exception ex)

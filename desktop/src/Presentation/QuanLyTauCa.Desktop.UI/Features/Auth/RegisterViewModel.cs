@@ -284,6 +284,7 @@ public class RegisterViewModel : ViewModelBase
             {
                 Username = Username.Trim(),
                 Password = Password,
+                ConfirmPassword = ConfirmPassword,
                 Email = Email.Trim(),
                 Phone = Phone.Trim(),
                 FullName = FullName.Trim(),
