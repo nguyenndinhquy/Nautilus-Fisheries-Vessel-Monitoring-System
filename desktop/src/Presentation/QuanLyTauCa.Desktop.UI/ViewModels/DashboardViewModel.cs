@@ -18,6 +18,7 @@ using QuanLyTauCa.Desktop.UI.Features.TripManagement;
 using QuanLyTauCa.Desktop.UI.Features.SystemAdmin;
 using QuanLyTauCa.Desktop.UI.Features.Settings;
 using QuanLyTauCa.Desktop.UI.Features.ReportsAndStatistics;
+using QuanLyTauCa.Desktop.UI.Features.Home;
 using QuanLyTauCa.Desktop.UI.Views;
 
 namespace QuanLyTauCa.Desktop.UI.ViewModels;
@@ -140,8 +141,21 @@ public partial class DashboardViewModel : ObservableObject
 
     private async Task NavigateToHomeAsync()
     {
-        _logger.LogInformation("Navigating to Home (Vessel Management)");
-        await NavigateToVesselManagementAsync(); // For now, Home is Vessel Management
+        _logger.LogInformation("Navigating to Home");
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<HomeViewModel>();
+                CurrentView = new HomeView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to Home view");
+                ErrorMessage = $"Không thể mở trang Trang chủ: {ex.Message}";
+            }
+        });
     }
 
     private async Task NavigateToMonitoringAndMapAsync()

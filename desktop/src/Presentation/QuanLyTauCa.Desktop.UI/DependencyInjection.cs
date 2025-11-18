@@ -113,6 +113,7 @@ public static class DependencyInjection
         services.AddTransient<Features.SystemAdmin.SystemAdminViewModel>();
         services.AddTransient<Features.Settings.SettingsViewModel>();
         services.AddTransient<Features.ReportsAndStatistics.ReportsAndStatisticsViewModel>();
+        services.AddTransient<Features.Home.HomeViewModel>();
 
         // Build ServiceProvider
         return services.BuildServiceProvider();
