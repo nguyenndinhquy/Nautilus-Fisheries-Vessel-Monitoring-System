@@ -107,6 +107,13 @@ public static class DependencyInjection
         services.AddTransient<UserProfileViewModel>();
         services.AddTransient<UserRegistrationViewModel>();
 
+        // Register new feature ViewModels
+        services.AddTransient<Features.MonitoringAndMap.MonitoringAndMapViewModel>();
+        services.AddTransient<Features.TripManagement.TripManagementViewModel>();
+        services.AddTransient<Features.SystemAdmin.SystemAdminViewModel>();
+        services.AddTransient<Features.Settings.SettingsViewModel>();
+        services.AddTransient<Features.ReportsAndStatistics.ReportsAndStatisticsViewModel>();
+
         // Build ServiceProvider
         return services.BuildServiceProvider();
     }

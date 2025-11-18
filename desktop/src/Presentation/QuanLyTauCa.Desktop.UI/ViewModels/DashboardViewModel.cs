@@ -13,6 +13,11 @@ using QuanLyTauCa.Desktop.UI.Common;
 using QuanLyTauCa.Desktop.UI.Features.Admin.UserManagement;
 using QuanLyTauCa.Desktop.UI.Features.Profile;
 using QuanLyTauCa.Desktop.UI.Features.Vessels;
+using QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap;
+using QuanLyTauCa.Desktop.UI.Features.TripManagement;
+using QuanLyTauCa.Desktop.UI.Features.SystemAdmin;
+using QuanLyTauCa.Desktop.UI.Features.Settings;
+using QuanLyTauCa.Desktop.UI.Features.ReportsAndStatistics;
 using QuanLyTauCa.Desktop.UI.Views;
 
 namespace QuanLyTauCa.Desktop.UI.ViewModels;
@@ -144,7 +149,17 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("Navigating to Monitoring and Map");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Giám Sát và Bản Đồ đang được phát triển...";
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<MonitoringAndMapViewModel>();
+                CurrentView = new MonitoringAndMapView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to Monitoring and Map view");
+                ErrorMessage = $"Không thể mở trang Giám sát và Bản đồ: {ex.Message}";
+            }
         });
     }
 
@@ -153,7 +168,17 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("Navigating to Trip Management");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Quản Lý Chuyến Đi đang được phát triển...";
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<TripManagementViewModel>();
+                CurrentView = new TripManagementView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to Trip Management view");
+                ErrorMessage = $"Không thể mở trang Quản lý chuyến đi: {ex.Message}";
+            }
         });
     }
 
@@ -187,7 +212,17 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("Navigating to Reports and Statistics");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Báo Cáo và Thống Kê đang được phát triển...";
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<ReportsAndStatisticsViewModel>();
+                CurrentView = new ReportsAndStatisticsView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to Reports and Statistics view");
+                ErrorMessage = $"Không thể mở trang Báo cáo và Thống kê: {ex.Message}";
+            }
         });
     }
 
@@ -196,7 +231,17 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("Navigating to System Administration");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Quản Trị Hệ Thống đang được phát triển...";
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<SystemAdminViewModel>();
+                CurrentView = new SystemAdminView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to System Administration view");
+                ErrorMessage = $"Không thể mở trang Quản trị hệ thống: {ex.Message}";
+            }
         });
     }
 
@@ -205,7 +250,17 @@ public partial class DashboardViewModel : ObservableObject
         _logger.LogInformation("Navigating to Settings");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            ErrorMessage = "Chức năng Cài Đặt đang được phát triển...";
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<SettingsViewModel>();
+                CurrentView = new SettingsView { DataContext = viewModel };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to Settings view");
+                ErrorMessage = $"Không thể mở trang Cài đặt: {ex.Message}";
+            }
         });
     }
 
