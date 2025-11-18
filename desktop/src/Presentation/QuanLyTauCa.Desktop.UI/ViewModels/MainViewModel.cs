@@ -1,12 +1,15 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
-using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using QuanLyTauCa.Desktop.UI.Common;
 using QuanLyTauCa.Desktop.UI.Features.Admin.UserManagement;
 using QuanLyTauCa.Desktop.UI.Features.Profile;
 using QuanLyTauCa.Desktop.UI.Features.Vessels;
@@ -14,93 +17,45 @@ using QuanLyTauCa.Desktop.UI.Views;
 
 namespace QuanLyTauCa.Desktop.UI.ViewModels;
 
-/// <summary>
-/// ViewModel chính quản lý navigation và sidebar
-/// </summary>
-public class MainViewModel : ReactiveObject
+[INotifyPropertyChanged]
+public partial class MainViewModel
 {
     private readonly ILoggingService _logger;
     private readonly ISecureStorageService _secureStorage;
     private readonly IApiClient _apiClient;
     private readonly IServiceProvider _serviceProvider;
 
+    [ObservableProperty]
     private Control? _currentView;
+
+    [ObservableProperty]
     private string _currentUsername = "Người dùng";
+
+    [ObservableProperty]
     private string _currentUserEmail = "";
+
+    [ObservableProperty]
     private string _currentUserRole = "";
-    private string _currentUserRoleCode = ""; 
-    private string? _currentUserFullName;
-    private string? _currentUserPhone;
+
+    [ObservableProperty]
     private string? _avatarUrl;
+
+    [ObservableProperty]
     private string? _errorMessage;
+
+    [ObservableProperty]
     private bool _canManageManagedUsers;
 
-    /// <summary>
-    /// View hiện tại đang được hiển thị
-    /// </summary>
-    public Control? CurrentView
-    {
-        get => _currentView;
-        set => this.RaiseAndSetIfChanged(ref _currentView, value);
-    }
+    [ObservableProperty]
+    private NavigationItemViewModel? _selectedNavigationItem;
 
-    /// <summary>
-    /// Tên người dùng hiện tại
-    /// </summary>
-    public string CurrentUsername
-    {
-        get => _currentUsername;
-        set => this.RaiseAndSetIfChanged(ref _currentUsername, value);
-    }
+    private string _currentUserRoleCode = "";
+    private string? _currentUserFullName;
+    private string? _currentUserPhone;
 
-    /// <summary>
-    /// Email người dùng hiện tại
-    /// </summary>
-    public string CurrentUserEmail
-    {
-        get => _currentUserEmail;
-        set => this.RaiseAndSetIfChanged(ref _currentUserEmail, value);
-    }
+    public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
+    public ObservableCollection<NavigationItemViewModel> FooterNavigationItems { get; }
 
-    /// <summary>
-    /// Role người dùng hiện tại
-    /// </summary>
-    public string CurrentUserRole
-    {
-        get => _currentUserRole;
-        set => this.RaiseAndSetIfChanged(ref _currentUserRole, value);
-    }
-
-    /// <summary>
-    /// Avatar URL của người dùng
-    /// </summary>
-    public string? AvatarUrl
-    {
-        get => _avatarUrl;
-        set => this.RaiseAndSetIfChanged(ref _avatarUrl, value);
-    }
-
-    /// <summary>
-    /// Thông báo lỗi
-    /// </summary>
-    public string? ErrorMessage
-    {
-        get => _errorMessage;
-        set => this.RaiseAndSetIfChanged(ref _errorMessage, value);
-    }
-
-    public bool CanManageManagedUsers
-    {
-        get => _canManageManagedUsers;
-        private set => this.RaiseAndSetIfChanged(ref _canManageManagedUsers, value);
-    }
-
-    // Navigation Commands
-    public ICommand NavigateToVesselManagementCommand { get; }
-    public ICommand NavigateToLocationTrackingCommand { get; }
-    public ICommand NavigateToFishingLogCommand { get; }
-    public ICommand NavigateToReportsCommand { get; }
-    public ICommand NavigateToSettingsCommand { get; }
     public ICommand LogoutCommand { get; }
     public ICommand EditProfileCommand { get; }
     public ICommand ChangePasswordCommand { get; }
@@ -120,16 +75,36 @@ public class MainViewModel : ReactiveObject
         _apiClient = apiClient;
         _serviceProvider = serviceProvider;
 
-        // Initialize commands using AsyncCommand to keep UI access safe
-        NavigateToVesselManagementCommand = new AsyncCommand(NavigateToVesselManagementAsync);
-        NavigateToLocationTrackingCommand = new AsyncCommand(NavigateToLocationTrackingAsync);
-        NavigateToFishingLogCommand = new AsyncCommand(NavigateToFishingLogAsync);
-        NavigateToReportsCommand = new AsyncCommand(NavigateToReportsAsync);
-        NavigateToSettingsCommand = new AsyncCommand(NavigateToSettingsAsync);
-        LogoutCommand = new AsyncCommand(LogoutAsync);
-        EditProfileCommand = new AsyncCommand(EditProfileAsync);
-        ChangePasswordCommand = new AsyncCommand(ChangePasswordAsync);
-        RegisterCommand = new AsyncCommand(RegisterAsync);
+        // User-specific commands
+        LogoutCommand = new AsyncRelayCommand(LogoutAsync);
+        EditProfileCommand = new AsyncRelayCommand(EditProfileAsync);
+        ChangePasswordCommand = new AsyncRelayCommand(ChangePasswordAsync);
+        RegisterCommand = new AsyncRelayCommand(RegisterAsync, () => CanManageManagedUsers);
+
+        // Initialize navigation items
+        NavigationItems = new ObservableCollection<NavigationItemViewModel>
+        {
+            new("Quản Lý Tàu Cá", IconProvider.Vessel, new AsyncRelayCommand(NavigateToVesselManagementAsync)),
+            new("Giám Sát Vị Trí", IconProvider.Location, new AsyncRelayCommand(NavigateToLocationTrackingAsync)),
+            new("Nhật Ký Đánh Bắt", IconProvider.FishingLog, new AsyncRelayCommand(NavigateToFishingLogAsync)),
+            new("Báo Cáo & Thống Kê", IconProvider.Reports, new AsyncRelayCommand(NavigateToReportsAsync))
+        };
+
+        FooterNavigationItems = new ObservableCollection<NavigationItemViewModel>
+        {
+            new("Cài Đặt", IconProvider.Settings, new AsyncRelayCommand(NavigateToSettingsAsync))
+        };
+        
+        // Set the initial view
+        SelectedNavigationItem = NavigationItems.FirstOrDefault();
+    }
+
+    partial void OnSelectedNavigationItemChanged(NavigationItemViewModel? value)
+    {
+        if (value?.Command.CanExecute(null) ?? false)
+        {
+            value.Command.Execute(null);
+        }
     }
 
     /// <summary>
