@@ -1,17 +1,20 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Threading;
 using QuanLyTauCa.Application.Common.Interfaces;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
+using QuanLyTauCa.Desktop.UI.Common.ViewModels;
 using QuanLyTauCa.Desktop.UI.Common.Services;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Auth
 {
     public class ForgotPasswordViewModel : INotifyPropertyChanged
     {
-        private readonly IApiClient _apiClient;
+        private readonly IAuthService _authService;
         private readonly ISecureStorageService _secureStorage;
         private readonly ILoggingService _logger;
         private readonly INavigationService _navigationService;
@@ -67,12 +70,12 @@ namespace QuanLyTauCa.Desktop.UI.Features.Auth
         public ICommand SendResetEmailCommand { get; }
 
         public ForgotPasswordViewModel(
-            IApiClient apiClient,
+            IAuthService authService,
             ISecureStorageService secureStorage,
             ILoggingService logger,
             INavigationService navigationService)
         {
-            _apiClient = apiClient;
+            _authService = authService;
             _secureStorage = secureStorage;
             _logger = logger;
             _navigationService = navigationService;
@@ -102,13 +105,18 @@ namespace QuanLyTauCa.Desktop.UI.Features.Auth
 
             try
             {
-                // Simulate API call delay
-                await Task.Delay(1000);
+                var response = await _authService.ForgotPasswordAsync(Email, CancellationToken.None); // TODO: Pass actual CancellationToken
 
-                // Show under development message
-                ErrorMessage = "Chức năng lấy lại mật khẩu qua email đang được phát triển. Vui lòng liên hệ quản trị viên để được hỗ trợ.";
-                
-                _logger.LogInformation("Password reset requested for email: {Email}", Email);
+                if (response.Success)
+                {
+                    SuccessMessage = response.Message ?? "Yêu cầu đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra email của bạn.";
+                    _logger.LogInformation("Password reset email sent for: {Email}", Email);
+                }
+                else
+                {
+                    ErrorMessage = response.Message ?? "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.";
+                    _logger.LogWarning("Failed to send password reset email for: {Email}. Message: {Message}", Email, response.Message ?? "N/A");
+                }
             }
             catch (Exception ex)
             {
@@ -151,42 +159,4 @@ namespace QuanLyTauCa.Desktop.UI.Features.Auth
         }
     }
 
-    // Simple async command implementation
-    internal class AsyncCommand : ICommand
-    {
-        private readonly Func<Task> _execute;
-        private bool _isExecuting;
-
-        public AsyncCommand(Func<Task> execute)
-        {
-            _execute = execute;
-        }
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !_isExecuting;
-
-        public async void Execute(object? parameter)
-        {
-            if (_isExecuting) return;
-
-            _isExecuting = true;
-            RaiseCanExecuteChanged();
-
-            try
-            {
-                await _execute();
-            }
-            finally
-            {
-                _isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        private void RaiseCanExecuteChanged()
-        {
-            Dispatcher.UIThread.Post(() => CanExecuteChanged?.Invoke(this, EventArgs.Empty));
-        }
-    }
 }

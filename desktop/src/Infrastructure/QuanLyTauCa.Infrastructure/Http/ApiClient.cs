@@ -501,7 +501,12 @@ public class ApiClient : IApiClient
                 $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorContent}");
         }
         
-        var responseResult = await response.Content.ReadFromJsonAsync<T>(_jsonOptions, cancellationToken);
+        // Log raw success response for debugging
+        var rawResponseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        _logger.LogDebug("Raw API success response: {Content}", rawResponseContent);
+
+        // Now, deserialize from the raw string
+        var responseResult = JsonSerializer.Deserialize<T>(rawResponseContent, _jsonOptions);
         return responseResult ?? throw new InvalidOperationException("Response deserialization returned null");
     }
 

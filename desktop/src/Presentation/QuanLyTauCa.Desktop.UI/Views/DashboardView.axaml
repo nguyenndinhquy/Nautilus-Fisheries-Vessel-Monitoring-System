@@ -1,0 +1,202 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:QuanLyTauCa.Desktop.UI.ViewModels"
+             xmlns:converters="clr-namespace:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <UserControl.Resources>
+        <converters:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmpty" Invert="True"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,1,0">
+            <StackPanel Spacing="5" Margin="0,20,0,0">
+                <!-- Header with Avatar Menu -->
+                <StackPanel Margin="20,0,20,20" Spacing="10" HorizontalAlignment="Center" TextBlock.TextAlignment="Center">
+                    <!-- Avatar with Flyout Menu -->
+                    <Button Background="Transparent" 
+                            BorderThickness="0"
+                            Padding="0"
+                            Cursor="Hand"
+                            HorizontalAlignment="Center">
+                        <Button.Flyout>
+                            <Flyout Placement="RightEdgeAlignedTop">
+                                <Border Background="White" 
+                                        CornerRadius="8" 
+                                        Padding="8"
+                                        BoxShadow="0 4 12 0 #40000000"
+                                        MinWidth="280">
+                                    <StackPanel Spacing="4">
+                                        
+                                        <!-- Edit Profile Button -->
+                                        <Button Classes="menu-item" Command="{Binding EditProfileCommand}" Padding="12,10">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                      Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/>
+                                                <TextBlock Text="Chỉnh sửa thông tin cá nhân" FontSize="14" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        
+                                        <Separator Height="1" Background="#E5E7EB"/>
+                                        
+                                        <!-- Change Password Button -->
+                                        <Button Classes="menu-item" Command="{Binding ChangePasswordCommand}" Padding="12,10">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                      Data="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/>
+                                                <TextBlock Text="Đổi mật khẩu" FontSize="14" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        
+                                        <Separator Height="1" Background="#E5E7EB" IsVisible="{Binding CanManageManagedUsers}"/>
+                                        
+                                        <!-- Register Button -->
+                                        <Button Classes="menu-item"
+                                                Command="{Binding RegisterCommand}"
+                                                Padding="12,10"
+                                                IsVisible="{Binding CanManageManagedUsers}">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                      Data="M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z"/>
+                                                <TextBlock Text="Đăng ký người dùng" FontSize="14" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        
+                                        <Separator Height="1" Background="#E5E7EB"/>
+                                        
+                                        <!-- Logout Button (red accent) -->
+                                        <Button Classes="menu-item" Command="{Binding LogoutCommand}" Padding="12,10">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Path Fill="#D32F2F" Width="18" Height="18" VerticalAlignment="Center"
+                                                      Data="M16,17V14H9V10H16V7L21,12L16,17M14,2A2,2 0 0,1 16,4V6H14V4H5V20H14V18H16V20A2,2 0 0,1 14,22H5A2,2 0 0,1 3,20V4A2,2 0 0,1 5,2H14Z"/>
+                                                <TextBlock Text="Đăng xuất" FontSize="14" Foreground="#D32F2F" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                        
+                        <Border Width="64" Height="64" 
+                                CornerRadius="32" 
+                                ClipToBounds="True"
+                                Background="#E5E7EB">
+                            <Panel>
+                                <!-- Show avatar if exists, otherwise show placeholder icon -->
+                                <Image Source="{Binding AvatarUrl}" 
+                                       Stretch="UniformToFill"
+                                       IsVisible="{Binding AvatarUrl, Converter={StaticResource StringIsNullOrEmpty}}"/>
+                                
+                                <Path Fill="#6B7280" 
+                                      Width="32" Height="32"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                      Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/>
+                            </Panel>
+                        </Border>
+                    </Button>
+                    
+                    <TextBlock Text="{Binding CurrentUsername}" FontSize="16" FontWeight="Bold" Foreground="#111827"/>
+                    <TextBlock Text="{Binding CurrentUserEmail}" FontSize="12" Foreground="#6B7280"/>
+                    <TextBlock Text="{Binding CurrentUserRole}" FontSize="11" Foreground="#2563EB" FontWeight="SemiBold"/>
+                </StackPanel>
+
+                <Separator Background="#E5E7EB" Margin="10,0"/>
+
+                <!-- Main Menu Items -->
+                <ListBox ItemsSource="{Binding NavigationItems}"
+                         SelectedItem="{Binding SelectedNavigationItem}"
+                         Background="Transparent"
+                         Margin="10,10,10,0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Path Width="20" Height="20" 
+                                      VerticalAlignment="Center"
+                                      Data="{Binding IconData}"/>
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Separator Background="#E5E7EB" Margin="10,10"/>
+
+                <!-- Footer Menu Items -->
+                <ListBox ItemsSource="{Binding FooterNavigationItems}"
+                         SelectedItem="{Binding SelectedNavigationItem}"
+                         Background="Transparent"
+                         Margin="10,0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Path Width="20" Height="20" 
+                                      VerticalAlignment="Center"
+                                      Data="{Binding IconData}"/>
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+            </StackPanel>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Border Grid.Column="1" Background="#F8F9FA">
+            <ContentControl Content="{Binding CurrentView}"/>
+        </Border>
+    </Grid>
+
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="15,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Foreground" Value="#374151"/>
+        </Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#F3F4F6"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#DBEAFE"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected TextBlock">
+            <Setter Property="Foreground" Value="#1E40AF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Path">
+            <Setter Property="Fill" Value="#1E40AF"/>
+        </Style>
+        <Style Selector="ListBoxItem Path">
+            <Setter Property="Fill" Value="#6B7280"/>
+        </Style>
+        
+        <!-- Avatar Menu Styles -->
+        <Style Selector="Button.menu-item">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Margin" Value="2,0"/>
+        </Style>
+        <Style Selector="Button.menu-item:pointerover">
+            <Setter Property="Background" Value="#F5F5F5"/>
+        </Style>
+    </UserControl.Styles>
+</UserControl>

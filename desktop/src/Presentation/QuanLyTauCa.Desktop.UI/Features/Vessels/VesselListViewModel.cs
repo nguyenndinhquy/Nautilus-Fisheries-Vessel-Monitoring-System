@@ -13,13 +13,16 @@ using Avalonia.Threading;
 using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using QuanLyTauCa.Application.Common.Models;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
+using QuanLyTauCa.Application.DTOs;
 using QuanLyTauCa.Desktop.UI.Models;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 {
     public class VesselListViewModel : ViewModelBase
     {
-        private readonly IApiClient _apiClient;
+        private readonly IVesselService _vesselService;
         private readonly ILoggingService _logging;
         private readonly Action<string>? _navigateToVesselDetail;
         private readonly Action? _navigateToCreateVessel;
@@ -81,14 +84,14 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 
         public ReadOnlyObservableCollection<int> PageNumbers { get; }
         public VesselListViewModel(
-            IApiClient apiClient,
+            IVesselService vesselService,
             ILoggingService logging,
             Action<string>? navigateToVesselDetail = null,
             Action? navigateToCreateVessel = null,
             Action<string>? navigateToEditVessel = null,
             Func<VesselModel, Task>? deleteVesselHandler = null)
         {
-            _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+            _vesselService = vesselService ?? throw new ArgumentNullException(nameof(vesselService));
             _logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _navigateToVesselDetail = navigateToVesselDetail;
             _navigateToCreateVessel = navigateToCreateVessel;
@@ -412,32 +415,34 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                     queryParams.status ?? "null", queryParams.vesselType ?? "null", 
                     queryParams.sortBy, queryParams.sortOrder);
 
-                Debug.WriteLine($"[VesselListViewModel] About to call GetVesselsAsync");
+                Debug.WriteLine($"[VesselListViewModel] About to call _vesselService.GetVesselsAsync");
 
-                VesselApiResponse? response = null;
+                PaginatedResult<VesselDto>? result = null;
                 try
                 {
-                    response = await _apiClient.GetVesselsAsync<VesselApiResponse>(queryParams);
-                    Debug.WriteLine($"[VesselListViewModel] API call returned - response={response}, type={response?.GetType().Name ?? "null"}");
-                    _logging.LogInformation("[DEBUG] API call completed - response type: {Type}", response?.GetType().Name ?? "null");
+                    result = await _vesselService.GetVesselsAsync(
+                        CurrentPage,
+                        ItemsPerPage,
+                        SortColumn,
+                        SortDirection,
+                        CancellationToken.None // TODO: Pass actual CancellationToken
+                    );
+                    Debug.WriteLine($"[VesselListViewModel] Service call returned - result={result}, type={result?.GetType().Name ?? "null"}");
+                    _logging.LogInformation("[DEBUG] Service call completed - result type: {Type}", result?.GetType().Name ?? "null");
                 }
-                catch (Exception apiEx)
+                catch (Exception serviceEx)
                 {
-                    Debug.WriteLine($"[VesselListViewModel] API call EXCEPTION: {apiEx.GetType().Name} - {apiEx.Message}");
-                    _logging.LogError(apiEx, "[DEBUG] Exception during API call: {Message}", apiEx.Message);
+                    Debug.WriteLine($"[VesselListViewModel] Service call EXCEPTION: {serviceEx.GetType().Name} - {serviceEx.Message}");
+                    _logging.LogError(serviceEx, "[DEBUG] Exception during service call: {Message}", serviceEx.Message);
                     throw;
                 }
 
-                Debug.WriteLine($"[VesselListViewModel] Response check: Success={response?.Success}, DataNull={response?.Data == null}, VesselsNull={response?.Data?.Vessels == null}");
-                _logging.LogInformation("[DEBUG] Response received: Success={Success}, ResponseNull={ResponseNull}, DataNull={DataNull}, VesselsNull={VesselsNull}", 
-                    response?.Success ?? false,
-                    response == null,
-                    response?.Data == null,
-                    response?.Data?.Vessels == null);
+                Debug.WriteLine($"[VesselListViewModel] Result check: Items count={result?.Data?.Count}, TotalItems={result?.Pagination?.TotalCount}");
+                _logging.LogInformation("[DEBUG] Result received: Items count={Count}, TotalItems={TotalItems}", 
+                    result?.Data?.Count ?? 0,
+                    result?.Pagination?.TotalCount ?? 0);
 
-                Debug.WriteLine($"[VesselListViewModel] About to check if condition: response.Success={response?.Success}, response.Data != null={response?.Data != null}");
-
-                if (response?.Success == true && response.Data != null)
+                if (result != null && result.Data != null)
                 {
                     Debug.WriteLine($"[VesselListViewModel] ✓ ENTERING if block - processing data");
                 }
@@ -446,33 +451,33 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                     Debug.WriteLine($"[VesselListViewModel] ✗ ENTERING else block - no data");
                 }
 
-                if (response?.Success == true && response.Data != null)
+                if (result?.Data != null)
                 {
                     Debug.WriteLine($"[VesselListViewModel] ✓ INSIDE if block");
-                    var vesselList = response.Data.Vessels ?? new List<VesselModel>();
-                    var pagination = response.Data.Pagination;
+                    var vesselList = result.Data.Where(dto => dto != null).Select(dto => new VesselModel(dto)).ToList(); // Map DTO to Model
+                    var pagination = result; // PaginatedResult itself contains pagination info
 
                     Debug.WriteLine($"[VesselListViewModel] vesselList count: {vesselList.Count}");
 
                     _logging.LogInformation("[DEBUG] Processing vessels - count: {VesselCount}, Pagination info: CurrentPage={CurrentPage}, TotalItems={TotalItems}, TotalPages={TotalPages}, ItemsPerPage={ItemsPerPage}", 
                         vesselList.Count, 
-                        pagination?.CurrentPage ?? 0, 
-                        pagination?.TotalItems ?? 0,
-                        pagination?.TotalPages ?? 0,
-                        pagination?.ItemsPerPage ?? 0);
-
-                    // Log details of first few vessels
-                    for (int i = 0; i < Math.Min(3, vesselList.Count); i++)
-                    {
-                        var v = vesselList[i];
-                        _logging.LogInformation("[DEBUG] Vessel {Index}: Id={Id}, Registration={Registration}, Name={Name}, Type={Type}, Status={Status}",
-                            i, v.Id ?? "(null)", v.RegistrationNumber ?? "(null)", v.Name ?? "(null)", 
-                            v.VesselType ?? "(null)", v.Status ?? "(null)");
-                    }
+                        pagination?.Pagination?.Page ?? 0, 
+                        pagination?.Pagination?.TotalCount ?? 0,
+                        pagination?.Pagination?.TotalPages ?? 0,
+                        pagination?.Pagination?.Limit ?? 0);
 
                     // Pre-calculate display index to avoid repeated UI thread work
-                    var pageSize = pagination?.ItemsPerPage ?? ItemsPerPage;
-                    var startIndex = ((pagination?.CurrentPage ?? CurrentPage) - 1) * pageSize;
+                    var paginationInfo = pagination?.Pagination;
+                    var startIndex = (CurrentPage - 1) * ItemsPerPage;
+                    if (paginationInfo != null)
+                    {
+                        var pageSize = paginationInfo.Limit;
+                        startIndex = (paginationInfo.Page - 1) * pageSize;
+                    }
+                    for (var i = 0; i < vesselList.Count; i++)
+                    {
+                        vesselList[i].DisplayIndex = startIndex + i + 1;
+                    }
                     for (var i = 0; i < vesselList.Count; i++)
                     {
                         vesselList[i].DisplayIndex = startIndex + i + 1;
@@ -496,11 +501,11 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 
                         if (pagination != null)
                         {
-                            _logging.LogInformation("[DEBUG] Setting pagination from API response");
-                            ItemsPerPage = pagination.ItemsPerPage;
-                            TotalPages = pagination.TotalPages;
-                            TotalItems = pagination.TotalItems;
-                            CurrentPage = pagination.CurrentPage;
+                            _logging.LogInformation("[DEBUG] Setting pagination from service response");
+                            ItemsPerPage = pagination.Pagination.Limit;
+                            TotalPages = pagination.Pagination.TotalPages;
+                            TotalItems = pagination.Pagination.TotalCount;
+                            CurrentPage = pagination.Pagination.Page;
                         }
                         else
                         {
@@ -520,11 +525,11 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                 }
                 else
                 {
-                    var message = response?.Message ?? "Không thể tải danh sách tàu. Vui lòng thử lại sau.";
+                    var message = "Không thể tải danh sách tàu. Vui lòng thử lại sau."; // No direct message from PaginatedResult
                     _logging.LogWarning(
-                        "[DEBUG] Failed to load vessels: Success={Success}, DataNull={DataNull}, Message={Message}",
-                        response?.Success ?? false,
-                        response?.Data == null,
+                        "[DEBUG] Failed to load vessels: ResultNull={ResultNull}, ItemsNull={ItemsNull}, Message={Message}",
+                        result == null,
+                        result?.Data == null,
                         message);
 
                     await RunOnUiThreadAsync(() =>
@@ -552,7 +557,6 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                 Debug.WriteLine($"[VesselListViewModel] EXCEPTION in LoadVesselsAsync: {ex.GetType().Name} - {ex.Message}");
                 Debug.WriteLine($"[VesselListViewModel] Stack trace: {ex.StackTrace}");
                 _logging.LogError(ex, "[DEBUG] Unexpected error while loading vessels: {ExceptionType} - {Message}", ex.GetType().Name, ex.Message);
-                _logging.LogError(ex, "[DEBUG] Stack trace: {StackTrace}", ex.StackTrace);
 
                 await RunOnUiThreadAsync(() =>
                 {
@@ -657,13 +661,16 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 
             _logging.LogInformation("Delete vessel requested: {VesselId}", vessel.Id);
 
-            if (_deleteVesselHandler != null)
+            var success = await _vesselService.DeleteVesselAsync(vessel.Id, CancellationToken.None); // TODO: Pass actual CancellationToken
+            if (success)
             {
-                await _deleteVesselHandler(vessel);
+                _logging.LogInformation("Vessel {VesselId} deleted successfully via service.", vessel.Id);
+                await LoadVesselsAsync(); // Refresh the list after deletion
             }
             else
             {
-                _logging.LogWarning("Delete handler not provided; skipping delete action for vessel {VesselId}", vessel.Id);
+                _logging.LogWarning("Failed to delete vessel {VesselId} via service.", vessel.Id);
+                // Optionally, show an error message to the user
             }
         }
 
@@ -763,9 +770,15 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
 
         private void ReplaceVesselCollection(IEnumerable<VesselModel> vessels)
         {
-            Debug.WriteLine($"[VesselListViewModel] ReplaceVesselCollection called - vessels param count: {vessels?.Count() ?? 0}");
+            if (vessels == null)
+            {
+                _logging.LogWarning("[DEBUG] ReplaceVesselCollection called with null enumerable.");
+                return;
+            }
+
+            Debug.WriteLine($"[VesselListViewModel] ReplaceVesselCollection called - vessels param count: {vessels.Count()}");
             _logging.LogInformation("[DEBUG] ReplaceVesselCollection called - vessels param count: {Count}, IsUIThread: {IsUI}",
-                vessels?.Count() ?? 0, Dispatcher.UIThread.CheckAccess());
+                vessels.Count(), Dispatcher.UIThread.CheckAccess());
 
             if (!Dispatcher.UIThread.CheckAccess())
             {
@@ -783,23 +796,12 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                 Debug.WriteLine($"[VesselListViewModel] Cleared - new count: {_vessels.Count}");
                 _logging.LogInformation("[DEBUG] Cleared - new count: {Count}", _vessels.Count);
 
-                if (vessels is ICollection<VesselModel> collection && collection.Count == 0)
+                foreach (var vessel in vessels)
                 {
-                    Debug.WriteLine($"[VesselListViewModel] Vessels collection is empty, returning early");
-                    _logging.LogInformation("[DEBUG] Vessels collection is empty, returning early");
-                    return;
-                }
-
-                var vesselList = vessels.ToList();
-                Debug.WriteLine($"[VesselListViewModel] Starting to add {vesselList.Count} vessels");
-                _logging.LogInformation("[DEBUG] Adding {Count} vessels to collection", vesselList.Count);
-
-                foreach (var vessel in vesselList)
-                {
-                    Debug.WriteLine($"[VesselListViewModel] Adding vessel: {vessel?.RegistrationNumber}");
-                    _vessels.Add(vessel);
                     if (vessel != null)
                     {
+                        Debug.WriteLine($"[VesselListViewModel] Adding vessel: {vessel.RegistrationNumber}");
+                        _vessels.Add(vessel);
                         _logging.LogInformation("[DEBUG] Added vessel: {Registration} - {Name}", 
                             vessel.RegistrationNumber ?? "(null)", 
                             vessel.Name ?? "(null)");

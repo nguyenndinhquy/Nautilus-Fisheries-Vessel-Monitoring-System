@@ -36,11 +36,13 @@
 
                 <StackPanel Grid.Column="0" Spacing="5">
                     <TextBlock Text="Danh Sách Tàu Cá"
-                               FontSize="24"
+                               FontSize="26"
                                FontWeight="Bold"
+                               Margin="10, 0"
                                Foreground="#212529"/>
                     <TextBlock Text="Quản lý và theo dõi thông tin tàu cá đăng ký"
                                FontSize="13"
+                               Margin="10, 0"
                                Foreground="#6C757D"/>
                 </StackPanel>
 
@@ -65,7 +67,8 @@
                                   Data="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
                             <TextBlock Text="Thêm tàu mới"
                                        FontWeight="SemiBold"
-                                       VerticalAlignment="Center"/>
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"/>
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding RefreshCommand}"
@@ -114,7 +117,10 @@
                              Padding="12,0"
                              CornerRadius="6"
                              BorderBrush="#CED4DA"
-                             BorderThickness="1">
+                             BorderThickness="1"
+                             VerticalContentAlignment="Center"
+                             HorizontalContentAlignment="Left"
+                             >
                         <TextBox.InnerLeftContent>
                             <Path Fill="#6C757D"
                                   Width="16"
@@ -378,6 +384,8 @@
                                 CornerRadius="6"
                                 BorderThickness="0"
                                 HorizontalAlignment="Left"
+                                VerticalContentAlignment="Center"            
+                                HorizontalContentAlignment="Left"
                                 Cursor="Hand"/>
                     </StackPanel>
                 </Border>

@@ -396,7 +396,7 @@ public class UserProfileViewModel : ViewModelBase
         {
             var mainWindow = Avalonia.Application.Current?.ApplicationLifetime 
                 is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop 
-                ? desktop.MainWindow as Views.MainWindow 
+                ? desktop.MainWindow as Views.ShellView 
                 : null;
 
             if (mainWindow != null)

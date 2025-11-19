@@ -39,14 +39,13 @@ public partial class App : Avalonia.Application
             // More info: https://docs.avaloniaui.net/docs/guides/development-guides/data-validation#manage-validationplugins
             DisableAvaloniaDataAnnotationValidation();
             
-            // Create MainWindow with Login view
-            var mainWindow = new MainWindow();
+            var shellView = new ShellView();
             var loginViewModel = ServiceProvider.GetRequiredService<LoginViewModel>();
             var loginView = new LoginView
             {
                 DataContext = loginViewModel
             };
-            mainWindow.Content = loginView;
+            shellView.Content = loginView;
 
             // Handle login completed event
             EventHandler<bool> loginCompletedHandler = null!;
@@ -54,40 +53,29 @@ public partial class App : Avalonia.Application
             {
                 if (success)
                 {
-                    // Switch to MainView with sidebar navigation after successful login
-                    var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
-                    var vesselListViewModel = ServiceProvider.GetRequiredService<VesselListViewModel>();
-                    var vesselListView = new VesselListView
-                    {
-                        DataContext = vesselListViewModel
-                    };
-                    
-                    // Set initial view to VesselListView
-                    mainViewModel.CurrentView = vesselListView;
+                    // Switch to DashboardView with sidebar navigation after successful login
+                    var dashboardViewModel = ServiceProvider.GetRequiredService<DashboardViewModel>();
                     
                     // Set user info (từ login response)
                      // Use User data populated by LoginViewModel if available
                      var user = loginViewModel.CurrentUser;
                      if (user != null)
                      {
-                         mainViewModel.SetUserInfo(
+                         dashboardViewModel.SetUserInfo(
                              user.Username,
                              user.Email ?? string.Empty, 
                              user.Role ?? string.Empty,
                              user.AvatarUrl,
                              user.FullName,
                              user.Phone);
-
-                         vesselListViewModel.SetCurrentUserRole(user.Role);
                      }
                      else
                      {
-                         mainViewModel.SetUserInfo(loginViewModel.Username ?? "Người dùng", string.Empty, string.Empty);
-                         vesselListViewModel.SetCurrentUserRole(null);
+                         dashboardViewModel.SetUserInfo(loginViewModel.Username ?? "Người dùng", string.Empty, string.Empty);
                      }
                     
                     // Handle logout request
-                    mainViewModel.LogoutRequested += (s, e) =>
+                    dashboardViewModel.LogoutRequested += (s, e) =>
                     {
                         // Clear và quay về login view
                         var newLoginViewModel = ServiceProvider.GetRequiredService<LoginViewModel>();
@@ -99,22 +87,22 @@ public partial class App : Avalonia.Application
                         // Re-attach the login completed handler
                         newLoginViewModel.LoginCompleted += loginCompletedHandler;
                         
-                        mainWindow.Content = newLoginView;
+                        shellView.Content = newLoginView;
                     };
                     
-                    // Create MainView with MainViewModel
-                    var mainView = new MainView
+                    // Create DashboardView with DashboardViewModel
+                    var dashboardView = new DashboardView
                     {
-                        DataContext = mainViewModel
+                        DataContext = dashboardViewModel
                     };
                     
-                    mainWindow.Content = mainView;
+                    shellView.Content = dashboardView;
                 }
             };
             
             loginViewModel.LoginCompleted += loginCompletedHandler;
             
-            desktop.MainWindow = mainWindow;
+            desktop.MainWindow = shellView;
         }
 
         base.OnFrameworkInitializationCompleted();

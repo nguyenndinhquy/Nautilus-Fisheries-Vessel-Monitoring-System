@@ -4,11 +4,35 @@ using System.Text.Json.Serialization;
 
 namespace QuanLyTauCa.Desktop.UI.Models
 {
+    using QuanLyTauCa.Application.DTOs;
+
     /// <summary>
     /// Model representing a fishing vessel
     /// </summary>
     public class VesselModel
     {
+        public VesselModel() { } // Parameterless constructor for deserialization if needed
+
+        public VesselModel(VesselDto dto)
+        {
+            Id = dto.Id;
+            RegistrationNumber = dto.VesselCode;
+            Name = dto.VesselName ?? string.Empty;
+            VesselType = dto.VesselType ?? string.Empty;
+            Length = dto.LengthMeters;
+            GrossTonnage = dto.GrossTonnage;
+            EnginePower = dto.EnginePowerHp;
+            Status = dto.Status.ToString(); 
+            HomePort = dto.RegistrationPort ?? string.Empty;
+            ImoNumber = dto.ImoNumber;
+            BuildYear = dto.BuildYear;
+            VmsDeviceId = dto.VmsDeviceId;
+            CreatedAt = dto.CreatedAt;
+            UpdatedAt = dto.UpdatedAt;
+            OwnerId = dto.OwnerId;
+            // Map other properties as needed
+        }
+
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
         
@@ -108,66 +132,5 @@ namespace QuanLyTauCa.Desktop.UI.Models
         public DateTime UpdatedAt { get; set; }
     }
 
-    /// <summary>
-    /// Response wrapper for vessel list API
-    /// </summary>
-    public class VesselListResponse
-    {
-        [JsonPropertyName("vessels")]
-        public List<VesselModel> Vessels { get; set; } = new();
-        
-        [JsonPropertyName("pagination")]
-        public PaginationInfo Pagination { get; set; } = new();
-    }
 
-    /// <summary>
-    /// Pagination metadata
-    /// </summary>
-    public class PaginationInfo
-    {
-        [JsonPropertyName("currentPage")]
-        public int CurrentPage { get; set; }
-        
-        [JsonPropertyName("totalPages")]
-        public int TotalPages { get; set; }
-        
-        [JsonPropertyName("totalItems")]
-        public int TotalItems { get; set; }
-        
-        [JsonPropertyName("itemsPerPage")]
-        public int ItemsPerPage { get; set; }
-        
-        [JsonPropertyName("hasNextPage")]
-        public bool HasNextPage { get; set; }
-        
-        [JsonPropertyName("hasPreviousPage")]
-        public bool HasPreviousPage { get; set; }
-    }
-
-    /// <summary>
-    /// API response wrapper
-    /// </summary>
-    public class VesselApiResponse
-    {
-        [JsonPropertyName("success")]
-        public bool Success { get; set; }
-        
-        [JsonPropertyName("data")]
-        public VesselListData? Data { get; set; }
-        
-        [JsonPropertyName("message")]
-        public string? Message { get; set; }
-    }
-
-    /// <summary>
-    /// Data structure from API
-    /// </summary>
-    public class VesselListData
-    {
-        [JsonPropertyName("vessels")]
-        public List<VesselModel> Vessels { get; set; } = new();
-        
-        [JsonPropertyName("pagination")]
-        public PaginationInfo Pagination { get; set; } = new();
-    }
 }
