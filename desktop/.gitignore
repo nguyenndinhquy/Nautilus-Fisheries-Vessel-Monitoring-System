@@ -6,7 +6,6 @@
 .vs/
 
 # Loại bỏ file ghi chú
-*.md 
 
 # Loại bỏ file log (nếu bạn không muốn đưa lên Git)
 *.log
@@ -86,3 +85,4 @@ appsettings.Local.json
 
 .gemini/
 gha-creds-*.json
+*.md
