@@ -78,7 +78,9 @@ class Homepage extends StatelessWidget {
                 color: Colors.blue.shade600,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const VesselDashboardPage(),
+                    builder: (_) => const VesselDashboardPage(
+                      vesselId: 'default_vessel', // TODO: Replace with actual vessel ID
+                    ),
                   ),
                 ),
               ),

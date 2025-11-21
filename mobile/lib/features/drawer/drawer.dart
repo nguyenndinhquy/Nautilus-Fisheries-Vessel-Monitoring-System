@@ -40,7 +40,11 @@ class AppDrawer extends StatelessWidget {
             onTap: () {
               Navigator.pop(context);
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const VesselDashboardPage()),
+                MaterialPageRoute(
+                  builder: (_) => const VesselDashboardPage(
+                    vesselId: 'default_vessel',
+                  ),
+                ),
               );
             },
           ),

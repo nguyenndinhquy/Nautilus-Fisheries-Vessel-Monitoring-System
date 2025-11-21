@@ -39,35 +39,31 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
   void _submitForm() {
     if (_passwordFormKey.currentState!.validate()) {
       context.read<ChangePasswordCubit>().changePassword(
-            _oldPasswordController.text,
-            _newPasswordController.text,
-            _confirmPasswordController.text,
-          );
+        _oldPasswordController.text,
+        _newPasswordController.text,
+        _confirmPasswordController.text,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Change Password'),
-      ),
+      appBar: AppBar(title: const Text('Đổi mật khẩu')),
       body: BlocListener<ChangePasswordCubit, ChangePasswordState>(
         listener: (context, state) {
           if (state is ChangePasswordSuccess) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
-                const SnackBar(content: Text('Password changed successfully!')),
+                const SnackBar(content: Text('Đổi mật khẩu thành công!')),
               );
             Navigator.pop(context);
           }
           if (state is ChangePasswordFailure) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(content: Text(state.error)),
-              );
+              ..showSnackBar(SnackBar(content: Text(state.error)));
           }
         },
         child: SingleChildScrollView(
@@ -81,12 +77,12 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
                   controller: _oldPasswordController,
                   obscureText: true,
                   decoration: const InputDecoration(
-                    labelText: 'Old Password',
+                    labelText: 'Mật khẩu cũ',
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your old password';
+                      return 'Vui lòng nhập mật khẩu cũ';
                     }
                     return null;
                   },
@@ -96,15 +92,15 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
                   controller: _newPasswordController,
                   obscureText: true,
                   decoration: const InputDecoration(
-                    labelText: 'New Password',
+                    labelText: 'Mật khẩu mới',
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter a new password';
+                      return 'Vui lòng nhập mật khẩu mới';
                     }
                     if (value.length < 6) {
-                      return 'Password must be at least 6 characters long';
+                      return 'Mật khẩu phải có ít nhất 6 ký tự';
                     }
                     return null;
                   },
@@ -114,15 +110,15 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
                   controller: _confirmPasswordController,
                   obscureText: true,
                   decoration: const InputDecoration(
-                    labelText: 'Confirm New Password',
+                    labelText: 'Xác nhận mật khẩu mới',
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please confirm your new password';
+                      return 'Vui lòng xác nhận mật khẩu mới';
                     }
                     if (value != _newPasswordController.text) {
-                      return 'Passwords do not match';
+                      return 'Mật khẩu không khớp';
                     }
                     return null;
                   },
@@ -136,17 +132,16 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       child: isLoading
                           ? const SizedBox(
                               height: 20,
                               width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Change Password'),
+                          : const Text('Đổi mật khẩu'),
                     );
                   },
                 ),

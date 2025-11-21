@@ -36,35 +36,31 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
 
   void _submitForm() {
     if (_infoFormKey.currentState!.validate()) {
-      context
-          .read<UpdateProfileCubit>()
-          .updateProfile(_nameController.text, _emailController.text);
+      context.read<UpdateProfileCubit>().updateProfile(
+        _nameController.text,
+        _emailController.text,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Update Profile'),
-      ),
+      appBar: AppBar(title: const Text('Cập nhật thông tin')),
       body: BlocListener<UpdateProfileCubit, UpdateProfileState>(
         listener: (context, state) {
           if (state is UpdateProfileSuccess) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
-                const SnackBar(
-                    content: Text('Information updated successfully!')),
+                const SnackBar(content: Text('Cập nhật thông tin thành công!')),
               );
             Navigator.pop(context);
           }
           if (state is UpdateProfileFailure) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(content: Text(state.error)),
-              );
+              ..showSnackBar(SnackBar(content: Text(state.error)));
           }
         },
         child: SingleChildScrollView(
@@ -77,12 +73,12 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(
-                    labelText: 'Full Name',
+                    labelText: 'Họ và tên',
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your full name';
+                      return 'Vui lòng nhập họ và tên';
                     }
                     return null;
                   },
@@ -96,11 +92,11 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your email';
+                      return 'Vui lòng nhập email của bạn';
                     }
                     // Basic email validation regex
                     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                      return 'Please enter a valid email address';
+                      return 'Vui lòng nhập một địa chỉ email hợp lệ';
                     }
                     return null;
                   },
@@ -114,17 +110,16 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       child: isLoading
                           ? const SizedBox(
                               height: 20,
                               width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Save Information'),
+                          : const Text('Lưu thông tin'),
                     );
                   },
                 ),
