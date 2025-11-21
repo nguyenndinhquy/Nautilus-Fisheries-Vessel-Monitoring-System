@@ -3,36 +3,36 @@ import 'package:flutter/material.dart';
 class HelpScreen extends StatelessWidget {
   final List<Map<String, String>> faqs = [
     {
-      'question': 'How do I add a new fishing trip?',
+      'question': 'Làm cách nào để thêm một chuyến đi câu mới?',
       'answer':
-          'To add a new fishing trip, go to the "Trip Management" section from the main menu and tap on the "Add Trip" button. Fill in the required details and save.',
+          'Để thêm một chuyến đi câu mới, hãy vào mục "Quản lý chuyến đi" từ menu chính và nhấn vào nút "Thêm chuyến đi". Điền các thông tin chi tiết cần thiết và lưu lại.',
     },
     {
-      'question': 'How can I view my fishing logbook?',
+      'question': 'Làm cách nào để xem nhật ký câu cá của tôi?',
       'answer':
-          'You can access your fishing logbook by tapping on the "Fishing Logbook" card on the homepage. This will show you a list of all your past entries.',
+          'Bạn có thể truy cập nhật ký câu cá của mình bằng cách nhấn vào thẻ "Nhật ký câu cá" trên trang chủ. Thao tác này sẽ hiển thị cho bạn danh sách tất cả các mục nhập trước đây của bạn.',
     },
     {
-      'question': 'How do I update my vessel\'s information?',
+      'question': 'Làm cách nào để cập nhật thông tin tàu của tôi?',
       'answer':
-          'Navigate to the "Vessel Manage" section. Here you can view and edit your vessel\'s details, including its registration number, name, and equipment.',
+          'Điều hướng đến phần "Quản lý tàu". Tại đây bạn có thể xem và chỉnh sửa thông tin chi tiết về tàu của mình, bao gồm số đăng ký, tên và thiết bị.',
     },
     {
-      'question': 'Where can I see the weather forecast?',
+      'question': 'Tôi có thể xem dự báo thời tiết ở đâu?',
       'answer':
-          'The "Map & Weather" section provides a map with current weather conditions and forecasts for your fishing locations.',
+          'Phần "Bản đồ & Thời tiết" cung cấp bản đồ với điều kiện thời tiết hiện tại và dự báo cho các địa điểm câu cá của bạn.',
     },
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Help & Support')),
+      appBar: AppBar(title: Text('Trợ giúp & Hỗ trợ')),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
           Text(
-            'Frequently Asked Questions',
+            'Các câu hỏi thường gặp',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           SizedBox(height: 16),
@@ -54,7 +54,7 @@ class HelpScreen extends StatelessWidget {
             );
           }).toList(),
           Divider(height: 32),
-          Text('Contact Us', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Liên hệ chúng tôi', style: Theme.of(context).textTheme.headlineSmall),
           SizedBox(height: 16),
           Card(
             shape: RoundedRectangleBorder(

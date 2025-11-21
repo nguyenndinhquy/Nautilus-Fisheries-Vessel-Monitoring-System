@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:quanlytauca/features/auth/data/models/user_model.dart';
 
 abstract class SigninState extends Equatable {
   const SigninState();
@@ -11,7 +12,16 @@ class SigninInitial extends SigninState {}
 
 class SigninLoading extends SigninState {}
 
-class SigninSuccess extends SigninState {}
+// ...
+
+class SigninSuccess extends SigninState {
+  final UserModel? user;
+
+  const SigninSuccess({this.user});
+
+  @override
+  List<Object> get props => [if (user != null) user!];
+}
 
 class SigninFailure extends SigninState {
   final String error;

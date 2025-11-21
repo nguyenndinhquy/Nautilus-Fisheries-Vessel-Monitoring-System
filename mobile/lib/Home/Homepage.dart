@@ -6,7 +6,6 @@ import '../features/map_weather/Maps.dart';
 import '../features/fishing_logbook/logbook.dart';
 import '../features/notifications/General.dart';
 import 'package:quanlytauca/features/drawer/drawer.dart';
-import './setting.dart';
 
 class Homepage extends StatelessWidget {
   const Homepage({super.key});
@@ -47,7 +46,7 @@ class Homepage extends StatelessWidget {
             children: [
               _buildFunctionCard(
                 context,
-                icon: Icons.explore, // Information Trip
+                icon: Icons.explore, 
                 title: 'Thông tin\nChuyến đi',
                 color: Colors.blue.shade600,
                 onTap: () => Navigator.of(
@@ -56,7 +55,7 @@ class Homepage extends StatelessWidget {
               ),
               _buildFunctionCard(
                 context,
-                icon: Icons.article, // Fish Logbook
+                icon: Icons.article, 
                 title: 'Nhật Ký\nKhai Thác',
                 color: Colors.blue.shade600,
                 onTap: () => Navigator.of(
@@ -65,7 +64,7 @@ class Homepage extends StatelessWidget {
               ),
               _buildFunctionCard(
                 context,
-                icon: Icons.location_on, // Bản đồ & Thời tiết
+                icon: Icons.location_on,
                 title: 'Bản đồ\n& Thời tiết',
                 color: Colors.blue.shade600,
                 onTap: () => Navigator.of(
@@ -74,7 +73,7 @@ class Homepage extends StatelessWidget {
               ),
               _buildFunctionCard(
                 context,
-                icon: Icons.directions_boat, // Hồ sơ tàu
+                icon: Icons.directions_boat,
                 title: 'Hồ sơ tàu',
                 color: Colors.blue.shade600,
                 onTap: () => Navigator.of(context).push(
