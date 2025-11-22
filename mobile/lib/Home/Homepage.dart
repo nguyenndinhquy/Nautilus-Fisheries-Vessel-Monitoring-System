@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:quanlytauca/features/dashboard/dashboard_screen.dart';
-import 'package:quanlytauca/features/trip_management/trip_list_page.dart';
+import 'package:quanlytauca/features/trip_management/presentation/pages/trip_list_page.dart';
 import 'package:quanlytauca/features/vessel_manage/dashboard/dashboard_page.dart';
 import '../features/map_weather/Maps.dart';
 import '../features/fishing_logbook/logbook.dart';
