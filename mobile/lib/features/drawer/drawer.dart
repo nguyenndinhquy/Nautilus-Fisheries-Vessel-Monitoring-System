@@ -3,6 +3,7 @@ import 'package:quanlytauca/features/drawer/account/account_screen.dart';
 import 'package:quanlytauca/features/drawer/settings/settings_screen.dart';
 import 'package:quanlytauca/features/drawer/help/help_screen.dart';
 import 'package:quanlytauca/features/vessel_manage/dashboard/dashboard_page.dart';
+import 'package:quanlytauca/features/vessel_manage/crew/crew_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quanlytauca/features/auth/presentation/cubit/signin_cubit.dart';
 import 'package:quanlytauca/features/auth/presentation/screens/signin_screen.dart';
@@ -53,9 +54,10 @@ class AppDrawer extends StatelessWidget {
             title: const Text('Thuyền viên'),
             onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Chức năng đang được phát triển!'),
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CrewManagementPage(vesselId: 'default_vessel'),
                 ),
               );
             },
