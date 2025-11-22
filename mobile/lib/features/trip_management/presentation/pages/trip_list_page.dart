@@ -165,6 +165,9 @@ class _TripListView extends StatelessWidget {
               : (state is TripCreated ? state.trips : <TripModel>[]);
           final currentTrip = state is TripLoaded ? state.currentTrip : null;
 
+          // Check if there's any active trip (PENDING, APPROVED, IN_PROGRESS)
+          final hasActiveTrip = currentTrip != null && currentTrip.isActive;
+
           if (trips.isEmpty) {
             return Center(
               child: Padding(
@@ -182,11 +185,20 @@ class _TripListView extends StatelessWidget {
                       'Chưa có chuyến đi nào',
                       style: TextStyle(
                         fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tạo chuyến đi mới để bắt đầu',
+                      style: TextStyle(
+                        fontSize: 14,
                         color: Colors.grey.shade400,
                       ),
                     ),
                     const SizedBox(height: 24),
-                    ElevatedButton(
+                    ElevatedButton.icon(
                       onPressed: () => _navigateToCreateTrip(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF5A8DEE),
@@ -200,7 +212,8 @@ class _TripListView extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text('Tạo chuyến đi mới'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Tạo chuyến đi mới'),
                     ),
                   ],
                 ),
@@ -208,115 +221,358 @@ class _TripListView extends StatelessWidget {
             );
           }
 
-          // Separate trips by status
-          final pendingTrips = trips.where((t) => t.isPending).toList();
-          final approvedTrips = trips.where((t) => t.isApproved).toList();
-          final inProgressTrips = trips.where((t) => t.isInProgress).toList();
+          // Separate trips: Active vs History
           final completedTrips = trips.where((t) => t.isCompleted).toList();
           final rejectedTrips = trips.where((t) => t.isRejected).toList();
+          final historyTrips = [...completedTrips, ...rejectedTrips];
 
           return ListView(
             padding: const EdgeInsets.all(20.0),
             children: [
-              // Active Trip (IN_PROGRESS)
-              if (inProgressTrips.isNotEmpty) ...[
-                const Text(
-                  'Chuyến đi hiện tại',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ...inProgressTrips.map((trip) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTripCard(context, trip, isActive: true),
-                    )),
-                const SizedBox(height: 16),
+              // Active Trip Section
+              if (hasActiveTrip) ...[
+                _buildActiveTripSection(context, currentTrip!),
+                const SizedBox(height: 24),
               ],
 
-              // Approved Trips (Ready to start)
-              if (approvedTrips.isNotEmpty) ...[
-                const Text(
-                  'Đã được phê duyệt',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
-                  ),
+              // History Section
+              if (historyTrips.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.history,
+                      size: 18,
+                      color: Color(0xFF718096),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Lịch sử chuyến đi',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1A202C),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-                ...approvedTrips.map((trip) => Padding(
+                ...historyTrips.map((trip) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTripCard(context, trip),
+                      child: _buildHistoryTripCard(context, trip),
                     )),
-                const SizedBox(height: 16),
               ],
 
-              // Pending Approval
-              if (pendingTrips.isNotEmpty) ...[
-                const Text(
-                  'Chờ phê duyệt',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
+              // Empty history message when no active trip
+              if (!hasActiveTrip && historyTrips.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.history,
+                          size: 48,
+                          color: Colors.grey.shade300,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Chưa có lịch sử chuyến đi',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                ...pendingTrips.map((trip) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTripCard(context, trip),
-                    )),
-                const SizedBox(height: 16),
-              ],
-
-              // Rejected Trips
-              if (rejectedTrips.isNotEmpty) ...[
-                const Text(
-                  'Đã từ chối',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ...rejectedTrips.map((trip) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTripCard(context, trip),
-                    )),
-                const SizedBox(height: 16),
-              ],
-
-              // Completed Trips
-              if (completedTrips.isNotEmpty) ...[
-                const Text(
-                  'Đã hoàn thành',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ...completedTrips.map((trip) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildTripCard(context, trip),
-                    )),
-              ],
             ],
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _navigateToCreateTrip(context),
-        backgroundColor: const Color(0xFF5A8DEE),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Tạo chuyến đi'),
-        elevation: 2,
+      floatingActionButton: BlocBuilder<TripCubit, TripState>(
+        builder: (context, state) {
+          final currentTrip = state is TripLoaded ? state.currentTrip : null;
+          final hasActiveTrip = currentTrip != null && currentTrip.isActive;
+
+          // Only show FAB when there's NO active trip
+          if (hasActiveTrip) {
+            return const SizedBox.shrink();
+          }
+
+          return FloatingActionButton.extended(
+            onPressed: () => _navigateToCreateTrip(context),
+            backgroundColor: const Color(0xFF5A8DEE),
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.add),
+            label: const Text('Tạo chuyến đi'),
+            elevation: 2,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildActiveTripSection(BuildContext context, TripModel trip) {
+    final statusColor = _getStatusColor(trip);
+    
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            statusColor.withOpacity(0.1),
+            statusColor.withOpacity(0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: statusColor.withOpacity(0.3),
+          width: 2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.sailing,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      trip.statusText,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: statusColor,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      trip.fishingArea,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1A202C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: Colors.grey.shade400,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const SizedBox(height: 16),
+          _buildInfoRow(
+            Icons.location_on_outlined,
+            'Cảng',
+            trip.departurePort,
+          ),
+          const SizedBox(height: 10),
+          _buildInfoRow(
+            Icons.calendar_today_outlined,
+            'Thời gian',
+            trip.displayDates,
+          ),
+          const SizedBox(height: 10),
+          _buildInfoRow(
+            Icons.group_outlined,
+            'Thuyền viên',
+            '${trip.crewCount} người',
+          ),
+          if (trip.durationInDays != null) ...[
+            const SizedBox(height: 10),
+            _buildInfoRow(
+              Icons.timer_outlined,
+              'Thời lượng',
+              '${trip.durationInDays} ngày',
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider.value(
+                      value: context.read<TripCubit>(),
+                      child: TripDetailsPage(
+                        trip: trip,
+                        vesselId: vesselId,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: statusColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Xem chi tiết',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: const Color(0xFF718096)),
+        const SizedBox(width: 8),
+        Text(
+          '$label: ',
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xFF718096),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF1A202C),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHistoryTripCard(BuildContext context, TripModel trip) {
+    final statusColor = _getStatusColor(trip);
+
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BlocProvider.value(
+              value: context.read<TripCubit>(),
+              child: TripDetailsPage(
+                trip: trip,
+                vesselId: vesselId,
+              ),
+            ),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    trip.fishingArea,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1A202C),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        trip.statusText,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: statusColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 13,
+                  color: Color(0xFF718096),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  trip.displayDates,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF718096),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -329,9 +585,12 @@ class _TripListView extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => TripDetailsPage(
-              trip: trip,
-              vesselId: vesselId,
+            builder: (_) => BlocProvider.value(
+              value: context.read<TripCubit>(),
+              child: TripDetailsPage(
+                trip: trip,
+                vesselId: vesselId,
+              ),
             ),
           ),
         );

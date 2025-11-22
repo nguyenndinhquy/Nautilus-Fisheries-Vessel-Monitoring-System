@@ -49,10 +49,10 @@ class _VesselDocumentsView extends StatelessWidget {
 
     if (result != null && context.mounted) {
       context.read<DocumentCubit>().addDocument(
-            vesselId,
-            result['document'],
-            result['file'],
-          );
+        vesselId,
+        result['document'],
+        result['file'],
+      );
     }
   }
 
@@ -175,10 +175,7 @@ class _VesselDocumentsView extends StatelessWidget {
                   const SizedBox(height: 16),
                   Text(
                     'Chưa có giấy phép',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade400,
-                    ),
+                    style: TextStyle(fontSize: 16, color: Colors.grey.shade400),
                   ),
                 ],
               ),
@@ -203,10 +200,12 @@ class _VesselDocumentsView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ...pendingDocs.map((doc) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildDocumentCard(doc),
-                    )),
+                ...pendingDocs.map(
+                  (doc) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _buildDocumentCard(doc),
+                  ),
+                ),
                 const SizedBox(height: 16),
               ],
 
@@ -222,10 +221,12 @@ class _VesselDocumentsView extends StatelessWidget {
                     ),
                   ),
                 if (pendingDocs.isNotEmpty) const SizedBox(height: 12),
-                ...otherDocs.map((doc) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildDocumentCard(doc),
-                    )),
+                ...otherDocs.map(
+                  (doc) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _buildDocumentCard(doc),
+                  ),
+                ),
               ],
             ],
           );
@@ -261,9 +262,7 @@ class _VesselDocumentsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: doc.isPending
-                  ? Colors.white
-                  : const Color(0xFFF8F9FA),
+              color: doc.isPending ? Colors.white : const Color(0xFFF8F9FA),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
