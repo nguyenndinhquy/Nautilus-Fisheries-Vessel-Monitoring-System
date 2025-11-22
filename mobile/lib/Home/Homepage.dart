@@ -1,32 +1,93 @@
 import 'package:flutter/material.dart';
-import 'package:quanlytauca/features/dashboard/dashboard_screen.dart';
-import 'package:quanlytauca/features/trip_management/trip_list_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quanlytauca/features/trip_management/presentation/pages/trip_list_page.dart';
 import 'package:quanlytauca/features/vessel_manage/dashboard/dashboard_page.dart';
+import 'package:quanlytauca/features/notifications/presentation/pages/notification_page.dart';
+import 'package:quanlytauca/features/notifications/presentation/cubit/notification_cubit.dart';
+import 'package:quanlytauca/features/notifications/presentation/cubit/notification_state.dart';
+import 'package:quanlytauca/features/notifications/data/repositories/notification_repository.dart';
+import 'package:quanlytauca/features/dashboard/presentation/pages/dashboard_page.dart' as DashPage;
+import 'package:quanlytauca/features/dashboard/presentation/cubit/dashboard_cubit.dart';
+import 'package:quanlytauca/features/dashboard/presentation/cubit/dashboard_state.dart';
+import 'package:quanlytauca/features/dashboard/data/repositories/dashboard_repository.dart';
 import '../features/map_weather/Maps.dart';
 import '../features/fishing_logbook/logbook.dart';
-import '../features/notifications/General.dart';
 import 'package:quanlytauca/features/drawer/drawer.dart';
-import './setting.dart';
 
 class Homepage extends StatelessWidget {
   const Homepage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => NotificationCubit(
+        repository: NotificationRepository(baseUrl: 'http://localhost:3000'),
+      )..loadNotifications('default_user'),
+      child: const _HomepageView(),
+    );
+  }
+}
+
+class _HomepageView extends StatelessWidget {
+  const _HomepageView();
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Quản lý tàu cá'),
-        backgroundColor: Colors.blue.shade600,
-        foregroundColor: Colors.white,
+        title: const Text(
+          'Quản lý tàu cá',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1A202C),
+        elevation: 0,
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const GeneralNotificationPage(),
-                ),
+          BlocBuilder<NotificationCubit, NotificationState>(
+            builder: (context, state) {
+              final unreadCount =
+                  state is NotificationLoaded ? state.unreadCount : 0;
+
+              return Stack(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.notifications_outlined),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  if (unreadCount > 0)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFEF4444),
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 18,
+                          minHeight: 18,
+                        ),
+                        child: Text(
+                          unreadCount > 9 ? '9+' : unreadCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
               );
             },
           ),
@@ -34,52 +95,78 @@ class Homepage extends StatelessWidget {
       ),
       drawer: AppDrawer(),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         children: [
-          const DashboardScreen(),
-          const SizedBox(height: 24),
+          const DashPage.DashboardPage(),
+          const SizedBox(height: 20),
+          
+          // Vessel Status Indicator
+          BlocProvider(
+            create: (context) => DashboardCubit(
+              repository: DashboardRepository(baseUrl: 'http://localhost:3000'),
+            )..loadDashboardStats('default_vessel', 'default_user'),
+            child: BlocBuilder<DashboardCubit, DashboardState>(
+              builder: (context, state) {
+                if (state is DashboardLoaded) {
+                  return _buildVesselStatusIndicator(context, state.stats);
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          
           GridView.count(
             crossAxisCount: 2,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 1.1,
             children: [
               _buildFunctionCard(
                 context,
-                icon: Icons.explore, // Information Trip
-                title: 'Thông tin\nChuyến đi',
-                color: Colors.blue.shade600,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const TripListPage())),
-              ),
-              _buildFunctionCard(
-                context,
-                icon: Icons.article, // Fish Logbook
-                title: 'Nhật Ký\nKhai Thác',
-                color: Colors.blue.shade600,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const LogbookPage())),
-              ),
-              _buildFunctionCard(
-                context,
-                icon: Icons.location_on, // Bản đồ & Thời tiết
-                title: 'Bản đồ\n& Thời tiết',
-                color: Colors.blue.shade600,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const MapsPage())),
-              ),
-              _buildFunctionCard(
-                context,
-                icon: Icons.directions_boat, // Hồ sơ tàu
-                title: 'Hồ sơ tàu',
-                color: Colors.blue.shade600,
+                icon: Icons.explore,
+                title: 'Chuyến đi',
+                color: const Color(0xFF5A8DEE),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const VesselDashboardPage(),
+                    builder: (_) => const TripListPage(vesselId: 'default_vessel'),
+                  ),
+                ),
+              ),
+              _buildFunctionCard(
+                context,
+                icon: Icons.phishing,
+                title: 'Nhật ký\nkhai thác',
+                color: const Color(0xFF10B981),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const LogbookPage(),
+                  ),
+                ),
+              ),
+              _buildFunctionCard(
+                context,
+                icon: Icons.map_outlined,
+                title: 'Bản đồ &\nThời tiết',
+                color: const Color(0xFF8B5CF6),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MapsPage(),
+                  ),
+                ),
+              ),
+              _buildFunctionCard(
+                context,
+                icon: Icons.directions_boat_outlined,
+                title: 'Hồ sơ tàu',
+                color: const Color(0xFFF59E0B),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const VesselDashboardPage(
+                      vesselId: 'default_vessel',
+                    ),
                   ),
                 ),
               ),
@@ -104,14 +191,7 @@ class Homepage extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.2),
-              spreadRadius: 2,
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -120,18 +200,18 @@ class Homepage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 40, color: color),
+              child: Icon(icon, color: color, size: 32),
             ),
             const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade700,
+                color: Color(0xFF1A202C),
               ),
             ),
           ],
@@ -140,11 +220,106 @@ class Homepage extends StatelessWidget {
     );
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Chức năng "$feature" đang phát triển'),
-        backgroundColor: Colors.blue.shade600,
+  Widget _buildVesselStatusIndicator(BuildContext context, stats) {
+    // Determine status based on trip data
+    String statusText;
+    String statusDetail;
+    IconData statusIcon;
+    Color statusColor;
+    Color bgColor;
+
+    if (stats.hasActiveTrip) {
+      switch (stats.currentTripStatus) {
+        case 'IN_PROGRESS':
+          statusText = 'Đang hoạt động';
+          statusDetail = 'Tàu đang khai thác trên biển';
+          statusIcon = Icons.sailing;
+          statusColor = const Color(0xFF10B981);
+          bgColor = const Color(0xFF10B981).withOpacity(0.1);
+          break;
+        case 'APPROVED':
+          statusText = 'Đang di chuyển';
+          statusDetail = 'Tàu đang di chuyển đến khu vực khai thác';
+          statusIcon = Icons.directions_boat;
+          statusColor = const Color(0xFF5A8DEE);
+          bgColor = const Color(0xFF5A8DEE).withOpacity(0.1);
+          break;
+        default:
+          statusText = 'Đang chuẩn bị';
+          statusDetail = 'Chuyến đi sắp bắt đầu';
+          statusIcon = Icons.anchor;
+          statusColor = const Color(0xFFF59E0B);
+          bgColor = const Color(0xFFF59E0B).withOpacity(0.1);
+      }
+    } else {
+      statusText = 'Neo đậu';
+      statusDetail = 'Tàu đang neo tại cảng';
+      statusIcon = Icons.home_outlined;
+      statusColor = const Color(0xFF718096);
+      bgColor = const Color(0xFFE2E8F0);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: statusColor.withOpacity(0.3), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: statusColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(statusIcon, color: Colors.white, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      statusText,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  statusDetail,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF718096),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (stats.hasActiveTrip)
+            Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: statusColor,
+            ),
+        ],
       ),
     );
   }

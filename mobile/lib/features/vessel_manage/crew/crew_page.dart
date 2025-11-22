@@ -1,91 +1,256 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../data/repositories/crew_repository.dart';
+import '../presentation/cubit/crew_cubit.dart';
+import '../presentation/cubit/crew_state.dart';
+import 'widgets/add_crew_member_dialog.dart';
 
-// Data model for a crew member
-class CrewMember {
-  final String name;
-  final String position;
-  final String phone;
+class CrewManagementPage extends StatelessWidget {
+  final String vesselId;
 
-  CrewMember({required this.name, required this.position, required this.phone});
-}
-
-class CrewManagementPage extends StatefulWidget {
-  const CrewManagementPage({super.key});
+  const CrewManagementPage({super.key, required this.vesselId});
 
   @override
-  State<CrewManagementPage> createState() => _CrewManagementPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => CrewCubit(
+        repository: CrewRepository(baseUrl: 'http://localhost:3000'),
+      )..loadCrewMembers(vesselId),
+      child: _CrewManagementView(vesselId: vesselId),
+    );
+  }
 }
 
-class _CrewManagementPageState extends State<CrewManagementPage> {
-  // Dummy data
-  final List<CrewMember> _crewMembers = [
-    CrewMember(
-      name: 'Trần Văn B',
-      position: 'Thuyền trưởng',
-      phone: '090-123-4567',
-    ),
-    CrewMember(name: 'Lê Thị C', position: 'Thuyền phó', phone: '091-234-5678'),
-    CrewMember(name: 'Phạm Văn D', position: 'Thủy thủ', phone: '092-345-6789'),
-    CrewMember(
-      name: 'Nguyễn Thị E',
-      position: 'Thủy thủ',
-      phone: '093-456-7890',
-    ),
-  ];
+class _CrewManagementView extends StatelessWidget {
+  final String vesselId;
+
+  const _CrewManagementView({required this.vesselId});
+
+  void _showAddCrewDialog(BuildContext context) async {
+    final result = await showDialog(
+      context: context,
+      builder: (dialogContext) => const AddCrewMemberDialog(),
+    );
+
+    if (result != null && context.mounted) {
+      context.read<CrewCubit>().addCrewMember(vesselId, result);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Danh sách thuyền viên'),
-        backgroundColor: Colors.blue.shade800,
-        foregroundColor: Colors.white,
+        title: const Text(
+          'Thuyền viên',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1A202C),
+        elevation: 0,
+        centerTitle: true,
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(8.0),
-        itemCount: _crewMembers.length,
-        itemBuilder: (context, index) {
-          final member = _crewMembers[index];
-          return Card(
-            margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 12.0,
+      body: BlocConsumer<CrewCubit, CrewState>(
+        listener: (context, state) {
+          if (state is CrewAdded) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Đã thêm thuyền viên'),
+                backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-              leading: CircleAvatar(
-                backgroundColor: Colors.blue.shade100,
-                child: const Icon(Icons.person, color: Colors.blue),
+            );
+          } else if (state is CrewError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: const Color(0xFFEF4444),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-              title: Text(
-                member.name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is CrewLoading || state is CrewAdding) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF5A8DEE),
+                strokeWidth: 2.5,
               ),
-              subtitle: Text(member.position),
-              trailing: IconButton(
-                icon: const Icon(Icons.phone, color: Colors.green),
-                onPressed: () {
-                  // TODO: Implement call functionality
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Gọi cho ${member.name}')),
-                  );
-                },
+            );
+          }
+
+          if (state is CrewError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF718096),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: () {
+                        context.read<CrewCubit>().loadCrewMembers(vesselId);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF5A8DEE),
+                        side: const BorderSide(color: Color(0xFF5A8DEE)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
+            );
+          }
+
+          if (state is CrewLoaded) {
+            final crewMembers = state.crewMembers;
+
+            if (crewMembers.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.people_outline,
+                      size: 64,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Chưa có thuyền viên',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return ListView.separated(
+              padding: const EdgeInsets.all(20.0),
+              itemCount: crewMembers.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final member = crewMembers[index];
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 8.0,
+                    ),
+                    leading: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8F9FA),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: const Icon(
+                        Icons.person_outline,
+                        color: Color(0xFF5A8DEE),
+                        size: 20,
+                      ),
+                    ),
+                    title: Text(
+                      member.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: Color(0xFF1A202C),
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        member.position,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF718096),
+                        ),
+                      ),
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.phone_outlined,
+                        color: Color(0xFF10B981),
+                        size: 18,
+                      ),
+                    ),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Gọi cho ${member.name}'),
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            );
+          }
+
+          return const SizedBox.shrink();
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // TODO: Implement add crew member functionality
-        },
-        backgroundColor: Colors.blue.shade800,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.add),
+        onPressed: () => _showAddCrewDialog(context),
+        backgroundColor: const Color(0xFF5A8DEE),
+        elevation: 2,
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }

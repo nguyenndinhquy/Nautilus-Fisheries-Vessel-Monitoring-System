@@ -1,175 +1,528 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'detaillogbook.dart';
-import 'log_entry_model.dart';
+import '../trip_management/data/repositories/trip_repository.dart';
+import '../trip_management/presentation/cubit/trip_cubit.dart';
+import '../trip_management/presentation/cubit/trip_state.dart';
+import 'data/repositories/logbook_repository.dart';
+import 'presentation/cubit/logbook_cubit.dart';
+import 'presentation/cubit/logbook_state.dart';
+import 'presentation/pages/create_session_page.dart';
+import 'presentation/pages/session_details_page.dart';
 
-class LogbookPage extends StatefulWidget {
-  const LogbookPage({super.key});
+class LogbookPage extends StatelessWidget {
+  final String vesselId;
 
-  @override
-  State<LogbookPage> createState() => _LogbookPageState();
-}
-
-class _LogbookPageState extends State<LogbookPage> {
-  // Placeholder for log entries
-  final List<LogEntry> _logEntries = [
-    LogEntry(id: '1', dateTime: DateTime.now().subtract(const Duration(days: 2, hours: 2)), latitude: 10.7769, longitude: 106.7009, species: 'Cá ngừ', quantity: 150.5),
-    LogEntry(id: '2', dateTime: DateTime.now().subtract(const Duration(days: 2, hours: 5)), latitude: 10.775, longitude: 106.702, species: 'Cá thu', quantity: 80.0),
-    LogEntry(id: '3', dateTime: DateTime.now().subtract(const Duration(days: 1, hours: 8)), latitude: 10.778, longitude: 106.705, species: 'Cá hồng', quantity: 120.2),
-    LogEntry(id: '4', dateTime: DateTime.now().subtract(const Duration(days: 1, hours: 4)), latitude: 10.778, longitude: 106.705, species: 'Cá Basa', quantity: 220.0),
-    LogEntry(id: '5', dateTime: DateTime.now().subtract(const Duration(hours: 5)), latitude: 10.775, longitude: 106.702, species: 'Cá Bạc Má', quantity: 75.0),
-    LogEntry(id: '6', dateTime: DateTime.now().subtract(const Duration(hours: 2)), latitude: 10.778, longitude: 106.705, species: 'Cá Mực', quantity: 200.0),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _logEntries.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-  }
-
-  void _navigateAndAddEntry() async {
-    final newEntry = await Navigator.of(context).push<LogEntry>(
-      MaterialPageRoute(builder: (_) => const DetailLogBook()),
-    );
-    if (newEntry != null) {
-      setState(() {
-        _logEntries.add(newEntry);
-        _logEntries.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-      });
-    }
-  }
-
-  void _navigateAndEditEntry(LogEntry entry) async {
-    final updatedEntry = await Navigator.of(context).push<LogEntry>(
-      MaterialPageRoute(builder: (_) => DetailLogBook(logEntry: entry)),
-    );
-    if (updatedEntry != null) {
-      setState(() {
-        final index = _logEntries.indexWhere((e) => e.id == updatedEntry.id);
-        if (index != -1) {
-          _logEntries[index] = updatedEntry;
-          _logEntries.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-        }
-      });
-    }
-  }
-
-  Map<DateTime, List<LogEntry>> _groupEntriesByDay() {
-    final Map<DateTime, List<LogEntry>> grouped = {};
-    for (final entry in _logEntries) {
-      final date = DateTime(entry.dateTime.year, entry.dateTime.month, entry.dateTime.day);
-      if (grouped[date] == null) {
-        grouped[date] = [];
-      }
-      grouped[date]!.add(entry);
-    }
-    return grouped;
-  }
+  const LogbookPage({super.key, this.vesselId = 'default_vessel'});
 
   @override
   Widget build(BuildContext context) {
-    final groupedEntries = _groupEntriesByDay();
-    final sortedDates = groupedEntries.keys.toList()..sort((a, b) => b.compareTo(a));
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => TripCubit(
+            repository: TripRepository(baseUrl: 'http://localhost:3000'),
+          )..loadTrips(vesselId),
+        ),
+        BlocProvider(
+          create: (context) => LogbookCubit(
+            repository: LogbookRepository(baseUrl: 'http://localhost:3000'),
+          ),
+        ),
+      ],
+      child: const _LogbookView(),
+    );
+  }
+}
 
+class _LogbookView extends StatelessWidget {
+  const _LogbookView();
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Nhật ký Khai thác'),
-        backgroundColor: Colors.blue[900],
-        foregroundColor: Colors.white,
+        title: const Text(
+          'Nhật ký khai thác',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1A202C),
+        elevation: 0,
+        centerTitle: true,
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(8),
-        itemCount: sortedDates.length,
-        itemBuilder: (context, index) {
-          final date = sortedDates[index];
-          final entriesForDay = groupedEntries[date]!;
-          
-          return Card(
-            margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-            elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            child: ExpansionTile(
-              title: Text(
-                'Ngày ${DateFormat('dd/MM/yyyy').format(date)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text('${entriesForDay.length} lần đánh bắt'),
-              children: entriesForDay.map((entry) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                  child: Card(
-                    elevation: 4,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    child: InkWell(
-                      onTap: () => _navigateAndEditEntry(entry),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    entry.species,
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${entry.quantity} kg',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.blue[800],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            const Divider(),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                const Icon(Icons.access_time, size: 16, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                Text(
-                                  DateFormat('HH:mm').format(entry.dateTime),
-                                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${entry.latitude.toStringAsFixed(4)}, ${entry.longitude.toStringAsFixed(4)}',
-                                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+      body: BlocBuilder<TripCubit, TripState>(
+        builder: (context, tripState) {
+          // Check if there's an active trip
+          final hasActiveTrip = tripState is TripLoaded &&
+              tripState.currentTrip != null &&
+              tripState.currentTrip!.isInProgress &&
+              tripState.currentTrip!.logbookEnabled;
+
+          if (!hasActiveTrip) {
+            return _buildLockedState(context);
+          }
+
+          // Load sessions for active trip
+          final activeTripId = (tripState as TripLoaded).currentTrip!.id;
+          context.read<LogbookCubit>().loadSessions(activeTripId);
+
+          return BlocConsumer<LogbookCubit, LogbookState>(
+            listener: (context, state) {
+              if (state is LogbookError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.message),
+                    backgroundColor: const Color(0xFFEF4444),
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 );
-              }).toList(),
-            ),
+              } else if (state is LogbookSaved) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Đã lưu phiên đánh cá'),
+                    backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                );
+              }
+            },
+            builder: (context, state) {
+              if (state is LogbookLoading) {
+                return const Center(
+                  child: CircularProgressIndicator(
+                    color: Color(0xFF5A8DEE),
+                    strokeWidth: 2.5,
+                  ),
+                );
+              }
+
+              if (state is LogbookError) {
+                return _buildErrorState(context, state.message);
+              }
+
+              final sessions = state is LogbookLoaded
+                  ? state.sessions
+                  : (state is LogbookSaved ? state.sessions : []);
+
+              if (sessions.isEmpty) {
+                return _buildEmptyState(context);
+              }
+
+              // Group sessions by date
+              final groupedSessions = <DateTime, List>{};
+              for (final session in sessions) {
+                final date = DateTime(
+                  session.startTime.year,
+                  session.startTime.month,
+                  session.startTime.day,
+                );
+                groupedSessions[date] = groupedSessions[date] ?? [];
+                groupedSessions[date]!.add(session);
+              }
+
+              final sortedDates = groupedSessions.keys.toList()
+                ..sort((a, b) => b.compareTo(a));
+
+              return ListView.builder(
+                padding: const EdgeInsets.all(20),
+                itemCount: sortedDates.length,
+                itemBuilder: (context, index) {
+                  final date = sortedDates[index];
+                  final sessionsForDay = groupedSessions[date]!;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (index > 0) const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today,
+                            size: 16,
+                            color: Color(0xFF718096),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            DateFormat('dd/MM/yyyy').format(date),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF718096),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF5A8DEE).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${sessionsForDay.length} phiên',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF5A8DEE),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ...sessionsForDay.map((session) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _buildSessionCard(context, session),
+                          )),
+                    ],
+                  );
+                },
+              );
+            },
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateAndAddEntry,
-        backgroundColor: Colors.blue[900],
-        child: const Icon(Icons.add, color: Colors.white),
+      floatingActionButton: BlocBuilder<TripCubit, TripState>(
+        builder: (context, state) {
+          final hasActiveTrip = state is TripLoaded &&
+              state.currentTrip != null &&
+              state.currentTrip!.isInProgress &&
+              state.currentTrip!.logbookEnabled;
+
+          if (!hasActiveTrip) {
+            return const SizedBox.shrink();
+          }
+
+          return FloatingActionButton.extended(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider.value(
+                        value: context.read<LogbookCubit>(),
+                      ),
+                      BlocProvider.value(
+                        value: context.read<TripCubit>(),
+                      ),
+                    ],
+                    child: const CreateSessionPage(),
+                  ),
+                ),
+              );
+            },
+            backgroundColor: const Color(0xFF5A8DEE),
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.add),
+            label: const Text('Thêm phiên đánh cá'),
+            elevation: 2,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildLockedState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 64,
+              color: Colors.grey.shade300,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Nhật ký khai thác bị khóa',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Cần có chuyến đi đang hoạt động\nđể ghi nhật ký khai thác',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade400,
+              ),
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF5A8DEE),
+                side: const BorderSide(color: Color(0xFF5A8DEE)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Quay lại'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.sailing_outlined,
+              size: 64,
+              color: Colors.grey.shade300,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Chưa có phiên đánh cá nào',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Bắt đầu ghi nhận hoạt động khai thác',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEF2F2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Color(0xFFEF4444),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF718096),
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSessionCard(BuildContext context, session) {
+    final isActive = session.isActive;
+
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BlocProvider.value(
+              value: context.read<LogbookCubit>(),
+              child: SessionDetailsPage(session: session),
+            ),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isActive
+              ? const Color(0xFFEFF6FF)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive
+                ? const Color(0xFF5A8DEE).withOpacity(0.3)
+                : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? const Color(0xFF5A8DEE)
+                        : const Color(0xFF10B981),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.phishing,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            session.formattedStartTime,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1A202C),
+                            ),
+                          ),
+                          if (!isActive) ...[
+                            const Text(
+                              ' - ',
+                              style: TextStyle(
+                                color: Color(0xFF718096),
+                              ),
+                            ),
+                            Text(
+                              session.formattedEndTime,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1A202C),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (isActive)
+                        const Text(
+                          'Đang diễn ra',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF5A8DEE),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  size: 14,
+                  color: Colors.grey.shade400,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildInfoChip(
+                    Icons.scale,
+                    '${session.totalWeight.toStringAsFixed(1)} kg',
+                    const Color(0xFF10B981),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildInfoChip(
+                    Icons.water_drop_outlined,
+                    '${session.speciesCount} loài',
+                    const Color(0xFF5A8DEE),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: Color(0xFF718096),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    session.locationString,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF718096),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

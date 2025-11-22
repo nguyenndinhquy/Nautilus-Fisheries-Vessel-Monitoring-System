@@ -1,11 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quanlytauca/features/drawer/account/cubit/update_profile_cubit.dart';
+import 'package:quanlytauca/features/drawer/account/cubit/update_profile_state.dart';
 
-class UpdateProfileScreen extends StatefulWidget {
+class UpdateProfilePage extends StatelessWidget {
+  const UpdateProfilePage({super.key});
+
   @override
-  _UpdateProfileScreenState createState() => _UpdateProfileScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => UpdateProfileCubit(),
+      child: const UpdateProfileView(),
+    );
+  }
 }
 
-class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
+class UpdateProfileView extends StatefulWidget {
+  const UpdateProfileView({super.key});
+
+  @override
+  _UpdateProfileViewState createState() => _UpdateProfileViewState();
+}
+
+class _UpdateProfileViewState extends State<UpdateProfileView> {
   final _infoFormKey = GlobalKey<FormState>();
   final _nameController = TextEditingController(text: "Thuyền trưởng");
   final _emailController = TextEditingController(text: "captain@example.com");
@@ -17,74 +34,96 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     super.dispose();
   }
 
-  void _updateInformation() {
+  void _submitForm() {
     if (_infoFormKey.currentState!.validate()) {
-      // Perform update logic here
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Information updated successfully!')),
+      context.read<UpdateProfileCubit>().updateProfile(
+        _nameController.text,
+        _emailController.text,
       );
-      Navigator.pop(context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Update Profile'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Card(
-          elevation: 4,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _infoFormKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: 'Name',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your name';
-                      }
-                      return null;
-                    },
+      appBar: AppBar(title: const Text('Cập nhật thông tin')),
+      body: BlocListener<UpdateProfileCubit, UpdateProfileState>(
+        listener: (context, state) {
+          if (state is UpdateProfileSuccess) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(content: Text('Cập nhật thông tin thành công!')),
+              );
+            Navigator.pop(context);
+          }
+          if (state is UpdateProfileFailure) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.error)));
+          }
+        },
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _infoFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Họ và tên',
+                    border: OutlineInputBorder(),
                   ),
-                  SizedBox(height: 16),
-                  TextFormField(
-                    controller: _emailController,
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    validator: (value) {
-                      if (value == null || !value.contains('@')) {
-                        return 'Please enter a valid email';
-                      }
-                      return null;
-                    },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Vui lòng nhập họ và tên';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _emailController,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(),
                   ),
-                  SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: _updateInformation,
-                    child: Text('Save Information'),
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ],
-              ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Vui lòng nhập email của bạn';
+                    }
+                    // Basic email validation regex
+                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+                      return 'Vui lòng nhập một địa chỉ email hợp lệ';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 24),
+                BlocBuilder<UpdateProfileCubit, UpdateProfileState>(
+                  builder: (context, state) {
+                    final isLoading = state is UpdateProfileLoading;
+                    return ElevatedButton(
+                      onPressed: isLoading ? null : _submitForm,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Lưu thông tin'),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),

@@ -1,133 +1,230 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../data/repositories/vessel_repository.dart';
+import '../presentation/cubit/vessel_cubit.dart';
+import '../presentation/cubit/vessel_state.dart';
 
 class VesselInformationPage extends StatelessWidget {
-  const VesselInformationPage({super.key});
+  final String vesselId;
+
+  const VesselInformationPage({super.key, required this.vesselId});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => VesselCubit(
+        repository: VesselRepository(baseUrl: 'http://localhost:3000'),
+      )..loadVesselInfo(vesselId),
+      child: _VesselInformationView(vesselId: vesselId),
+    );
+  }
+}
+
+class _VesselInformationView extends StatelessWidget {
+  final String vesselId;
+
+  const _VesselInformationView({required this.vesselId});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Thông tin tàu'),
-        backgroundColor: Colors.blue.shade800,
-        foregroundColor: Colors.white,
-        elevation: 2,
+        title: const Text(
+          'Thông tin tàu',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1A202C),
+        elevation: 0,
+        centerTitle: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          _buildInfoCard(
-            context,
-            title: 'Thông tin cơ bản',
-            icon: Icons.info_outline,
-            children: [
-              _buildInfoTile(
-                icon: Icons.confirmation_number_outlined,
-                label: 'Mã số tàu',
-                value: '12345',
+      body: BlocBuilder<VesselCubit, VesselState>(
+        builder: (context, state) {
+          if (state is VesselLoading) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF5A8DEE),
+                strokeWidth: 2.5,
               ),
-              _buildInfoTile(
-                icon: Icons.directions_boat_outlined,
-                label: 'Tên tàu',
-                value: 'Tàu đánh cá 01',
-              ),
-              _buildInfoTile(
-                icon: Icons.person_outline,
-                label: 'Chủ tàu',
-                value: 'Nguyễn Văn A',
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          _buildInfoCard(
-            context,
-            title: 'Chi tiết kỹ thuật',
-            icon: Icons.settings_outlined,
-            children: [
-              _buildInfoTile(
-                icon: Icons.straighten_outlined,
-                label: 'Chiều dài',
-                value: '12m',
-              ),
-              _buildInfoTile(
-                icon: Icons.power_settings_new_outlined,
-                label: 'Công suất động cơ',
-                value: '200 HP',
-              ),
-              _buildInfoTile(
-                icon: Icons.build_circle_outlined,
-                label: 'Năm sản xuất',
-                value: '2020',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+            );
+          }
 
-  Widget _buildInfoCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required List<Widget> children,
-  }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          if (state is VesselError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF718096),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: () {
+                        context.read<VesselCubit>().loadVesselInfo(vesselId);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF5A8DEE),
+                        side: const BorderSide(color: Color(0xFF5A8DEE)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (state is VesselLoaded) {
+            final vessel = state.vessel;
+
+            return ListView(
+              padding: const EdgeInsets.all(20.0),
               children: [
-                Icon(icon, color: Colors.blue[800]),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue[800],
+                // Basic Information
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Thông tin cơ bản',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A202C),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildInfoRow(
+                        label: 'Mã số tàu',
+                        value: vessel.registrationNumber,
+                      ),
+                      _buildDivider(),
+                      _buildInfoRow(
+                        label: 'Tên tàu',
+                        value: vessel.name,
+                      ),
+                      _buildDivider(),
+                      _buildInfoRow(
+                        label: 'Chủ tàu',
+                        value: vessel.ownerName,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Technical Details
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Chi tiết kỹ thuật',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A202C),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildInfoRow(
+                        label: 'Chiều dài',
+                        value: '${vessel.length}m',
+                      ),
+                      _buildDivider(),
+                      _buildInfoRow(
+                        label: 'Công suất động cơ',
+                        value: '${vessel.enginePower} HP',
+                      ),
+                      _buildDivider(),
+                      _buildInfoRow(
+                        label: 'Năm sản xuất',
+                        value: '${vessel.manufacturingYear}',
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
-            const Divider(height: 20, thickness: 1),
-            ...children,
-          ],
-        ),
+            );
+          }
+
+          return const SizedBox.shrink();
+        },
       ),
     );
   }
 
-  Widget _buildInfoTile({
-    required IconData icon,
+  Widget _buildInfoRow({
     required String label,
     required String value,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.grey[600], size: 20),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-            ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Color(0xFF718096),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(fontSize: 16, color: Colors.grey[800]),
-              textAlign: TextAlign.end,
-            ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF1A202C),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDivider() {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      height: 1,
+      color: const Color(0xFFF1F5F9),
     );
   }
 }
