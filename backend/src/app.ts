@@ -6,7 +6,8 @@ import { PORT } from './core/config';
 import { errorMiddleware } from './core/middlewares/error.middleware';
 import { logInfo } from './core/utils/logger.util';
 import authRoutes from './api/auth/auth.route';
-import vesselRoutes from './api/vessel/vessel.route';
+import vesselRoutes from './api/vessels/vessel.route';
+import userRoutes from './api/user/user.route';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
 
@@ -31,6 +32,7 @@ app.get('/', (req, res) => {
 // Mount routes
 app.use('/api/auth', authRoutes);
 app.use('/api/vessels', vesselRoutes);
+app.use('/api/user', userRoutes);
 
 // Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);

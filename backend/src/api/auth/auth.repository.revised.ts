@@ -110,5 +110,44 @@ export function createAuthRepository(tx?: Tx) {
         },
       });
     },
+
+    updateUser(userId: string, data: Partial<{ email: string; phone: string; username: string }>) {
+      return db.user.update({
+        where: { id: userId },
+        data,
+      });
+    },
+
+    // Management
+    findAllUsers(filter?: { keyword?: string; role?: UserRole; limit?: number; offset?: number }) {
+      const where: Prisma.UserWhereInput = {};
+      if (filter?.keyword) {
+        where.OR = [
+          { username: { contains: filter.keyword, mode: 'insensitive' } },
+          { email: { contains: filter.keyword, mode: 'insensitive' } },
+          { phone: { contains: filter.keyword, mode: 'insensitive' } },
+        ];
+      }
+      if (filter?.role) {
+        where.role = filter.role;
+      }
+
+      return db.user.findMany({
+        where,
+        take: filter?.limit || 20,
+        skip: filter?.offset || 0,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          phone: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          lastLogin: true,
+        },
+      });
+    },
   };
 }

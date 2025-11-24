@@ -64,13 +64,12 @@ export const register = async (payload: RegisterBody) => {
     tokens = result.tokens;
   } catch (err: any) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-      // Unique constraint failed (race condition with pre-check)
       throw new AppError('Tên đăng nhập / email / số điện thoại đã tồn tại', 409);
     }
     throw err;
   }
 
-  console.info(`[AUTH] Đăng ký thành công: userId=${user.id} username=${user.username}`);
+  console.info(`[AUTH] Đăng ký thành công: username=${user.username}`);
 
   return {
     user: safeUser(user),
@@ -98,7 +97,7 @@ export const login = async (payload: LoginBody) => {
     return { tokens: tokenPair };
   });
 
-  console.info(`[AUTH] Đăng nhập thành công: userId=${user.id} username=${user.username}`);
+  console.info(`[AUTH] login success: ${user.username}`);
 
   return {
     user: safeUser(user),
@@ -141,13 +140,13 @@ export const forgotPassword = async (payload: ForgotPasswordBody) => {
   const repo = createAuthRepository();
   const user = await repo.findUserByUsernameOrEmail(username, email);
   if (!user) {
-    // Tránh lộ thông tin người dùng tồn tại hay không
     console.warn(`[AUTH] Yêu cầu reset pass cho user không tồn tại: ${username}/${email}`);
     return;
   }
   const resetToken = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 1000 * 60 * 60); // 1 giờ
   await repo.setResetPasswordToken(user.id, resetToken, expiresAt);
+
   // Tại đây có thể gửi email nếu đã cấu hình NotificationService; hiện tại chỉ log.
   console.info(`[AUTH] Tạo reset token cho userId=${user.id}`);
   // BƯỚC CẦN THÊM:
@@ -174,6 +173,7 @@ export const resetPassword = async (payload: ResetPasswordBody) => {
   if (!user) throw new AppError('Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
 
   const passwordHash = await hashPassword(newPassword);
+
   // Đổi mật khẩu và hủy mọi phiên refresh token hiện tại (bắt đăng nhập lại)
   await prisma.$transaction(async (tx) => {
     const r = createAuthRepository(tx);
@@ -202,7 +202,6 @@ export const changePassword = async (userId: string, payload: ChangePasswordBody
     await r.updatePassword(userId, passwordHash);
     await r.updateRefreshToken(userId, null);
   });
-
   return;
 };
 
@@ -210,6 +209,7 @@ export const changePassword = async (userId: string, payload: ChangePasswordBody
 export const logout = async (userId: string) => {
   const repo = createAuthRepository();
   await repo.updateRefreshToken(userId, null);
+  console.warn(`[AUTH] User logout thành công.`);
   return;
 };
 

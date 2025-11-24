@@ -42,7 +42,7 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
     }
 };
 
-export const authorize = (...roles: string[]) => {
+export const authorize = (roles: string[]) => {
     return (req: Request, res: Response, next: NextFunction): void => {
         if (!req.user) {
             throw new AppError('Chưa xác thực', 401);

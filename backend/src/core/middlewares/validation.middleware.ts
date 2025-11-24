@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodObject } from 'zod';
+import { z, ZodObject } from 'zod';
 
 export const validate = (schema: ZodObject<any>) => {
 	return (req: Request, _res: Response, next: NextFunction) => {
@@ -23,3 +23,12 @@ export const validate = (schema: ZodObject<any>) => {
 		next();
 	};
 };
+
+export const passthroughObject = z.object({}).passthrough();
+
+export const requestSchema = <T extends z.ZodTypeAny>(body: T) =>
+  z.object({
+    body,
+    query: passthroughObject,
+    params: passthroughObject,
+  });
