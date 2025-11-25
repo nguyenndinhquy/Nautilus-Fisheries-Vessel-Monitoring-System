@@ -1,43 +1,63 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyToken } from '../utils/jwt.util';
+import { verifyToken, JwtPayload } from '../utils/jwt.util';
+import  AppError  from '../errors/AppError';
+import { logWarn } from '../utils/logger.util';
 
-// Extend Express Request to add User information
-export interface AuthRequest extends Request {
-  user?: { userId: string; role: string };
+declare global {
+    namespace Express {
+        interface Request {
+            user?: JwtPayload;
+        }
+    }
 }
 
-// Middleware Auth JWT
-export const authenticate = (req: AuthRequest, res: Response, next: NextFunction) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({
-        success: false,
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Missing or invalid token',
-        },
-      });
+export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+        const authHeader = req.headers.authorization;
+        
+        if (!authHeader) {
+            throw new AppError('Token không được cung cấp', 401);
+        }
+
+        if (!authHeader.startsWith('Bearer ')) {
+            throw new AppError('Token phải có định dạng Bearer', 401);
+        }
+
+        const token = authHeader.substring(7);
+        
+        if (!token) {
+            throw new AppError('Token không được cung cấp', 401);
+        }
+
+        const decoded = verifyToken(token);
+        req.user = decoded;
+        next();
+    } catch (error) {
+        logWarn('Authentication failed', { 
+            ip: req.ip, 
+            userAgent: req.get('User-Agent'),
+            path: req.path 
+        });
+        next(error);
     }
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token);
-    req.user = { userId: decoded.userId, role: decoded.role };
-    next();
-  } catch (error) {
-    res
-      .status(403)
-      .json({ success: false, error: { code: 'FORBIDDEN', message: 'Invalid or expired token' } });
-  }
 };
 
-// Middleware check role (Use after Authenticate)
-export const authorize = (...allowedRoles: string[]) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res
-        .status(403)
-        .json({ success: false, error: { code: 'FORBIDDEN', message: 'Insufficient permission' } });
-    }
-    next();
-  };
+export const authorize = (roles: string[]) => {
+    return (req: Request, res: Response, next: NextFunction): void => {
+        if (!req.user) {
+            throw new AppError('Chưa xác thực', 401);
+        }
+
+        if (!roles.includes(req.user.role)) {
+            logWarn('Authorization failed', { 
+                userId: req.user.userId,
+                requiredRoles: roles,
+                userRole: req.user.role,
+                path: req.path
+            });
+            throw new AppError('Không có quyền truy cập', 403);
+        }
+
+        next();
+    };
 };

@@ -1,26 +1,43 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { PORT } from './core/config';
+import { errorMiddleware } from './core/middlewares/error.middleware';
+import { logInfo } from './core/utils/logger.util';
 import authRoutes from './api/auth/auth.route';
+import vesselRoutes from './api/vessels/vessel.route';
+import userRoutes from './api/user/user.route';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
-import { errorMiddleware } from './core/middlewares/error.middleware';
 
 const app = express();
 
+// Middlewares
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
+// rate limit cơ bản cho toàn bộ API
+const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 });
+app.use('/api', apiLimiter);
+
+// API Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Health check route
+app.get('/', (req, res) => {
+  res.status(200).json({ status: 'UP', message: 'Server is running' });
+});
 
 // Mount routes
 app.use('/api/auth', authRoutes);
+app.use('/api/vessels', vesselRoutes);
+app.use('/api/user', userRoutes);
 
-const port = process.env.PORT ? Number(process.env.PORT) : 4000;
-
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-
-// Global error handler (đặt cuối cùng)
+// Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);
 
-app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
-  console.log(`API docs available at http://localhost:${port}/api-docs`);
+app.listen(PORT, () => {
+  logInfo(`Server running on port ${PORT}`);
+  logInfo(`API docs available at http://localhost:${PORT}/api-docs`);
 });
