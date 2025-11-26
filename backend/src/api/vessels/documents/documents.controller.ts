@@ -10,9 +10,11 @@ export const uploadDocument = async (req: Request, res: Response, next: NextFunc
   try {
     const { vesselId } = req.params;
     const payload = req.body as UploadDocumentBody;
+    const submittedBy = req.user?.userId;
 
-    // TODO: Get user ID from req.user after implementing auth middleware
-    const submittedBy = '00000000-0000-0000-0000-000000000000'; // Placeholder
+    if (!submittedBy) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
 
     const document = await documentsService.uploadDocument({
       vesselId,
@@ -49,9 +51,11 @@ export const approveDocument = async (req: Request, res: Response, next: NextFun
   try {
     const { id } = req.params;
     const payload = req.body as ReviewDocumentBody;
+    const reviewedBy = req.user?.userId;
 
-    // TODO: Get user ID from req.user after implementing auth middleware
-    const reviewedBy = '00000000-0000-0000-0000-000000000000'; // Placeholder
+    if (!reviewedBy) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
 
     const document = await documentsService.approveDocument(id, reviewedBy, payload.reviewNotes);
 
@@ -69,9 +73,11 @@ export const rejectDocument = async (req: Request, res: Response, next: NextFunc
   try {
     const { id } = req.params;
     const payload = req.body as ReviewDocumentBody;
+    const reviewedBy = req.user?.userId;
 
-    // TODO: Get user ID from req.user after implementing auth middleware
-    const reviewedBy = '00000000-0000-0000-0000-000000000000'; // Placeholder
+    if (!reviewedBy) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
 
     const document = await documentsService.rejectDocument(id, reviewedBy, payload.reviewNotes);
 
