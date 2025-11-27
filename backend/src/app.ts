@@ -8,6 +8,8 @@ import { logInfo } from './core/utils/logger.util';
 import authRoutes from './api/auth/auth.route';
 import vesselRoutes from './api/vessels/vessel.route';
 import userRoutes from './api/user/user.route';
+import tripPlanningRoutes from './api/trips/planning/planning.route';
+import fishingLogsRoutes from './api/trips/fishing-logs/fishing-logs.route';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
 
@@ -33,6 +35,8 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/vessels', vesselRoutes);
 app.use('/api/user', userRoutes);
+app.use('/api/trips/planning', tripPlanningRoutes);
+app.use('/api/trips/fishing-logs', fishingLogsRoutes);
 
 // Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);
@@ -41,3 +45,4 @@ app.listen(PORT, () => {
   logInfo(`Server running on port ${PORT}`);
   logInfo(`API docs available at http://localhost:${PORT}/api-docs`);
 });
+

@@ -8,9 +8,8 @@ generator client {
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // ============================================================
@@ -199,6 +198,8 @@ model User {
   generatedReports     ComplianceReport[]   @relation("ReportGenerator")
   updatedSettings      SystemSettings[]     @relation("SettingUpdater")
   createdFishingLogs   FishingLog[]         @relation("FishingLogCreator")
+  captainAssignments   VesselCaptainAssignment[] @relation("CaptainAssignments")
+  createdAssignments   VesselCaptainAssignment[] @relation("AssignmentCreator")
 
   @@map("users")
 }
@@ -232,8 +233,31 @@ model Vessel {
   offlineQueues      OfflineQueue[]
   syncLogs           SyncLog[]
   complianceReports  ComplianceReport[]
+  captainAssignments VesselCaptainAssignment[]
 
   @@map("vessels")
+}
+
+model VesselCaptainAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  vesselId    String    @map("vessel_id") @db.Uuid
+  captainId   String    @map("captain_id") @db.Uuid
+  joinDate    DateTime  @map("join_date") @db.Date
+  leaveDate   DateTime? @map("leave_date") @db.Date
+  isActive    Boolean   @default(true) @map("is_active")
+  assignedBy  String?   @map("assigned_by") @db.Uuid
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  vessel      Vessel    @relation(fields: [vesselId], references: [id], onDelete: Cascade)
+  captain     User      @relation("CaptainAssignments", fields: [captainId], references: [id])
+  assigner    User?     @relation("AssignmentCreator", fields: [assignedBy], references: [id])
+
+  @@index([vesselId, isActive])
+  @@index([captainId, isActive])
+  @@map("vessel_captain_assignments")
 }
 
 model Certificate {

@@ -13,7 +13,7 @@ dist/
 *.js.map
 
 # === Environment Variables & Secrets ===
-.env
+#.env
 .env.*
 !.env.example
 !.env.sample
@@ -175,6 +175,5 @@ yarn-error.log*
 .vscode/
 
 # Project documentation
-PROJECT_STRUCTURE.md
-AI_CONTEXT.md
-TODO.md
+#AI_CONTEXT.md
+#TODO.md

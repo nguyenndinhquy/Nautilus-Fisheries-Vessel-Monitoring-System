@@ -1,0 +1,160 @@
+import { Request, Response, NextFunction } from 'express';
+import {
+  CreateTripBody,
+  UpdateTripBody,
+  UpdateTripStatusBody,
+  ApproveTripBody,
+  GetTripsQuery,
+  AssignCrewBody,
+} from './planning.validation';
+import * as tripService from './planning.service';
+
+/**
+ * Create trip
+ * POST /trips/planning
+ */
+export const createTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payload = req.body as CreateTripBody;
+    const trip = await tripService.createTrip(payload);
+    return res.status(201).json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get trip by ID
+ * GET /trips/planning/:id
+ */
+export const getTripById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const trip = await tripService.getTripById(id);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get all trips
+ * GET /trips/planning
+ */
+export const getAllTrips = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = req.query as unknown as GetTripsQuery;
+    const result = await tripService.getAllTrips(query);
+    return res.json({ status: 'success', data: result });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Update trip
+ * PUT /trips/planning/:id
+ */
+export const updateTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body as UpdateTripBody;
+    const trip = await tripService.updateTrip(id, payload);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Update trip status
+ * PATCH /trips/planning/:id/status
+ */
+export const updateTripStatus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body as UpdateTripStatusBody;
+    const trip = await tripService.updateTripStatus(id, payload);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Approve trip
+ * PATCH /trips/planning/:id/approve
+ */
+export const approveTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body as ApproveTripBody;
+    const approvedBy = req.user?.userId;
+
+    if (!approvedBy) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const trip = await tripService.approveTrip(id, approvedBy, payload);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Delete trip
+ * DELETE /trips/planning/:id
+ */
+export const deleteTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const result = await tripService.deleteTrip(id);
+    return res.json({ status: 'success', data: result });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Assign crew to trip
+ * POST /trips/planning/:id/crew
+ */
+export const assignCrew = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body as AssignCrewBody;
+    const assignment = await tripService.assignCrew(id, payload);
+    return res.status(201).json({ status: 'success', data: assignment });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Remove crew from trip
+ * DELETE /trips/planning/:id/crew/:crewId
+ */
+export const removeCrew = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id, crewId } = req.params;
+    const result = await tripService.removeCrew(id, crewId);
+    return res.json({ status: 'success', data: result });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get crew by trip
+ * GET /trips/planning/:id/crew
+ */
+export const getCrewByTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const crewAssignments = await tripService.getCrewByTrip(id);
+    return res.json({ status: 'success', data: crewAssignments });
+  } catch (err) {
+    next(err);
+  }
+};
