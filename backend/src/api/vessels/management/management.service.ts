@@ -17,19 +17,68 @@ export const createVessel = async (payload: CreateVesselBody) => {
   return vessel;
 };
 
-export const getVesselById = async (id: string) => {
+export const getVesselById = async (id: string, userId?: string, userRole?: string) => {
   const repo = createVesselRepository();
   const vessel = await repo.findById(id);
+  
   if (!vessel) {
     throw new AppError('Không tìm thấy tàu', 404);
   }
+
+  // Authorization check
+  if (userId && userRole) {
+    // Admin and Government can view all vessels
+    if (userRole === 'admin' || userRole === 'government') {
+      return vessel;
+    }
+
+    // Fleet Owner can only view their own vessels
+    if (userRole === 'fleet_owner') {
+      if (vessel.ownerId !== userId) {
+        throw new AppError('Bạn không có quyền xem tàu này', 403);
+      }
+      return vessel;
+    }
+
+    // Captain can only view vessels they are assigned to
+    if (userRole === 'captain') {
+      const assignment = await repo.findActiveCaptainAssignment(id, userId);
+      if (!assignment) {
+        throw new AppError('Bạn không có quyền xem tàu này', 403);
+      }
+      return vessel;
+    }
+  }
+
   return vessel;
 };
 
-export const getAllVessels = async (query: GetVesselQuery) => {
+export const getAllVessels = async (query: GetVesselQuery, userId?: string, userRole?: string) => {
   const repo = createVesselRepository();
-  const vessels = await repo.findAll(query);
-  const total = await repo.count(query);
+  
+  // Apply role-based filtering
+  const enhancedQuery = { ...query };
+  
+  if (userId && userRole) {
+    // Fleet Owner can only see their own vessels
+    if (userRole === 'fleet_owner') {
+      enhancedQuery.ownerId = userId;
+    }
+    
+    // Captain can only see vessels they are assigned to
+    if (userRole === 'captain') {
+      const assignedVesselIds = await repo.findVesselIdsByCaptain(userId);
+      if (assignedVesselIds.length === 0) {
+        return { items: [], total: 0, limit: query.limit, offset: query.offset };
+      }
+      // Add vessel IDs filter to query
+      (enhancedQuery as any).vesselIds = assignedVesselIds;
+    }
+  }
+  
+  const vessels = await repo.findAll(enhancedQuery);
+  const total = await repo.count(enhancedQuery);
+  
   return {
     items: vessels,
     total,

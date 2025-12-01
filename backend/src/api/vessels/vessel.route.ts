@@ -7,8 +7,8 @@ import captainRoute from './captain/captain.route';
 
 const router = Router();
 
-// Vessel management CRUD
-router.use('/management', managementRoute);
+// Captain assignment management (Specific path first)
+router.use('/captain', captainRoute);
 
 // VMS tracking data
 router.use('/:vesselId/tracking', trackingRoute);
@@ -19,7 +19,8 @@ router.use('/:vesselId/documents', documentsRoute);
 // VMS device management
 router.use('/:vesselId/device', devicesRoute);
 
-// Captain assignment management
-router.use('/captain', captainRoute);
+// Vessel management CRUD (Generic path last to avoid capturing other routes)
+// Handles /api/vessels (GET, POST) and /api/vessels/:id (GET, PUT, DELETE)
+router.use('/', managementRoute);
 
 export default router;

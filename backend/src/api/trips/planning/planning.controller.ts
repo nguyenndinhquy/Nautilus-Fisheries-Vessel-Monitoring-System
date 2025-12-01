@@ -16,7 +16,10 @@ import * as tripService from './planning.service';
 export const createTrip = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const payload = req.body as CreateTripBody;
-    const trip = await tripService.createTrip(payload);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+    
+    const trip = await tripService.createTrip(payload, userId, userRole);
     return res.status(201).json({ status: 'success', data: trip });
   } catch (err) {
     next(err);
@@ -45,7 +48,15 @@ export const getAllTrips = async (req: Request, res: Response, next: NextFunctio
   try {
     const query = req.query as unknown as GetTripsQuery;
     const result = await tripService.getAllTrips(query);
-    return res.json({ status: 'success', data: result });
+    return res.json({ 
+      status: 'success', 
+      data: result.items,
+      pagination: {
+        total: result.total,
+        limit: result.limit,
+        offset: result.offset
+      }
+    });
   } catch (err) {
     next(err);
   }
@@ -158,3 +169,27 @@ export const getCrewByTrip = async (req: Request, res: Response, next: NextFunct
     next(err);
   }
 };
+
+/**
+ * Get my vessels' trips (for captains)
+ * GET /trips/planning/me
+ */
+export const getMyTrips = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user?.userId!;
+    const query = req.query as unknown as Partial<GetTripsQuery>;
+    const result = await tripService.getMyVesselsTrips(userId, query);
+    return res.json({ 
+      status: 'success', 
+      data: result.items,
+      pagination: {
+        total: result.total,
+        limit: result.limit,
+        offset: result.offset
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+

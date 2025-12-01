@@ -7,6 +7,7 @@ declare global {
     namespace Express {
         interface Request {
             user?: JwtPayload;
+            captainAssignment?: any; // Captain assignment data when requireCaptainOfVessel middleware is used
         }
     }
 }

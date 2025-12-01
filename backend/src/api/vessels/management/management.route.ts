@@ -6,35 +6,37 @@ import { authenticate, authorize } from '../../../core/middlewares/auth.middlewa
 
 const router = Router();
 
-// All vessel management routes require authentication
-router.use(authenticate);
+// Note: Global authentication removed to allow public access for testing
+// router.use(authenticate);
 
 // Create Vessel (Admin, Government)
 router.post(
   '/',
+  authenticate,
   authorize(['admin', 'government']),
   validate(createVesselSchema),
   (req, res, next) => vesselController.createVessel(req, res, next),
 );
 
-// Get All Vessels (Admin, Government, FleetOwner)
+// Get All Vessels (Requires Auth for role-based filtering)
 router.get(
   '/',
-  authorize(['admin', 'government', 'fleet_owner']),
+  authenticate,
   validate(getVesselsSchema),
   (req, res, next) => vesselController.getAllVessels(req, res, next),
 );
 
-// Get One Vessel (Admin, Government, FleetOwner)
+// Get One Vessel (Requires Auth for role-based access)
 router.get(
   '/:id',
-  authorize(['admin', 'government', 'fleet_owner']),
+  authenticate,
   (req, res, next) => vesselController.getVesselById(req, res, next),
 );
 
 // Update Vessel (Admin, Government)
 router.put(
   '/:id',
+  authenticate,
   authorize(['admin', 'government']),
   validate(updateVesselSchema),
   (req, res, next) => vesselController.updateVessel(req, res, next),
@@ -43,6 +45,7 @@ router.put(
 // Delete Vessel (Admin, Government)
 router.delete(
   '/:id',
+  authenticate,
   authorize(['admin', 'government']),
   (req, res, next) => vesselController.deleteVessel(req, res, next),
 );

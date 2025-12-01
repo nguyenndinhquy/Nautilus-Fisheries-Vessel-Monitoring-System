@@ -10,6 +10,8 @@ import vesselRoutes from './api/vessels/vessel.route';
 import userRoutes from './api/user/user.route';
 import tripPlanningRoutes from './api/trips/planning/planning.route';
 import fishingLogsRoutes from './api/trips/fishing-logs/fishing-logs.route';
+import uploadRoutes from './api/upload/upload.route';
+import crewRoutes from './api/crew/crew.route';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
 
@@ -19,6 +21,9 @@ const app = express();
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
+
+// Serve static files from uploads directory
+app.use('/uploads', express.static('uploads'));
 // rate limit cơ bản cho toàn bộ API
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 });
 app.use('/api', apiLimiter);
@@ -37,6 +42,8 @@ app.use('/api/vessels', vesselRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/trips/planning', tripPlanningRoutes);
 app.use('/api/trips/fishing-logs', fishingLogsRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/crew', crewRoutes);
 
 // Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);

@@ -15,7 +15,9 @@ export const createVessel = async (req: Request, res: Response, next: NextFuncti
 export const getVesselById = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const vessel = await vesselService.getVesselById(id);
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+    const vessel = await vesselService.getVesselById(id, userId, userRole);
     return res.json({ status: 'success', data: vessel });
   } catch (err) {
     next(err);
@@ -25,8 +27,19 @@ export const getVesselById = async (req: Request, res: Response, next: NextFunct
 export const getAllVessels = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = req.query as unknown as GetVesselQuery;
-    const result = await vesselService.getAllVessels(query);
-    return res.json({ status: 'success', data: result });
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+    const result = await vesselService.getAllVessels(query, userId, userRole);
+    // Flatten structure: data is the list, pagination info is separate
+    return res.json({ 
+      status: 'success', 
+      data: result.items,
+      pagination: {
+        total: result.total,
+        limit: result.limit,
+        offset: result.offset
+      }
+    });
   } catch (err) {
     next(err);
   }

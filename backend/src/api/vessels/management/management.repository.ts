@@ -15,11 +15,62 @@ export function createVesselRepository(tx?: Tx) {
     },
 
     // Read
-    findById(id: string) {
-      return db.vessel.findUnique({
+    async findById(id: string) {
+      const vessel = await db.vessel.findUnique({
         where: { id },
-        include: { owner: true },
+        include: { 
+          owner: {
+            select: {
+              id: true,
+              username: true,
+              email: true,
+              phone: true,
+            }
+          },
+          _count: {
+            select: {
+              documents: true,
+              certificates: true,
+            }
+          }
+        },
       });
+
+      if (!vessel) return null;
+
+      // Get expiring documents count (expiring within 30 days)
+      const thirtyDaysFromNow = new Date();
+      thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+
+      const expiringDocumentsCount = await db.document.count({
+        where: {
+          vesselId: id,
+          expiryDate: {
+            lte: thirtyDaysFromNow,
+            gte: new Date(),
+          },
+          status: { not: 'expired' }
+        }
+      });
+
+      // Get active crew count (crew currently assigned to active trips)
+      const activeCrewCount = await db.crewAssignment.count({
+        where: {
+          trip: {
+            vesselId: id,
+            tripStatus: { in: ['planned', 'approved', 'in_progress'] },
+          },
+          leaveDate: null,
+        },
+      });
+
+      return {
+        ...vessel,
+        totalDocuments: vessel._count.documents,
+        totalCertificates: vessel._count.certificates,
+        expiringDocuments: expiringDocumentsCount,
+        activeCrew: activeCrewCount,
+      };
     },
 
     findByVesselCode(code: string) {
@@ -32,6 +83,7 @@ export function createVesselRepository(tx?: Tx) {
       keyword?: string;
       ownerId?: string;
       status?: string;
+      vesselIds?: string[];
       limit?: number;
       offset?: number;
     }) {
@@ -57,6 +109,11 @@ export function createVesselRepository(tx?: Tx) {
         where.status = filter.status as any;
       }
 
+      // Filter by vessel IDs (for captain role)
+      if (filter?.vesselIds && filter.vesselIds.length > 0) {
+        where.id = { in: filter.vesselIds };
+      }
+
       return db.vessel.findMany({
         where,
         take: filter?.limit || 20,
@@ -75,7 +132,7 @@ export function createVesselRepository(tx?: Tx) {
       });
     },
 
-    count(filter?: { keyword?: string; ownerId?: string; status?: string }) {
+    count(filter?: { keyword?: string; ownerId?: string; status?: string; vesselIds?: string[] }) {
       const where: Prisma.VesselWhereInput = {
         deletedAt: null,
       };
@@ -90,6 +147,9 @@ export function createVesselRepository(tx?: Tx) {
 
       if (filter?.ownerId) where.ownerId = filter.ownerId;
       if (filter?.status) where.status = filter.status as any;
+      if (filter?.vesselIds && filter.vesselIds.length > 0) {
+        where.id = { in: filter.vesselIds };
+      }
 
       return db.vessel.count({ where });
     },
@@ -108,6 +168,37 @@ export function createVesselRepository(tx?: Tx) {
         where: { id },
         data: { deletedAt: new Date(), status: 'inactive' },
       });
+    },
+
+    // Helper: Find active captain assignment
+    findActiveCaptainAssignment(vesselId: string, captainId: string) {
+      return db.vesselCaptainAssignment.findFirst({
+        where: {
+          vesselId,
+          captainId,
+          isActive: true,
+          OR: [
+            { leaveDate: null },
+            { leaveDate: { gte: new Date() } }
+          ]
+        }
+      });
+    },
+
+    // Helper: Find all vessel IDs assigned to a captain
+    async findVesselIdsByCaptain(captainId: string): Promise<string[]> {
+      const assignments = await db.vesselCaptainAssignment.findMany({
+        where: {
+          captainId,
+          isActive: true,
+          OR: [
+            { leaveDate: null },
+            { leaveDate: { gte: new Date() } }
+          ]
+        },
+        select: { vesselId: true }
+      });
+      return assignments.map(a => a.vesselId);
     },
   };
 }

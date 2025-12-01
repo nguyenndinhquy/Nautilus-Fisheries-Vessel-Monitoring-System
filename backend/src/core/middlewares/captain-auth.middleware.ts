@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { createCaptainRepository } from '../api/vessels/captain/captain.repository';
+import { createCaptainRepository } from '../../api/vessels/captain/captain.repository';
 import AppError from '../errors/AppError';
 
 /**

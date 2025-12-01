@@ -1,7 +1,7 @@
 # TODO.md - FVMMS Backend Development
 
 **Kế hoạch tác chiến hàng ngày**  
-**Last Updated:** 2025-11-26
+**Last Updated:** 2025-11-27
 
 ---
 
@@ -12,7 +12,7 @@
 - [x] Setup Prisma ORM + PostgreSQL + PostGIS
 - [x] Database schema design (27 models)
 - [x] Authentication module (JWT-based)
-- [x] User management module
+- [x] User management module (with Search/Create APIs for Owner assignment)
 - [x] Error handling middleware
 - [x] Validation middleware (Zod)
 - [x] Documentation (AI_CONTEXT.md, README.md)
@@ -21,13 +21,21 @@
 
 ## 🚧 Đang làm (In Progress)
 
-### Giai đoạn 2: Vessel Management System
+### Giai đoạn 2: Vessel Management System ✅
 - [x] Vessel CRUD operations (management module)
-  - [x] Create vessel
+  - [x] Create vessel (with owner assignment)
   - [x] Get vessel by ID
   - [x] Get all vessels (pagination + filters)
   - [x] Update vessel
   - [x] Soft delete vessel
+- [x] Captain Assignment System **NEW**
+  - [x] Database schema (VesselCaptainAssignment model)
+  - [x] Assign captain to vessel API
+  - [x] Get active captain API
+  - [x] Captain assignment history
+  - [x] Deactivate captain assignment
+  - [x] Get captain's assigned vessels
+  - [x] Authorization middleware (requireCaptainOfVessel)
 - [x] Vessel tracking module (VMS data)
   - [x] Save VMS data (latitude, longitude, geom)
   - [x] Get vessel current position
@@ -47,33 +55,47 @@
 ## 📋 Sắp làm (TODO - Priority Order)
 
 ### Giai đoạn 3: Trip Management
-- [x] Trip planning module
-  - [x] Create trip
+- [x] Trip planning module ✅
+  - [x] Create trip (with captain authorization check)
   - [x] Update trip status (planned → approved → in_progress → completed)
   - [x] Trip approval workflow
   - [x] Assign crew to trip
+  - [x] Integrate with Captain Assignment (only assigned captain can create trips)
 - [ ] Trip monitoring module
   - [ ] Link VMS data to trip
   - [ ] Real-time trip tracking
   - [ ] Trip statistics
-- [ ] Fishing logs module
-  - [ ] Create fishing log entry
-  - [ ] Save catch data (species, weight, location)
-  - [ ] Store geospatial data (PostGIS)
-  - [ ] Fishing log reports
 
-### Giai đoạn 4: Crew Management
+### Giai đoạn 4: Crew Management **IN PROGRESS**
+- [ ] Photo upload infrastructure
+  - [ ] Implement file upload endpoint (POST /api/upload)
+  - [ ] Local storage setup (/uploads folder)
+  - [ ] Image validation (JPG, PNG, max 5MB)
+  - [ ] Serve static files
 - [ ] Crew directory module
-  - [ ] Create crew member
+  - [ ] Create crew member (Owner/Captain authorization)
   - [ ] Update crew info
   - [ ] Upload crew photo + ID document
   - [ ] Manage crew certificates
+  - [ ] Certificate expiry tracking
 - [ ] Crew assignments module
-  - [ ] Assign crew to trip
+  - [ ] Assign crew to trip (Owner/Captain only)
   - [ ] Track join/leave dates
   - [ ] Crew assignment history
+- [ ] Flexible approval workflow
+  - [ ] Crew can be used immediately (pending status)
+  - [ ] Government review endpoint (approve/reject)
 
-### Giai đoạn 5: Geospatial & Compliance
+### Giai đoạn 5: Fishing Logs **NEXT PRIORITY**
+- [ ] Fishing logs module
+  - [ ] Create fishing log entry (Captain auth + trip status check)
+  - [ ] Save catch data (species, weight, location)
+  - [ ] Store geospatial data (PostGIS)
+  - [ ] Upload catch photos (using photo upload infrastructure)
+  - [ ] Fishing log reports
+  - [ ] Only allow logs when trip status = 'in_progress'
+
+### Giai đoạn 6: Geospatial & Compliance
 - [ ] Geofence zones
   - [ ] Define geofence zones (EEZ, territorial, restricted)
   - [ ] Store zone boundaries (PostGIS Polygon)

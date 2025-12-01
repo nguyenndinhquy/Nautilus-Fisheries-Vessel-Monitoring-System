@@ -16,13 +16,13 @@ const router = Router();
 // All routes require authentication
 router.use(authenticate);
 
-// POST /trips/planning - Create trip
-// Allowed: Fleet Owner, Captain, Admin, Government
-router.post(
-  '/',
-  authorize(['fleet_owner', 'captain', 'admin', 'government']),
-  validate(createTripSchema),
-  tripController.createTrip,
+// GET /trips/planning/me - Get my vessels' trips (for captains)
+// Allowed: Captain, Fleet Owner
+router.get(
+  '/me',
+  authorize(['captain', 'fleet_owner']),
+  validate(getTripsSchema),
+  tripController.getMyTrips,
 );
 
 // GET /trips/planning - Get all trips
@@ -32,6 +32,16 @@ router.get(
   authorize(['fleet_owner', 'captain', 'admin', 'government']),
   validate(getTripsSchema),
   tripController.getAllTrips,
+);
+
+// POST /trips/planning - Create trip
+// Allowed: Fleet Owner, Captain, Admin, Government
+// Authorization enforced in service layer (checks captain assignment)
+router.post(
+  '/',
+  authorize(['fleet_owner', 'captain', 'admin', 'government']),
+  validate(createTripSchema),
+  tripController.createTrip,
 );
 
 // GET /trips/planning/:id - Get trip by ID
