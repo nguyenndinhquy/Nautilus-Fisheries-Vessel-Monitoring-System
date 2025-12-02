@@ -12,6 +12,9 @@ import tripPlanningRoutes from './api/trips/planning/planning.route';
 import fishingLogsRoutes from './api/trips/fishing-logs/fishing-logs.route';
 import uploadRoutes from './api/upload/upload.route';
 import crewRoutes from './api/crew/crew.route';
+import geofenceRoutes from './api/geofence/geofence.route';
+import violationRoutes from './api/violations/violation.route';
+import * as violationController from './api/violations/violation.controller';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
 
@@ -44,6 +47,12 @@ app.use('/api/trips/planning', tripPlanningRoutes);
 app.use('/api/trips/fishing-logs', fishingLogsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/crew', crewRoutes);
+app.use('/api/geofence', geofenceRoutes);
+app.use('/api/violations', violationRoutes);
+
+// Nested routes for vessel and trip violations
+app.get('/api/vessels/:vesselId/violations', violationController.getViolationsByVessel);
+app.get('/api/trips/:tripId/violations', violationController.getViolationsByTrip);
 
 // Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);

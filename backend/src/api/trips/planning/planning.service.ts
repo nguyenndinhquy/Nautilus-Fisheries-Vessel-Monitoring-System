@@ -23,14 +23,16 @@ function generateTripCode(): string {
 }
 
 /**
- * Validate trip status workflow
+ * Validate trip status workflow (FL2)
  */
 function validateStatusTransition(currentStatus: TripStatus, newStatus: TripStatus, approvalStatus: ApprovalStatus): void {
-  // Status workflow: planned → approved → in_progress → completed/cancelled
+  // FL2 workflow: planned → awaiting_approval → approved → in_progress → returning → completed
   const validTransitions: Record<TripStatus, TripStatus[]> = {
-    planned: ['approved', 'cancelled'],
+    planned: ['awaiting_approval', 'cancelled'],
+    awaiting_approval: ['approved', 'planned', 'cancelled'], // Can go back to planned
     approved: ['in_progress', 'cancelled'],
-    in_progress: ['completed', 'cancelled'],
+    in_progress: ['returning', 'completed', 'cancelled'],
+    returning: ['completed', 'cancelled'],
     completed: [],
     cancelled: [],
   };
@@ -326,6 +328,45 @@ export async function getMyVesselsTrips(captainId: string, query?: Partial<GetTr
     limit: query?.limit || 20,
     offset: query?.offset || 0,
   };
+}
+
+/**
+ * Submit trip for approval (FL2 - Captain only)
+ */
+export async function submitTripForApproval(tripId: string, captainId: string) {
+  const repo = createTripRepository();
+  const trip = await repo.findById(tripId);
+
+  if (!trip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  if (trip.tripStatus !== 'planned') {
+    throw new AppError('Chỉ có thể gửi yêu cầu cho chuyến đi ở trạng thái PLANNED', 400);
+  }
+
+  // Update to AWAITING_APPROVAL
+  const updatedTrip = await repo.updateStatus(tripId, 'awaiting_approval' as TripStatus);
+  return updatedTrip;
+}
+
+/**
+ * Report returning (FL2 - Captain only)
+ */
+export async function reportReturning(tripId: string, captainId: string) {
+  const repo = createTripRepository();
+  const trip = await repo.findById(tripId);
+
+  if (!trip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  if (trip.tripStatus !== 'in_progress') {
+    throw new AppError('Chỉ có thể báo cáo về bến khi chuyến đi đang diễn ra', 400);
+  }
+
+  const updatedTrip = await repo.updateStatus(tripId, 'returning' as TripStatus);
+  return updatedTrip;
 }
 
 /**

@@ -193,3 +193,32 @@ export const getMyTrips = async (req: Request, res: Response, next: NextFunction
   }
 };
 
+/**
+ * Submit trip for approval (FL2 - Captain)
+ * PATCH /trips/planning/:id/submit
+ */
+export const submitForApproval = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.userId!;
+    const trip = await tripService.submitTripForApproval(id, userId);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Report returning (FL2 - Captain)
+ * PATCH /trips/planning/:id/returning
+ */
+export const reportReturning = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.userId!;
+    const trip = await tripService.reportReturning(id, userId);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};

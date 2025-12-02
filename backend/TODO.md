@@ -1,7 +1,7 @@
 # TODO.md - FVMMS Backend Development
 
 **Kế hoạch tác chiến hàng ngày**  
-**Last Updated:** 2025-11-27
+**Last Updated:** 2025-12-02
 
 ---
 
@@ -24,18 +24,18 @@
 ### Giai đoạn 2: Vessel Management System ✅
 - [x] Vessel CRUD operations (management module)
   - [x] Create vessel (with owner assignment)
-  - [x] Get vessel by ID
+  - [x] Get vessel by ID (with Overview Stats: documents, crew, expiry)
   - [x] Get all vessels (pagination + filters)
   - [x] Update vessel
   - [x] Soft delete vessel
-- [x] Captain Assignment System **NEW**
+- [x] Captain Assignment System
   - [x] Database schema (VesselCaptainAssignment model)
   - [x] Assign captain to vessel API
   - [x] Get active captain API
   - [x] Captain assignment history
   - [x] Deactivate captain assignment
   - [x] Get captain's assigned vessels
-  - [x] Authorization middleware (requireCaptainOfVessel)
+  - [x] Authorization middleware (Role-Based Access Control: Captain/Owner)
 - [x] Vessel tracking module (VMS data)
   - [x] Save VMS data (latitude, longitude, geom)
   - [x] Get vessel current position
@@ -66,44 +66,52 @@
   - [ ] Real-time trip tracking
   - [ ] Trip statistics
 
-### Giai đoạn 4: Crew Management **IN PROGRESS**
-- [ ] Photo upload infrastructure
-  - [ ] Implement file upload endpoint (POST /api/upload)
-  - [ ] Local storage setup (/uploads folder)
-  - [ ] Image validation (JPG, PNG, max 5MB)
-  - [ ] Serve static files
-- [ ] Crew directory module
-  - [ ] Create crew member (Owner/Captain authorization)
-  - [ ] Update crew info
-  - [ ] Upload crew photo + ID document
-  - [ ] Manage crew certificates
-  - [ ] Certificate expiry tracking
-- [ ] Crew assignments module
-  - [ ] Assign crew to trip (Owner/Captain only)
-  - [ ] Track join/leave dates
-  - [ ] Crew assignment history
+### Giai đoạn 4: Crew Management ✅
+- [x] Photo upload infrastructure
+  - [x] Implement file upload endpoint (POST /api/upload)
+  - [x] Local storage setup (/uploads folder)
+  - [x] Image validation (JPG, PNG, max 5MB)
+  - [x] Serve static files
+- [x] Crew directory module
+  - [x] Create crew member (Owner/Captain authorization)
+  - [x] Update crew info
+  - [x] Upload crew photo + ID document
+  - [x] Manage crew certificates
+  - [x] Certificate expiry tracking
+- [x] Crew assignments module
+  - [x] Assign crew to trip (Owner/Captain only)
+  - [x] Track join/leave dates
+  - [x] Crew assignment history
 - [ ] Flexible approval workflow
   - [ ] Crew can be used immediately (pending status)
   - [ ] Government review endpoint (approve/reject)
 
-### Giai đoạn 5: Fishing Logs **NEXT PRIORITY**
-- [ ] Fishing logs module
-  - [ ] Create fishing log entry (Captain auth + trip status check)
-  - [ ] Save catch data (species, weight, location)
-  - [ ] Store geospatial data (PostGIS)
-  - [ ] Upload catch photos (using photo upload infrastructure)
-  - [ ] Fishing log reports
-  - [ ] Only allow logs when trip status = 'in_progress'
+### Giai đoạn 5: Fishing Logs ✅
+- [x] Fishing logs module
+  - [x] Create fishing log entry (Captain auth + trip status check)
+  - [x] Save catch data (species, weight, location)
+  - [x] Store geospatial data (PostGIS)
+  - [x] Upload catch photos (using photo upload infrastructure)
+  - [x] Fishing log reports
+  - [x] Only allow logs when trip status = 'in_progress'
+  - [x] Captain authorization (only assigned captain can create/update logs)
+  - [x] Admin/Government bypass for captain authorization
 
-### Giai đoạn 6: Geospatial & Compliance
-- [ ] Geofence zones
-  - [ ] Define geofence zones (EEZ, territorial, restricted)
-  - [ ] Store zone boundaries (PostGIS Polygon)
-  - [ ] Zone CRUD operations
-- [ ] Boundary violation detection
-  - [ ] Real-time violation detection (PostGIS spatial queries)
-  - [ ] Create violation alerts
-  - [ ] Violation acknowledgment
+### Giai đoạn 6: Geospatial & Compliance ⭐
+- [x] Geofence zones
+  - [x] Define geofence zones (EEZ, territorial, restricted, fishing_ground, protected)
+  - [x] Store zone boundaries (PostGIS Polygon)
+  - [x] Zone CRUD operations (Admin/Government only)
+- [x] Boundary violation detection
+  - [x] Real-time violation detection (PostGIS spatial queries ST_Contains)
+  - [x] Create violation records automatically
+  - [x] Set severity based on zone type
+  - [x] Integrate with VMS tracking
+- [x] Violation management
+  - [x] Get violations by vessel
+  - [x] Get violations by trip
+  - [x] Acknowledge violation (Admin/Government)
+  - [x] Add resolution notes
 - [ ] Compliance reports
   - [ ] Generate compliance report
   - [ ] Calculate compliance scores
@@ -178,6 +186,7 @@
 
 ## 🔧 Technical Debt
 
+- [x] Refactor API Response Format (Flattened)
 - [ ] Add unit tests (Jest)
 - [ ] Add integration tests
 - [ ] Add API documentation (Swagger)

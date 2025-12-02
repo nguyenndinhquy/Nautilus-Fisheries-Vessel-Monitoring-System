@@ -87,13 +87,50 @@ export const getAllVessels = async (query: GetVesselQuery, userId?: string, user
   };
 };
 
-export const updateVessel = async (id: string, payload: UpdateVesselBody) => {
+export const updateVessel = async (
+  id: string,
+  payload: UpdateVesselBody,
+  userId: string,
+  userRole: string
+) => {
   const repo = createVesselRepository();
   
   // Check if vessel exists
   const existingVessel = await repo.findById(id);
   if (!existingVessel) {
     throw new AppError('Không tìm thấy tàu', 404);
+  }
+
+  // FL1: Fleet Owner restrictions
+  if (userRole === 'fleet_owner') {
+    // Owner can only update their own vessels
+    if (existingVessel.ownerId !== userId) {
+      throw new AppError('Bạn không có quyền cập nhật tàu này', 403);
+    }
+
+    // Owner CANNOT update technical fields (FL1 requirement)
+    const restrictedFields = [
+      'lengthMeters',
+      'grossTonnage',
+      'enginePowerHp',
+      'buildYear',
+      'registrationPort',
+      'imoNumber',
+      'vmsDeviceId',
+      'vesselCode',
+      'registrationNumber',
+    ];
+
+    const attemptedRestrictedUpdates = restrictedFields.filter(
+      field => (payload as any)[field] !== undefined
+    );
+
+    if (attemptedRestrictedUpdates.length > 0) {
+      throw new AppError(
+        `Chủ tàu không được phép cập nhật các trường kỹ thuật: ${attemptedRestrictedUpdates.join(', ')}`,
+        403
+      );
+    }
   }
 
   const updatedVessel = await repo.update(id, payload);

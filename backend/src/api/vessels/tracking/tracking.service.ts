@@ -2,6 +2,7 @@ import { DeviceStatus } from '@prisma/client';
 import * as trackingRepo from './tracking.repository';
 import AppError from '../../../core/errors/AppError';
 import prisma from '../../../core/config/db.config';
+import * as violationService from '../../violations/violation.service';
 
 interface SaveVMSDataInput {
   vesselId: string;
@@ -56,6 +57,19 @@ export async function saveVMSData(data: SaveVMSDataInput) {
     signalQuality: data.signalQuality,
     deviceStatus: data.deviceStatus || 'online',
   });
+
+  // Automatically detect boundary violations
+  try {
+    await violationService.detectViolation(
+      data.vesselId,
+      data.latitude,
+      data.longitude,
+      data.tripId
+    );
+  } catch (err) {
+    // Log error but don't fail VMS data saving
+    console.error('Violation detection error:', err);
+  }
 
   return vmsData;
 }

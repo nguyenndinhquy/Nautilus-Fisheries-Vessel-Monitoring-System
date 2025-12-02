@@ -39,8 +39,10 @@ enum CertificateStatus {
 
 enum TripStatus {
   planned
+  awaiting_approval
   approved
   in_progress
+  returning
   completed
   cancelled
 }

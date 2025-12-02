@@ -8,16 +8,18 @@ import {
 import AppError from '../../../core/errors/AppError';
 import prisma from '../../../core/config/db.config';
 import crypto from 'crypto';
+import { isCaptainOfVessel } from '../../../core/middlewares/captain-auth.middleware';
 
 /**
  * Create fishing log
  */
-export async function createFishingLog(data: CreateFishingLogBody, createdBy: string) {
+export async function createFishingLog(data: CreateFishingLogBody, createdBy: string, userRole: string) {
   const repo = createFishingLogRepository();
 
   // Verify trip exists and is in_progress
   const trip = await prisma.trip.findUnique({
     where: { id: data.tripId },
+    include: { vessel: true },
   });
 
   if (!trip) {
@@ -26,6 +28,14 @@ export async function createFishingLog(data: CreateFishingLogBody, createdBy: st
 
   if (trip.tripStatus !== 'in_progress') {
     throw new AppError('Chỉ có thể ghi nhật ký cho chuyến đi đang diễn ra', 400);
+  }
+
+  // Captain authorization check (Admin/Government bypass)
+  if (!['admin', 'government'].includes(userRole)) {
+    const isCaptain = await isCaptainOfVessel(createdBy, trip.vesselId);
+    if (!isCaptain) {
+      throw new AppError('Chỉ thuyền trưởng được gán cho tàu mới có thể tạo nhật ký đánh bắt', 403);
+    }
   }
 
   // Verify species exists if provided
@@ -93,13 +103,31 @@ export async function getAllFishingLogs(query: GetFishingLogsQuery) {
 /**
  * Update fishing log
  */
-export async function updateFishingLog(id: string, data: UpdateFishingLogBody) {
+export async function updateFishingLog(id: string, data: UpdateFishingLogBody, userId: string, userRole: string) {
   const repo = createFishingLogRepository();
 
   // Check if fishing log exists
   const existingLog = await repo.findById(id);
   if (!existingLog) {
     throw new AppError('Không tìm thấy nhật ký đánh bắt', 404);
+  }
+
+  // Get trip and vessel info for authorization
+  const trip = await prisma.trip.findUnique({
+    where: { id: existingLog.trip_id },
+    include: { vessel: true },
+  });
+
+  if (!trip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Captain authorization check (Admin/Government bypass)
+  if (!['admin', 'government'].includes(userRole)) {
+    const isCaptain = await isCaptainOfVessel(userId, trip.vesselId);
+    if (!isCaptain) {
+      throw new AppError('Chỉ thuyền trưởng được gán cho tàu mới có thể cập nhật nhật ký đánh bắt', 403);
+    }
   }
 
   // Verify species exists if provided

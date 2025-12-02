@@ -79,6 +79,22 @@ router.patch(
   tripController.approveTrip,
 );
 
+// PATCH /trips/planning/:id/submit - Submit for approval (FL2)
+// Allowed: Captain only
+router.patch(
+  '/:id/submit',
+  authorize(['captain']),
+  tripController.submitForApproval,
+);
+
+// PATCH /trips/planning/:id/returning - Report returning (FL2)
+// Allowed: Captain only
+router.patch(
+  '/:id/returning',
+  authorize(['captain']),
+  tripController.reportReturning,
+);
+
 // DELETE /trips/planning/:id - Delete trip
 // Allowed: Admin, Government
 router.delete(

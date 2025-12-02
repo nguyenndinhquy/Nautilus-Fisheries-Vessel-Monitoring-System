@@ -15,12 +15,13 @@ export const createFishingLog = async (req: Request, res: Response, next: NextFu
   try {
     const payload = req.body as CreateFishingLogBody;
     const createdBy = req.user?.userId;
+    const userRole = req.user?.role || '';
 
     if (!createdBy) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const fishingLog = await fishingLogService.createFishingLog(payload, createdBy);
+    const fishingLog = await fishingLogService.createFishingLog(payload, createdBy, userRole);
     return res.status(201).json({ status: 'success', data: fishingLog });
   } catch (err) {
     next(err);
@@ -63,7 +64,9 @@ export const updateFishingLog = async (req: Request, res: Response, next: NextFu
   try {
     const { id } = req.params;
     const payload = req.body as UpdateFishingLogBody;
-    const fishingLog = await fishingLogService.updateFishingLog(id, payload);
+    const userId = req.user?.userId || '';
+    const userRole = req.user?.role || '';
+    const fishingLog = await fishingLogService.updateFishingLog(id, payload, userId, userRole);
     return res.json({ status: 'success', data: fishingLog });
   } catch (err) {
     next(err);

@@ -49,7 +49,9 @@ export const updateVessel = async (req: Request, res: Response, next: NextFuncti
   try {
     const { id } = req.params;
     const payload = req.body as UpdateVesselBody;
-    const vessel = await vesselService.updateVessel(id, payload);
+    const userId = req.user?.userId || '';
+    const userRole = req.user?.role || '';
+    const vessel = await vesselService.updateVessel(id, payload, userId, userRole);
     return res.json({ status: 'success', data: vessel });
   } catch (err) {
     next(err);
