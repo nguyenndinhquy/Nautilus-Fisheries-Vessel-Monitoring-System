@@ -133,3 +133,49 @@ export async function getViolationsByTrip(tripId: string, query: Partial<GetViol
     offset: query.offset || 0,
   });
 }
+
+/**
+ * FL4: Create out-of-bounds violation (returns violation object)
+ */
+export async function createOutOfBoundsViolation(
+  vesselId: string,
+  latitude: number,
+  longitude: number,
+  tripId?: string
+) {
+  const repo = createViolationRepository();
+  
+  // Create violation (endTime = null means still active)
+  const violation = await repo.create({
+    id: crypto.randomUUID(),
+    vesselId,
+    tripId,
+    zoneId: 'SYSTEM', // Placeholder
+    violationTime: new Date(),
+    latitude,
+    longitude,
+    violationType: 'boundary_cross',
+    severity: 'medium',
+  });
+  
+  return violation;
+}
+
+/**
+ * FL4 Level 2: Escalate violation severity to CRITICAL
+ */
+export async function escalateViolationSeverity(violationId: string) {
+  const repo = createViolationRepository();
+  return await repo.update(violationId, { severity: 'critical' });
+}
+
+/**
+ * FL4 Recovery: Close violation when vessel returns
+ */
+export async function closeViolation(violationId: string) {
+  const repo = createViolationRepository();
+  return await repo.update(violationId, { 
+    acknowledged: true,
+    resolutionNotes: 'Auto-resolved: Vessel returned to allowed zone'
+  });
+}

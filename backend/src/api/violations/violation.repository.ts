@@ -258,5 +258,15 @@ export function createViolationRepository(tx?: Tx) {
 
       return result[0]?.count || 0;
     },
+
+    /**
+     * Update violation (generic)
+     */
+    async update(id: string, data: Prisma.BoundaryViolationUpdateInput) {
+      return db.boundaryViolation.update({
+        where: { id },
+        data,
+      });
+    },
   };
 }

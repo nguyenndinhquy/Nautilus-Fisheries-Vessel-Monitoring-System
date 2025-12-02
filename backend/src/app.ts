@@ -1,10 +1,12 @@
 import express from 'express';
+import { createServer } from 'http';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { PORT } from './core/config';
 import { errorMiddleware } from './core/middlewares/error.middleware';
 import { logInfo } from './core/utils/logger.util';
+import { initSocket } from './core/services/socket.service';
 import authRoutes from './api/auth/auth.route';
 import vesselRoutes from './api/vessels/vessel.route';
 import userRoutes from './api/user/user.route';
@@ -14,6 +16,8 @@ import uploadRoutes from './api/upload/upload.route';
 import crewRoutes from './api/crew/crew.route';
 import geofenceRoutes from './api/geofence/geofence.route';
 import violationRoutes from './api/violations/violation.route';
+import syncRoutes from './api/sync/sync.route';
+import complianceRoutes from './api/reports/compliance.route';
 import * as violationController from './api/violations/violation.controller';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
@@ -49,6 +53,8 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/crew', crewRoutes);
 app.use('/api/geofence', geofenceRoutes);
 app.use('/api/violations', violationRoutes);
+app.use('/api/sync', syncRoutes);
+app.use('/api/reports/compliance', complianceRoutes);
 
 // Nested routes for vessel and trip violations
 app.get('/api/vessels/:vesselId/violations', violationController.getViolationsByVessel);
@@ -57,8 +63,13 @@ app.get('/api/trips/:tripId/violations', violationController.getViolationsByTrip
 // Global error handler (phải đặt cuối cùng)
 app.use(errorMiddleware);
 
-app.listen(PORT, () => {
+// Create HTTP server and initialize Socket.io
+const httpServer = createServer(app);
+initSocket(httpServer);
+
+httpServer.listen(PORT, () => {
   logInfo(`Server running on port ${PORT}`);
   logInfo(`API docs available at http://localhost:${PORT}/api-docs`);
+  logInfo(`Socket.io ready for real-time notifications`);
 });
 

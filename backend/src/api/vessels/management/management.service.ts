@@ -2,6 +2,7 @@ import { createVesselRepository } from './management.repository';
 import { CreateVesselBody, UpdateVesselBody, GetVesselQuery } from './management.validation';
 import AppError from '../../../core/errors/AppError';
 import { Prisma } from '@prisma/client';
+import { createTripRepository } from '../../trips/planning/planning.repository';
 
 export const createVessel = async (payload: CreateVesselBody) => {
   const repo = createVesselRepository();
@@ -148,4 +149,25 @@ export const deleteVessel = async (id: string) => {
 
   await repo.softDelete(id);
   return { message: 'Xóa tàu thành công' };
+};
+
+export const lookupVesselByCode = async (code: string) => {
+  const vesselRepo = createVesselRepository();
+  const tripRepo = createTripRepository();
+
+  const vessel = await vesselRepo.findByVesselCode(code);
+  if (!vessel) {
+    throw new AppError(`Không tìm thấy tàu với mã ${code}`, 404);
+  }
+
+  // Get the latest trip for this vessel
+  const trips = await tripRepo.findAll({
+    vesselId: vessel.id,
+    limit: 1,
+  });
+
+  return {
+    vessel,
+    latestTrip: trips.length > 0 ? trips[0] : null,
+  };
 };

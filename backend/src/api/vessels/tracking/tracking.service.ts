@@ -3,6 +3,8 @@ import * as trackingRepo from './tracking.repository';
 import AppError from '../../../core/errors/AppError';
 import prisma from '../../../core/config/db.config';
 import * as violationService from '../../violations/violation.service';
+import * as geospatialService from '../../../services/geospatial.service';
+import * as alertService from '../../alerts/alert.service';
 
 interface SaveVMSDataInput {
   vesselId: string;
@@ -58,20 +60,116 @@ export async function saveVMSData(data: SaveVMSDataInput) {
     deviceStatus: data.deviceStatus || 'online',
   });
 
-  // Automatically detect boundary violations
+  // ========== FL4: Boundary Violation Monitoring ==========
   try {
-    await violationService.detectViolation(
+    await checkBoundaryViolation(
       data.vesselId,
       data.latitude,
       data.longitude,
       data.tripId
     );
   } catch (err) {
-    // Log error but don't fail VMS data saving
-    console.error('Violation detection error:', err);
+    console.error('FL4 boundary check error:', err);
+  }
+
+  // ========== FL5: Weather/Storm Alert ==========
+  try {
+    await checkWeatherAlerts(
+      data.vesselId,
+      data.latitude,
+      data.longitude,
+      data.tripId
+    );
+  } catch (err) {
+    console.error('FL5 weather check error:', err);
   }
 
   return vmsData;
+}
+
+/**
+ * FL4: Check boundary violations (2-level system with anti-spam)
+ */
+async function checkBoundaryViolation(
+  vesselId: string,
+  latitude: number,
+  longitude: number,
+  tripId?: string
+) {
+  const isInAllowedZone = await geospatialService.isWithinAllowedZones(latitude, longitude);
+  const activeViolation = await geospatialService.getActiveViolation(vesselId);
+
+  // Case 1: Vessel OUTSIDE allowed zone
+  if (!isInAllowedZone) {
+    if (!activeViolation) {
+      // LEVEL 1: First violation → Create + Send warning (once)
+      const violation = await violationService.createOutOfBoundsViolation(
+        vesselId,
+        latitude,
+        longitude,
+        tripId
+      );
+
+      await alertService.sendBoundaryWarning(
+        vesselId,
+        tripId,
+        violation.id,
+        'Vùng cho phép'
+      );
+    } else {
+      // LEVEL 2: Ongoing violation → Check duration
+      const durationMinutes =
+        (Date.now() - new Date(activeViolation.violationTime).getTime()) / (1000 * 60);
+
+      // Escalate to CRITICAL (only once when crossing 30min threshold)
+      if (durationMinutes > 30 && activeViolation.severity !== 'critical') {
+        await violationService.escalateViolationSeverity(activeViolation.id);
+
+        // Send critical alert (will auto-throttle if sent recently)
+        await alertService.sendCriticalAlert(
+          vesselId,
+          tripId,
+          activeViolation.id,
+          Math.floor(durationMinutes)
+        );
+      }
+      // If already critical, try to send reminder (auto-throttled to 6h)
+      else if (activeViolation.severity === 'critical') {
+        await alertService.sendCriticalAlert(
+          vesselId,
+          tripId,
+          activeViolation.id,
+          Math.floor(durationMinutes)
+        );
+      }
+    }
+  }
+  // Case 2: Vessel BACK IN allowed zone (Recovery)
+  else if (activeViolation) {
+    await violationService.closeViolation(activeViolation.id);
+  }
+}
+
+/**
+ * FL5: Check weather/storm alerts (anti-spam: 1h interval)
+ */
+async function checkWeatherAlerts(
+  vesselId: string,
+  latitude: number,
+  longitude: number,
+  tripId?: string
+) {
+  const stormZones = await geospatialService.checkStormZones(latitude, longitude);
+
+  for (const zone of stormZones) {
+    // sendWeatherAlert will auto-throttle (1h interval)
+    await alertService.sendWeatherAlert(
+      vesselId,
+      tripId,
+      zone.zone_name,
+      zone.regulations
+    );
+  }
 }
 
 /**

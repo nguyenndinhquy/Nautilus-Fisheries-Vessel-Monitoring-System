@@ -54,9 +54,9 @@ enum ApprovalStatus {
 }
 
 enum SyncStatus {
-  synced
-  pending
-  conflict
+  success
+  partial_error
+  failed
 }
 
 enum DeviceStatus {
@@ -385,7 +385,7 @@ model FishingLog {
   waterTemperatureC    Decimal?    @map("water_temperature_c") @db.Decimal(4, 1)
   photoUrl             String?     @map("photo_url") @db.Text
   notes                String?     @db.Text
-  syncStatus           SyncStatus  @default(pending) @map("sync_status")
+  syncStatus           QueueStatus @default(pending) @map("sync_status")
   clientTimestamp      DateTime?   @map("client_timestamp") @db.Timestamptz
   serverTimestamp      DateTime    @default(now()) @map("server_timestamp") @db.Timestamptz
   createdBy            String?     @map("created_by") @db.Uuid
@@ -703,17 +703,20 @@ model OfflineQueue {
 }
 
 model SyncLog {
-  id                 String   @id @default(uuid()) @db.Uuid
-  userId             String   @map("user_id") @db.Uuid
-  vesselId           String   @map("vessel_id") @db.Uuid
-  syncTime           DateTime @map("sync_time") @db.Timestamptz
-  recordsUploaded    Int      @default(0) @map("records_uploaded")
-  recordsDownloaded  Int      @default(0) @map("records_downloaded")
-  conflictsDetected  Int      @default(0) @map("conflicts_detected")
-  syncDurationMs     Int?     @map("sync_duration_ms")
-  deviceInfo         Json?    @map("device_info") @db.JsonB
-  appVersion         String?  @map("app_version") @db.VarChar(20)
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id                 String      @id @default(uuid()) @db.Uuid
+  userId             String      @map("user_id") @db.Uuid
+  vesselId           String      @map("vessel_id") @db.Uuid
+  startedAt          DateTime    @default(now()) @map("started_at") @db.Timestamptz
+  completedAt        DateTime?   @map("completed_at") @db.Timestamptz
+  status             SyncStatus  @default(failed)
+  recordsProcessed   Int         @default(0) @map("records_processed")
+  fishingLogsCount   Int         @default(0) @map("fishing_logs_count")
+  vmsPositionsCount  Int         @default(0) @map("vms_positions_count")
+  errorMessage       String?     @map("error_message") @db.Text
+  lastSyncTime       DateTime?   @map("last_sync_time") @db.Timestamptz
+  deviceInfo         Json?       @map("device_info") @db.JsonB
+  appVersion         String?     @map("app_version") @db.VarChar(20)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
 
   // Relations
   user               User     @relation(fields: [userId], references: [id])

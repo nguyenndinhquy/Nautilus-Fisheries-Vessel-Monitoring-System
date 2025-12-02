@@ -67,3 +67,16 @@ export const deleteVessel = async (req: Request, res: Response, next: NextFuncti
     next(err);
   }
 };
+
+export const lookupVessel = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { code } = req.query;
+    if (!code || typeof code !== 'string') {
+      return res.status(400).json({ message: 'Vessel code is required' });
+    }
+    const result = await vesselService.lookupVesselByCode(code);
+    return res.json({ status: 'success', data: result });
+  } catch (err) {
+    next(err);
+  }
+};
