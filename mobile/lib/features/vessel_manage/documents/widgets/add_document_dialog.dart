@@ -36,7 +36,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
   Future<void> _pickImageFromCamera() async {
     final picker = ImagePicker();
     final image = await picker.pickImage(source: ImageSource.camera);
-    
+
     if (image != null) {
       setState(() {
         _selectedFile = File(image.path);
@@ -48,7 +48,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
   Future<void> _pickImageFromGallery() async {
     final picker = ImagePicker();
     final image = await picker.pickImage(source: ImageSource.gallery);
-    
+
     if (image != null) {
       setState(() {
         _selectedFile = File(image.path);
@@ -87,9 +87,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFF5A8DEE),
-            ),
+            colorScheme: const ColorScheme.light(primary: Color(0xFF5A8DEE)),
           ),
           child: child!,
         );
@@ -171,7 +169,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
 
                 // Type Dropdown
                 DropdownButtonFormField<String>(
-                  value: _selectedType,
+                  initialValue: _selectedType,
                   decoration: InputDecoration(
                     labelText: 'Loại giấy phép *',
                     labelStyle: const TextStyle(color: Color(0xFF718096)),
@@ -189,10 +187,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
                     ),
                   ),
                   items: _documentTypes.map((type) {
-                    return DropdownMenuItem(
-                      value: type,
-                      child: Text(type),
-                    );
+                    return DropdownMenuItem(value: type, child: Text(type));
                   }).toList(),
                   onChanged: (value) {
                     setState(() {
@@ -356,10 +351,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
             const SizedBox(width: 8),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF1A202C),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF1A202C)),
             ),
           ],
         ),
@@ -393,10 +385,7 @@ class _AddDocumentDialogState extends State<AddDocumentDialog> {
                   )
                 : ClipRRect(
                     borderRadius: BorderRadius.circular(6),
-                    child: Image.file(
-                      _selectedFile!,
-                      fit: BoxFit.cover,
-                    ),
+                    child: Image.file(_selectedFile!, fit: BoxFit.cover),
                   ),
           ),
           const SizedBox(width: 12),

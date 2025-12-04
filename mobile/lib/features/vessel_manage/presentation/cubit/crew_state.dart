@@ -40,3 +40,23 @@ class CrewAdded extends CrewState {
   @override
   List<Object?> get props => [addedMember];
 }
+
+class CrewPhotoUploading extends CrewState {}
+
+class CrewPhotoUploaded extends CrewState {
+  final String photoUrl;
+
+  const CrewPhotoUploaded({required this.photoUrl});
+
+  @override
+  List<Object?> get props => [photoUrl];
+}
+
+class CrewPhotoUploadError extends CrewState {
+  final String message;
+
+  const CrewPhotoUploadError({required this.message});
+
+  @override
+  List<Object?> get props => [message];
+}

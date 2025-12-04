@@ -210,6 +210,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                   if (value == null || value.trim().isEmpty) {
                                     return 'Vui lòng nhập tên đăng nhập';
                                   }
+                                  if (value.length < 4 || value.length > 32) {
+                                    return 'Tên đăng nhập phải từ 4 đến 32 ký tự';
+                                  }
                                   return null;
                                 },
                               ),
@@ -253,6 +256,17 @@ class _SignInScreenState extends State<SignInScreen> {
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
                                     return 'Vui lòng nhập mật khẩu';
+                                  }
+                                  if (value.length < 8 || value.length > 128) {
+                                    return 'Mật khẩu phải từ 8 đến 128 ký tự';
+                                  }
+                                  final hasUppercase = value.contains(RegExp(r'[A-Z]'));
+                                  final hasLowercase = value.contains(RegExp(r'[a-z]'));
+                                  final hasDigits = value.contains(RegExp(r'[0-9]'));
+                                  final hasSpecialCharacters = value.contains(RegExp(r'[^a-zA-Z0-9]'));
+                                  
+                                  if (!hasUppercase || !hasLowercase || !hasDigits || !hasSpecialCharacters) {
+                                    return 'Mật khẩu phải chứa chữ hoa, chữ thường, số và ký tự đặc biệt';
                                   }
                                   return null;
                                 },

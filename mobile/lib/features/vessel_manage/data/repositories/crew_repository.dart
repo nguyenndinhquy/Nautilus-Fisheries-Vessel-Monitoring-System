@@ -1,22 +1,41 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:io';
+import 'package:http_parser/http_parser.dart';
+import 'package:path/path.dart' as path;
 import '../models/crew_member_model.dart';
+
+import 'package:quanlytauca/core/services/token_service.dart';
 
 class CrewRepository {
   final String baseUrl;
   final http.Client client;
+  final TokenService? tokenService;
 
   CrewRepository({
     required this.baseUrl,
     http.Client? client,
+    this.tokenService,
   }) : client = client ?? http.Client();
 
-  /// Get all crew members for a vessel
+  Future<Map<String, String>> _getHeaders() async {
+    final headers = {'Content-Type': 'application/json'};
+    if (tokenService != null) {
+      final token = await tokenService!.getAccessToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
+  }
+
+  /// Get all crew members
   Future<List<CrewMemberModel>> getCrewMembers(String vesselId) async {
     try {
+      // Backend uses /api/crew endpoint, not /api/vessels/:id/crew
       final response = await client.get(
-        Uri.parse('$baseUrl/api/vessels/$vesselId/crew'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$baseUrl/api/crew'),
+        headers: await _getHeaders(),
       );
 
       if (response.statusCode == 200) {
@@ -31,6 +50,59 @@ class CrewRepository {
     }
   }
 
+  /// Upload a photo to the server
+  Future<String> uploadPhoto(File photoFile) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      if (tokenService != null) {
+        final token = await tokenService!.getAccessToken();
+        if (token != null) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
+
+      // Get file extension and content type
+      final extension = path.extension(photoFile.path).toLowerCase();
+      MediaType contentType;
+
+      if (extension == '.jpg' || extension == '.jpeg') {
+        contentType = MediaType('image', 'jpeg');
+      } else if (extension == '.png') {
+        contentType = MediaType('image', 'png');
+      } else {
+        throw Exception('Unsupported file type. Only JPG and PNG are allowed.');
+      }
+
+      // Add the file to the request
+      final multipartFile = await http.MultipartFile.fromPath(
+        'file', // Field name expected by the backend
+        photoFile.path,
+        contentType: contentType,
+      );
+      request.files.add(multipartFile);
+
+      // Send the request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        // API returns { url: "/uploads/uuid.jpg" }
+        final photoUrl = data['url'];
+        if (photoUrl == null) {
+          throw Exception('No URL returned from upload');
+        }
+        return photoUrl;
+      } else {
+        throw Exception('Failed to upload photo: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error uploading photo: $e');
+    }
+  }
+
   /// Add a new crew member
   Future<CrewMemberModel> addCrewMember(
     String vesselId,
@@ -38,9 +110,12 @@ class CrewRepository {
   ) async {
     try {
       final response = await client.post(
-        Uri.parse('$baseUrl/api/vessels/$vesselId/crew'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode(member.toJsonForCreate()),
+        Uri.parse('$baseUrl/api/crew'), // Changed from vessel-specific endpoint
+        headers: await _getHeaders(),
+        body: json.encode({
+          ...member.toJsonForCreate(),
+          'vessel_id': vesselId, // Include vesselId in the body
+        }),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -74,7 +149,7 @@ class CrewRepository {
   Future<List<CrewMemberModel>> getMockCrewMembers(String vesselId) async {
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     return [
       CrewMemberModel(
         id: '1',
@@ -110,7 +185,7 @@ class CrewRepository {
   ) async {
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     // Return the member with a generated ID
     return CrewMemberModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -119,6 +194,7 @@ class CrewRepository {
       phone: member.phone,
       email: member.email,
       emergencyContact: member.emergencyContact,
+      photoUrl: member.photoUrl, // Include photoUrl
     );
   }
 }

@@ -6,6 +6,8 @@ import '../presentation/cubit/vessel_overview_state.dart';
 import '../information/information_page.dart';
 import '../documents/documents_page.dart';
 import '../crew/crew_page.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/services/token_service.dart';
 
 class VesselDashboardPage extends StatelessWidget {
   final String vesselId;
@@ -16,7 +18,10 @@ class VesselDashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => VesselOverviewCubit(
-        repository: VesselRepository(baseUrl: 'http://localhost:3000'),
+        repository: VesselRepository(
+          baseUrl: AppConfig.baseUrl,
+          tokenService: TokenService(),
+        ),
       )..loadOverview(vesselId),
       child: _VesselDashboardView(vesselId: vesselId),
     );
@@ -84,7 +89,9 @@ class _VesselDashboardView extends StatelessWidget {
                     const SizedBox(height: 24),
                     OutlinedButton(
                       onPressed: () {
-                        context.read<VesselOverviewCubit>().loadOverview(vesselId);
+                        context.read<VesselOverviewCubit>().loadOverview(
+                          vesselId,
+                        );
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF5A8DEE),
@@ -193,7 +200,8 @@ class _VesselDashboardView extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => VesselInformationPage(vesselId: vesselId),
+                        builder: (_) =>
+                            VesselInformationPage(vesselId: vesselId),
                       ),
                     );
                   },
@@ -244,27 +252,20 @@ class _VesselDashboardView extends StatelessWidget {
   }) {
     return Column(
       children: [
-        Icon(
-          icon,
-          size: 20,
-          color: const Color(0xFF718096),
-        ),
+        Icon(icon, size: 20, color: const Color(0xFF718096)),
         const SizedBox(height: 8),
         Text(
           value,
           style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
             color: valueColor ?? const Color(0xFF1A202C),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF718096),
-          ),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF718096)),
         ),
       ],
     );
@@ -276,50 +277,43 @@ class _VesselDashboardView extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.white,
+    return InkWell(
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FA),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: const Color(0xFF5A8DEE),
-                ),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF5A8DEE).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF1A202C),
-                  ),
+              child: Icon(icon, color: const Color(0xFF5A8DEE), size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1A202C),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: Color(0xFFCBD5E0),
-                size: 20,
-              ),
-            ],
-          ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: Color(0xFF718096),
+            ),
+          ],
         ),
       ),
     );

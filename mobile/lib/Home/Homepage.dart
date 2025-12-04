@@ -6,13 +6,17 @@ import 'package:quanlytauca/features/notifications/presentation/pages/notificati
 import 'package:quanlytauca/features/notifications/presentation/cubit/notification_cubit.dart';
 import 'package:quanlytauca/features/notifications/presentation/cubit/notification_state.dart';
 import 'package:quanlytauca/features/notifications/data/repositories/notification_repository.dart';
-import 'package:quanlytauca/features/dashboard/presentation/pages/dashboard_page.dart' as DashPage;
+import 'package:quanlytauca/features/dashboard/presentation/pages/dashboard_page.dart'
+    as DashPage;
 import 'package:quanlytauca/features/dashboard/presentation/cubit/dashboard_cubit.dart';
 import 'package:quanlytauca/features/dashboard/presentation/cubit/dashboard_state.dart';
 import 'package:quanlytauca/features/dashboard/data/repositories/dashboard_repository.dart';
 import '../features/map_weather/Maps.dart';
 import '../features/fishing_logbook/logbook.dart';
 import 'package:quanlytauca/features/drawer/drawer.dart';
+import 'package:quanlytauca/features/vessel_manage/data/repositories/vessel_repository.dart';
+import 'package:quanlytauca/core/config/app_config.dart';
+import 'package:quanlytauca/core/services/token_service.dart';
 
 class Homepage extends StatelessWidget {
   const Homepage({super.key});
@@ -47,8 +51,9 @@ class _HomepageView extends StatelessWidget {
         actions: [
           BlocBuilder<NotificationCubit, NotificationState>(
             builder: (context, state) {
-              final unreadCount =
-                  state is NotificationLoaded ? state.unreadCount : 0;
+              final unreadCount = state is NotificationLoaded
+                  ? state.unreadCount
+                  : 0;
 
               return Stack(
                 children: [
@@ -99,7 +104,7 @@ class _HomepageView extends StatelessWidget {
         children: [
           const DashPage.DashboardPage(),
           const SizedBox(height: 20),
-          
+
           // Vessel Status Indicator
           BlocProvider(
             create: (context) => DashboardCubit(
@@ -115,7 +120,7 @@ class _HomepageView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          
+
           GridView.count(
             crossAxisCount: 2,
             crossAxisSpacing: 16,
@@ -131,7 +136,8 @@ class _HomepageView extends StatelessWidget {
                 color: const Color(0xFF5A8DEE),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const TripListPage(vesselId: 'default_vessel'),
+                    builder: (_) =>
+                        const TripListPage(vesselId: 'default_vessel'),
                   ),
                 ),
               ),
@@ -140,35 +146,74 @@ class _HomepageView extends StatelessWidget {
                 icon: Icons.phishing,
                 title: 'Nhật ký\nkhai thác',
                 color: const Color(0xFF10B981),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const LogbookPage(),
-                  ),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const LogbookPage())),
               ),
               _buildFunctionCard(
                 context,
                 icon: Icons.map_outlined,
                 title: 'Bản đồ &\nThời tiết',
                 color: const Color(0xFF8B5CF6),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const MapsPage(),
-                  ),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const MapsPage())),
               ),
               _buildFunctionCard(
                 context,
                 icon: Icons.directions_boat_outlined,
                 title: 'Hồ sơ tàu',
                 color: const Color(0xFFF59E0B),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const VesselDashboardPage(
-                      vesselId: 'default_vessel',
-                    ),
-                  ),
-                ),
+                onTap: () async {
+                  // Show loading dialog
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) =>
+                        const Center(child: CircularProgressIndicator()),
+                  );
+
+                  try {
+                    // Fetch vessels
+                    final tokenService = TokenService();
+                    final repository = VesselRepository(
+                      baseUrl: AppConfig.baseUrl,
+                      tokenService: tokenService,
+                    );
+                    final vessels = await repository.getVessels(limit: 1);
+
+                    // Close loading dialog
+                    if (context.mounted) Navigator.pop(context);
+
+                    if (context.mounted) {
+                      if (vessels.isNotEmpty) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                VesselDashboardPage(vesselId: vessels.first.id),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Không tìm thấy tàu nào trong hệ thống',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  } catch (e) {
+                    // Close loading dialog
+                    if (context.mounted) Navigator.pop(context);
+
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Lỗi: ${e.toString()}')),
+                      );
+                    }
+                  }
+                },
               ),
             ],
           ),
@@ -314,11 +359,7 @@ class _HomepageView extends StatelessWidget {
             ),
           ),
           if (stats.hasActiveTrip)
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: statusColor,
-            ),
+            Icon(Icons.arrow_forward_ios, size: 16, color: statusColor),
         ],
       ),
     );

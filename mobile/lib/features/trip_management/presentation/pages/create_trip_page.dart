@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/trip_model.dart';
 import '../../data/repositories/trip_repository.dart';
+import '../../data/datasources/trip_api.dart';
 import '../cubit/trip_cubit.dart';
 import '../cubit/trip_state.dart';
+import 'package:quanlytauca/core/database/database_helper.dart';
 
 class CreateTripPage extends StatelessWidget {
   final String vesselId;
@@ -14,7 +16,10 @@ class CreateTripPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => TripCubit(
-        repository: TripRepository(baseUrl: 'http://localhost:3000'),
+        repository: TripRepository(
+          tripApi: TripApi(),
+          databaseHelper: DatabaseHelper(),
+        ),
       ),
       child: _CreateTripForm(vesselId: vesselId),
     );
@@ -55,9 +60,7 @@ class _CreateTripFormState extends State<_CreateTripForm> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFF5A8DEE),
-            ),
+            colorScheme: const ColorScheme.light(primary: Color(0xFF5A8DEE)),
           ),
           child: child!,
         );
@@ -68,7 +71,8 @@ class _CreateTripFormState extends State<_CreateTripForm> {
       setState(() {
         _plannedDepartureDate = picked;
         // If return date is before departure, clear it
-        if (_plannedReturnDate != null && _plannedReturnDate!.isBefore(picked)) {
+        if (_plannedReturnDate != null &&
+            _plannedReturnDate!.isBefore(picked)) {
           _plannedReturnDate = null;
         }
       });
@@ -78,15 +82,15 @@ class _CreateTripFormState extends State<_CreateTripForm> {
   Future<void> _selectReturnDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _plannedReturnDate ?? _plannedDepartureDate.add(const Duration(days: 7)),
+      initialDate:
+          _plannedReturnDate ??
+          _plannedDepartureDate.add(const Duration(days: 7)),
       firstDate: _plannedDepartureDate,
       lastDate: _plannedDepartureDate.add(const Duration(days: 90)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFF5A8DEE),
-            ),
+            colorScheme: const ColorScheme.light(primary: Color(0xFF5A8DEE)),
           ),
           child: child!,
         );

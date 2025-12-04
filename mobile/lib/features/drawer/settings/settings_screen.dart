@@ -151,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       subtitle: subtitle != null ? Text(subtitle) : null,
       value: value,
       onChanged: onChanged,
-      activeColor: Colors.blue.shade600,
+      activeTrackColor: Colors.blue.shade600,
     );
   }
 }

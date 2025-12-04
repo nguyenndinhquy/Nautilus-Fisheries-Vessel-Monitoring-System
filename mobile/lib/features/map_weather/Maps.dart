@@ -139,6 +139,7 @@ class _MapsViewState extends State<MapsView> {
 
           if (state is MapWeatherLoaded) {
             return Stack(
+              fit: StackFit.expand, // Ensure stack fills the screen
               children: [
                 // 1. Map Layer
                 FlutterMap(
@@ -156,6 +157,7 @@ class _MapsViewState extends State<MapsView> {
                           'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.example.quanlytauca',
                       tileProvider: CachedTileProvider(),
+                      retinaMode: true, // Better quality on high density screens
                     ),
                     MarkerLayer(
                       markers: [

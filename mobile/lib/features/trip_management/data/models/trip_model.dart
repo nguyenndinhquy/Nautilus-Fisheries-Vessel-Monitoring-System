@@ -17,6 +17,7 @@ class TripModel {
   final String? tripPermitId; // Links to DocumentModel
   final String? rejectionReason;
   final bool logbookEnabled;
+  final int syncStatus; // 0: not synced, 1: synced (for offline-first)
 
   TripModel({
     required this.id,
@@ -37,8 +38,10 @@ class TripModel {
     this.tripPermitId,
     this.rejectionReason,
     this.logbookEnabled = false,
+    this.syncStatus = 1, // Default to synced for API data
   });
 
+  /// Create from API JSON response
   factory TripModel.fromJson(Map<String, dynamic> json) {
     return TripModel(
       id: json['_id'] ?? json['id'] ?? '',
@@ -73,6 +76,7 @@ class TripModel {
       tripPermitId: json['trip_permit_id'],
       rejectionReason: json['rejection_reason'],
       logbookEnabled: json['logbook_enabled'] ?? false,
+      syncStatus: 1, // Data from API is always synced
     );
   }
 
@@ -159,4 +163,115 @@ class TripModel {
   }
 
   int? get durationInDays => duration?.inDays;
+
+  // ========== SQLite Methods ==========
+  
+  /// Create from SQLite Map
+  factory TripModel.fromMap(Map<String, dynamic> map) {
+    return TripModel(
+      id: map['id'] ?? '',
+      vesselId: map['vesselId'] ?? '',
+      vesselName: map['vesselName'] ?? '',
+      captainName: map['captainName'] ?? '',
+      status: map['status'] ?? 'PENDING',
+      requestedAt: map['requestedAt'] != null
+          ? DateTime.parse(map['requestedAt'])
+          : DateTime.now(),
+      approvedAt: map['approvedAt'] != null
+          ? DateTime.parse(map['approvedAt'])
+          : null,
+      plannedDepartureDate: map['plannedDepartureDate'] != null
+          ? DateTime.parse(map['plannedDepartureDate'])
+          : DateTime.now(),
+      plannedReturnDate: map['plannedReturnDate'] != null
+          ? DateTime.parse(map['plannedReturnDate'])
+          : null,
+      actualDepartureDate: map['actualDepartureDate'] != null
+          ? DateTime.parse(map['actualDepartureDate'])
+          : null,
+      actualReturnDate: map['actualReturnDate'] != null
+          ? DateTime.parse(map['actualReturnDate'])
+          : null,
+      departurePort: map['departurePort'] ?? '',
+      fishingArea: map['fishingArea'] ?? '',
+      crewMemberIds: map['crewMemberIds'] != null
+          ? (map['crewMemberIds'] as String).split(',')
+          : [],
+      crewCount: map['crewCount'] ?? 0,
+      tripPermitId: map['tripPermitId'],
+      rejectionReason: map['rejectionReason'],
+      logbookEnabled: map['logbookEnabled'] == 1,
+      syncStatus: map['syncStatus'] ?? 0,
+    );
+  }
+
+  /// Convert to SQLite Map
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'vesselId': vesselId,
+      'vesselName': vesselName,
+      'captainName': captainName,
+      'status': status,
+      'requestedAt': requestedAt.toIso8601String(),
+      'approvedAt': approvedAt?.toIso8601String(),
+      'plannedDepartureDate': plannedDepartureDate.toIso8601String(),
+      'plannedReturnDate': plannedReturnDate?.toIso8601String(),
+      'actualDepartureDate': actualDepartureDate?.toIso8601String(),
+      'actualReturnDate': actualReturnDate?.toIso8601String(),
+      'departurePort': departurePort,
+      'fishingArea': fishingArea,
+      'crewMemberIds': crewMemberIds.join(','), // Store as comma-separated string
+      'crewCount': crewCount,
+      'tripPermitId': tripPermitId,
+      'rejectionReason': rejectionReason,
+      'logbookEnabled': logbookEnabled ? 1 : 0,
+      'syncStatus': syncStatus,
+    };
+  }
+
+  /// Create a copy with updated fields
+  TripModel copyWith({
+    String? id,
+    String? vesselId,
+    String? vesselName,
+    String? captainName,
+    String? status,
+    DateTime? requestedAt,
+    DateTime? approvedAt,
+    DateTime? plannedDepartureDate,
+    DateTime? plannedReturnDate,
+    DateTime? actualDepartureDate,
+    DateTime? actualReturnDate,
+    String? departurePort,
+    String? fishingArea,
+    List<String>? crewMemberIds,
+    int? crewCount,
+    String? tripPermitId,
+    String? rejectionReason,
+    bool? logbookEnabled,
+    int? syncStatus,
+  }) {
+    return TripModel(
+      id: id ?? this.id,
+      vesselId: vesselId ?? this.vesselId,
+      vesselName: vesselName ?? this.vesselName,
+      captainName: captainName ?? this.captainName,
+      status: status ?? this.status,
+      requestedAt: requestedAt ?? this.requestedAt,
+      approvedAt: approvedAt ?? this.approvedAt,
+      plannedDepartureDate: plannedDepartureDate ?? this.plannedDepartureDate,
+      plannedReturnDate: plannedReturnDate ?? this.plannedReturnDate,
+      actualDepartureDate: actualDepartureDate ?? this.actualDepartureDate,
+      actualReturnDate: actualReturnDate ?? this.actualReturnDate,
+      departurePort: departurePort ?? this.departurePort,
+      fishingArea: fishingArea ?? this.fishingArea,
+      crewMemberIds: crewMemberIds ?? this.crewMemberIds,
+      crewCount: crewCount ?? this.crewCount,
+      tripPermitId: tripPermitId ?? this.tripPermitId,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
+      logbookEnabled: logbookEnabled ?? this.logbookEnabled,
+      syncStatus: syncStatus ?? this.syncStatus,
+    );
+  }
 }

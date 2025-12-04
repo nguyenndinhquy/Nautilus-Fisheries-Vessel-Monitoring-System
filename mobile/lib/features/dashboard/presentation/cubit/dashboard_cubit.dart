@@ -21,9 +21,12 @@ class DashboardCubit extends Cubit<DashboardState> {
           ? await repository.getMockDashboardStats(vesselId, userId)
           : await repository.getDashboardStats(vesselId, userId);
 
+      if (isClosed) return;
+
       _currentStats = stats;
       emit(DashboardLoaded(stats: stats));
     } catch (e) {
+      if (isClosed) return;
       emit(DashboardError(message: e.toString()));
     }
   }

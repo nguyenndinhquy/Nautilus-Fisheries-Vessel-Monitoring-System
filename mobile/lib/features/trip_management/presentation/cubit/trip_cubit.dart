@@ -3,6 +3,7 @@ import '../../data/repositories/trip_repository.dart';
 import '../../data/models/trip_model.dart';
 import 'trip_state.dart';
 
+/// Cubit for managing trip list and operations
 class TripCubit extends Cubit<TripState> {
   final TripRepository repository;
   List<TripModel> _currentTrips = [];
@@ -10,143 +11,149 @@ class TripCubit extends Cubit<TripState> {
 
   TripCubit({required this.repository}) : super(TripInitial());
 
-  /// Load all trips for a vessel
-  Future<void> loadTrips(String vesselId, {bool useMock = true}) async {
+  /// Load all trips (offline-first)
+  Future<void> loadTrips(String vesselId, {bool useMock = false}) async {
     emit(TripLoading());
     try {
-      final trips = useMock
-          ? await repository.getMockTrips(vesselId)
-          : await repository.getTrips(vesselId);
-      
+      // New repository returns List<TripModel> directly
+      final trips = await repository.getTrips();
+
       _currentTrips = trips;
       _activeTrip = trips.where((t) => t.isActive).firstOrNull;
 
-      emit(TripLoaded(
-        trips: trips,
-        currentTrip: _activeTrip,
-      ));
+      emit(TripLoaded(trips: trips, currentTrip: _activeTrip));
     } catch (e) {
       emit(TripError(message: e.toString()));
     }
   }
 
-  /// Create a new trip request
-  Future<void> createTripRequest(
-    TripModel trip, {
-    bool useMock = true,
-  }) async {
+  /// Create a new trip request (offline-first)
+  Future<void> createTripRequest(TripModel trip, {bool useMock = false}) async {
     // Check if there's already an active trip
     if (_activeTrip != null) {
-      emit(const TripError(
-        message: 'Tàu đang có chuyến đi đang hoạt động. Vui lòng hoàn thành chuyến đi hiện tại trước khi tạo chuyến mới.',
-      ));
+      emit(
+        const TripError(
+          message:
+              'Tàu đang có chuyến đi đang hoạt động. Vui lòng hoàn thành chuyến đi hiện tại trước khi tạo chuyến mới.',
+        ),
+      );
       return;
     }
 
     emit(TripCreating());
     try {
-      final newTrip = useMock
-          ? await repository.createMockTripRequest(trip)
-          : await repository.createTripRequest(trip);
+      // New repository returns Map<String, dynamic>
+      final result = await repository.createTrip(trip);
 
-      // Add to current list
-      _currentTrips = [newTrip, ..._currentTrips];
-      _activeTrip = newTrip;
+      final success = result['success'] as bool;
+      final message = result['message'] as String;
 
-      emit(TripCreated(
-        trip: newTrip,
-        trips: _currentTrips,
-      ));
+      if (success) {
+        final newTrip = result['trip'] as TripModel;
+
+        // Add to current list
+        _currentTrips = [newTrip, ..._currentTrips];
+        _activeTrip = newTrip;
+
+        emit(TripCreated(trip: newTrip, trips: _currentTrips));
+      } else {
+        emit(TripError(message: message));
+      }
     } catch (e) {
       emit(TripError(message: e.toString()));
     }
   }
 
   /// Start a trip (APPROVED → IN_PROGRESS)
-  Future<void> startTrip(
-    String tripId, {
-    bool useMock = true,
-  }) async {
+  Future<void> startTrip(String tripId, {bool useMock = false}) async {
     emit(TripLoading());
     try {
       final tripToStart = _currentTrips.firstWhere((t) => t.id == tripId);
-      
+
       if (!tripToStart.isApproved) {
-        emit(const TripError(
-          message: 'Chỉ có thể bắt đầu chuyến đi đã được phê duyệt',
-        ));
+        emit(
+          const TripError(
+            message: 'Chỉ có thể bắt đầu chuyến đi đã được phê duyệt',
+          ),
+        );
         return;
       }
 
-      final startedTrip = useMock
-          ? await repository.startMockTrip(tripId, tripToStart)
-          : await repository.startTrip(tripId);
+      // For now, since we don't have startTrip in new repository
+      // we need to use updateTrip with modified status
+      final updatedTrip = tripToStart.copyWith(
+        status: 'IN_PROGRESS',
+        actualDepartureDate: DateTime.now(),
+        logbookEnabled: true,
+      );
 
-      // Update in current list
-      _currentTrips = _currentTrips.map((t) {
-        return t.id == tripId ? startedTrip : t;
-      }).toList();
+      final result = await repository.updateTrip(updatedTrip);
 
-      // Set as active trip
-      _activeTrip = startedTrip;
+      if (result['success']) {
+        final startedTrip = result['trip'] as TripModel;
 
-      emit(TripLoaded(
-        trips: _currentTrips,
-        currentTrip: _activeTrip,
-      ));
+        // Update in current list
+        _currentTrips = _currentTrips.map((t) {
+          return t.id == tripId ? startedTrip : t;
+        }).toList();
+
+        // Set as active trip
+        _activeTrip = startedTrip;
+
+        emit(TripLoaded(trips: _currentTrips, currentTrip: _activeTrip));
+      } else {
+        emit(TripError(message: result['message'] as String));
+      }
     } catch (e) {
       emit(TripError(message: e.toString()));
     }
   }
 
   /// Complete a trip
-
-  Future<void> completeTrip(
-    String tripId, {
-    bool useMock = true,
-  }) async {
+  Future<void> completeTrip(String tripId, {bool useMock = false}) async {
     emit(TripLoading());
     try {
       final tripToComplete = _currentTrips.firstWhere((t) => t.id == tripId);
-      
-      final completedTrip = useMock
-          ? await repository.completeMockTrip(tripId, tripToComplete)
-          : await repository.completeTrip(tripId);
 
-      // Update in current list
-      _currentTrips = _currentTrips.map((t) {
-        return t.id == tripId ? completedTrip : t;
-      }).toList();
+      // Update trip status to COMPLETED
+      final completedTrip = tripToComplete.copyWith(
+        status: 'COMPLETED',
+        actualReturnDate: DateTime.now(),
+        logbookEnabled: false,
+      );
 
-      // Clear active trip if this was it
-      if (_activeTrip?.id == tripId) {
-        _activeTrip = null;
+      final result = await repository.updateTrip(completedTrip);
+
+      if (result['success']) {
+        final updated = result['trip'] as TripModel;
+
+        // Update in current list
+        _currentTrips = _currentTrips.map((t) {
+          return t.id == tripId ? updated : t;
+        }).toList();
+
+        // Clear active trip if this was it
+        if (_activeTrip?.id == tripId) {
+          _activeTrip = null;
+        }
+
+        emit(TripLoaded(trips: _currentTrips, currentTrip: _activeTrip));
+      } else {
+        emit(TripError(message: result['message'] as String));
       }
-
-      emit(TripLoaded(
-        trips: _currentTrips,
-        currentTrip: _activeTrip,
-      ));
     } catch (e) {
       emit(TripError(message: e.toString()));
     }
   }
 
   /// Refresh current trip status
-  Future<void> refreshCurrentTrip(String vesselId, {bool useMock = true}) async {
+  Future<void> refreshCurrentTrip(
+    String vesselId, {
+    bool useMock = false,
+  }) async {
     try {
-      final currentTrip = useMock
-          ? (await repository.getMockTrips(vesselId))
-              .where((t) => t.isActive)
-              .firstOrNull
-          : await repository.getCurrentTrip(vesselId);
-
-      _activeTrip = currentTrip;
-
-      emit(TripLoaded(
-        trips: _currentTrips,
-        currentTrip: _activeTrip,
-      ));
+      // Just reload all trips
+      await loadTrips(vesselId, useMock: useMock);
     } catch (e) {
       // Don't emit error for refresh, just keep current state
     }

@@ -1,9 +1,9 @@
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:quanlytauca/features/auth/data/models/user_model.dart';
 import 'package:quanlytauca/features/auth/data/datasources/auth_api.dart';
 import 'package:quanlytauca/core/services/token_service.dart';
 
+/// Repository for authentication operations
 class AuthRepository {
   final AuthApi _authApi;
   final TokenService _tokenService;
@@ -12,48 +12,105 @@ class AuthRepository {
       : _authApi = authApi,
         _tokenService = tokenService;
 
+  /// Sign in with username and password
+  /// Returns a map with 'success' (bool), 'user' (UserModel?), and 'message' (String)
   Future<Map<String, dynamic>> signIn(String username, String password) async {
-    final response = await _authApi.signIn(username, password);
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final token = data['token'];
-      if (token != null) {
-        await _tokenService.saveToken(token);
+    try {
+      final response = await _authApi.signIn(username, password);
+      
+      print('📦 Full login response: ${response.data}');
+      
+      // Backend returns: { "status": "success", "data": { "accessToken": "...", "refreshToken": "...", "user": {...} } }
+      // Dio automatically parses JSON, so response.data is already a Map
+      final responseData = response.data['data'];
+      final accessToken = responseData['accessToken'];
+      final refreshToken = responseData['refreshToken'];
+      
+      print('🔐 Login response - Tokens received');
+      print('  Access Token: ${accessToken != null ? "${accessToken.toString().substring(0, 20)}..." : "NULL"}');
+      print('  Refresh Token: ${refreshToken != null ? "${refreshToken.toString().substring(0, 20)}..." : "NULL"}');
+      
+      if (accessToken != null && refreshToken != null) {
+        // Save both tokens
+        await _tokenService.saveTokens(accessToken, refreshToken);
+        print('💾 Tokens saved to secure storage');
+        
+        // Verify tokens were saved
+        final savedAccessToken = await _tokenService.getAccessToken();
+        final savedRefreshToken = await _tokenService.getRefreshToken();
+        print('✅ Token verification: Access=${savedAccessToken != null ? "SUCCESS" : "FAILED"}, Refresh=${savedRefreshToken != null ? "SUCCESS" : "FAILED"}');
+      } else {
+        print('❌ Missing tokens in login response!');
+        return {
+          'success': false,
+          'user': null,
+          'message': 'Invalid response from server',
+        };
       }
-      // Assuming the API returns user object inside 'user' key or at root
-      // Adjust based on actual API response. 
-      // If API returns { token: "...", user: { ... } }
-      final userJson = data['user']; 
+      
+      // Parse user data
+      final userJson = responseData['user'];
       UserModel? user;
       if (userJson != null) {
-         user = UserModel.fromJson(userJson);
+        user = UserModel.fromJson(userJson);
       }
       
       return {
-        'response': response,
+        'success': true,
         'user': user,
+        'message': 'Login successful',
+      };
+    } on DioException catch (e) {
+      print('❌ Login error: ${e.message}');
+      String errorMessage = 'Login failed';
+      
+      if (e.response != null) {
+        // Server responded with error
+        errorMessage = e.response?.data['message'] ?? 'Login failed: ${e.response?.statusCode}';
+      } else if (e.type == DioExceptionType.connectionTimeout || 
+                 e.type == DioExceptionType.receiveTimeout) {
+        errorMessage = 'Connection timeout. Please check your internet connection.';
+      } else if (e.type == DioExceptionType.connectionError) {
+        errorMessage = 'Cannot connect to server. Please try again.';
+      }
+      
+      return {
+        'success': false,
+        'user': null,
+        'message': errorMessage,
+      };
+    } catch (e) {
+      print('❌ Unexpected error during login: $e');
+      return {
+        'success': false,
+        'user': null,
+        'message': 'An unexpected error occurred',
       };
     }
-    return {
-      'response': response,
-      'user': null,
-    };
   }
 
+  /// Sign out the current user
   Future<void> signOut() async {
-    final token = await _tokenService.getToken();
-    if (token != null) {
-      print('Calling logout API with token: $token');
-      await _authApi.Logout(token);
-      print('Logout API called, deleting token');
-      await _tokenService.deleteToken();
-      print('Token deleted');
-    } else {
-      print('No token found');
+    try {
+      print('Calling logout API...');
+      await _authApi.logout();
+      print('Logout API called, clearing tokens');
+      await _tokenService.clearTokens();
+      print('Tokens cleared');
+    } on DioException catch (e) {
+      print('⚠️ Logout API error: ${e.message}');
+      // Clear tokens anyway even if API call fails
+      await _tokenService.clearTokens();
+    } catch (e) {
+      print('❌ Unexpected error during logout: $e');
+      // Clear tokens anyway
+      await _tokenService.clearTokens();
     }
   }
 
-  Future<http.Response> forgetPassword(String email) {
+  /// Request password reset
+  Future<Response> forgetPassword(String email) {
     return _authApi.forgetPassword(email);
   }
 }
+

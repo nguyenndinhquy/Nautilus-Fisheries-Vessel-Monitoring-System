@@ -11,39 +11,38 @@ class NotificationCubit extends Cubit<NotificationState> {
   NotificationCubit({required this.repository}) : super(NotificationInitial());
 
   /// Load all notifications for a user
-  Future<void> loadNotifications(
-    String userId, {
-    bool useMock = true,
-  }) async {
+  Future<void> loadNotifications(String userId, {bool useMock = true}) async {
     emit(NotificationLoading());
     try {
       final notifications = useMock
           ? await repository.getMockNotifications(userId)
           : await repository.getNotifications(userId);
 
+      if (isClosed) return;
+
       _currentNotifications = notifications;
       _userId = userId;
 
-      final unreadCount =
-          notifications.where((n) => !n.isRead).length;
+      final unreadCount = notifications.where((n) => !n.isRead).length;
 
-      emit(NotificationLoaded(
-        notifications: notifications,
-        unreadCount: unreadCount,
-      ));
+      emit(
+        NotificationLoaded(
+          notifications: notifications,
+          unreadCount: unreadCount,
+        ),
+      );
     } catch (e) {
+      if (isClosed) return;
       emit(NotificationError(message: e.toString()));
     }
   }
 
   /// Mark a notification as read
-  Future<void> markAsRead(
-    String notificationId, {
-    bool useMock = true,
-  }) async {
+  Future<void> markAsRead(String notificationId, {bool useMock = true}) async {
     try {
-      final notification =
-          _currentNotifications.firstWhere((n) => n.id == notificationId);
+      final notification = _currentNotifications.firstWhere(
+        (n) => n.id == notificationId,
+      );
 
       if (useMock) {
         await repository.markMockAsRead(notificationId, notification);
@@ -51,19 +50,23 @@ class NotificationCubit extends Cubit<NotificationState> {
         await repository.markAsRead(notificationId);
       }
 
+      if (isClosed) return;
+
       // Update local state
       _currentNotifications = _currentNotifications.map((n) {
         return n.id == notificationId ? n.copyWith(isRead: true) : n;
       }).toList();
 
-      final unreadCount =
-          _currentNotifications.where((n) => !n.isRead).length;
+      final unreadCount = _currentNotifications.where((n) => !n.isRead).length;
 
-      emit(NotificationLoaded(
-        notifications: _currentNotifications,
-        unreadCount: unreadCount,
-      ));
+      emit(
+        NotificationLoaded(
+          notifications: _currentNotifications,
+          unreadCount: unreadCount,
+        ),
+      );
     } catch (e) {
+      if (isClosed) return;
       emit(NotificationError(message: e.toString()));
     }
   }
@@ -79,16 +82,21 @@ class NotificationCubit extends Cubit<NotificationState> {
         await repository.markAllAsRead(_userId!);
       }
 
+      if (isClosed) return;
+
       // Update local state
       _currentNotifications = _currentNotifications
           .map((n) => n.copyWith(isRead: true))
           .toList();
 
-      emit(NotificationLoaded(
-        notifications: _currentNotifications,
-        unreadCount: 0,
-      ));
+      emit(
+        NotificationLoaded(
+          notifications: _currentNotifications,
+          unreadCount: 0,
+        ),
+      );
     } catch (e) {
+      if (isClosed) return;
       emit(NotificationError(message: e.toString()));
     }
   }
@@ -105,18 +113,23 @@ class NotificationCubit extends Cubit<NotificationState> {
         await repository.deleteNotification(notificationId);
       }
 
+      if (isClosed) return;
+
       // Update local state
-      _currentNotifications =
-          _currentNotifications.where((n) => n.id != notificationId).toList();
+      _currentNotifications = _currentNotifications
+          .where((n) => n.id != notificationId)
+          .toList();
 
-      final unreadCount =
-          _currentNotifications.where((n) => !n.isRead).length;
+      final unreadCount = _currentNotifications.where((n) => !n.isRead).length;
 
-      emit(NotificationLoaded(
-        notifications: _currentNotifications,
-        unreadCount: unreadCount,
-      ));
+      emit(
+        NotificationLoaded(
+          notifications: _currentNotifications,
+          unreadCount: unreadCount,
+        ),
+      );
     } catch (e) {
+      if (isClosed) return;
       emit(NotificationError(message: e.toString()));
     }
   }

@@ -19,10 +19,10 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   final _notesController = TextEditingController();
   final _latController = TextEditingController();
   final _lonController = TextEditingController();
-  
+
   DateTime _startTime = DateTime.now();
   final List<CatchRecord> _catches = [];
-  
+
   bool _isLoadingLocation = false;
   bool _hasAutoFetchedLocation = false;
 
@@ -42,11 +42,11 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
 
   Future<void> _autoFetchLocation() async {
     if (_hasAutoFetchedLocation) return;
-    
+
     setState(() => _isLoadingLocation = true);
-    
+
     await context.read<LogbookCubit>().fetchCurrentLocation();
-    
+
     // Listen for location result
     final state = context.read<LogbookCubit>().state;
     if (state is LogbookLocationLoaded) {
@@ -54,7 +54,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       _lonController.text = state.longitude.toStringAsFixed(6);
       _hasAutoFetchedLocation = true;
     }
-    
+
     setState(() => _isLoadingLocation = false);
   }
 
@@ -65,13 +65,13 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       firstDate: DateTime.now().subtract(const Duration(days: 7)),
       lastDate: DateTime.now(),
     );
-    
+
     if (date != null && mounted) {
       final time = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime(_startTime),
       );
-      
+
       if (time != null) {
         setState(() {
           _startTime = DateTime(
@@ -91,7 +91,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
       context: context,
       builder: (context) => const _AddCatchDialog(),
     );
-    
+
     if (result != null) {
       setState(() {
         _catches.add(
@@ -120,7 +120,9 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
             content: const Text('Vui lòng thêm ít nhất một loài thủy sản'),
             backgroundColor: const Color(0xFFEF4444),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         );
         return;
@@ -137,7 +139,9 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
         startTime: _startTime,
         latitude: double.parse(_latController.text),
         longitude: double.parse(_lonController.text),
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
         catches: _catches,
       );
 
@@ -195,7 +199,10 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.access_time, color: Color(0xFF5A8DEE)),
+                          const Icon(
+                            Icons.access_time,
+                            color: Color(0xFF5A8DEE),
+                          ),
                           const SizedBox(width: 12),
                           Text(
                             '${_startTime.day}/${_startTime.month}/${_startTime.year} - ${_startTime.hour.toString().padLeft(2, '0')}:${_startTime.minute.toString().padLeft(2, '0')}',
@@ -273,7 +280,9 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
                               vertical: 12,
                             ),
                           ),
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Bắt buộc';
@@ -299,7 +308,9 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
                               vertical: 12,
                             ),
                           ),
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Bắt buộc';
@@ -447,10 +458,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
               ),
               child: const Text(
                 'Lưu phiên đánh cá',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -497,7 +505,9 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
               decoration: InputDecoration(
                 labelText: 'Tên loài *',
                 hintText: 'VD: Cá ngừ',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               validator: (v) => v?.isEmpty ?? true ? 'Bắt buộc' : null,
             ),
@@ -506,9 +516,13 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
               controller: _weightController,
               decoration: InputDecoration(
                 labelText: 'Khối lượng (kg) *',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               validator: (v) {
                 if (v?.isEmpty ?? true) return 'Bắt buộc';
                 if (double.tryParse(v!) == null) return 'Số không hợp lệ';
@@ -520,19 +534,25 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
               controller: _quantityController,
               decoration: InputDecoration(
                 labelText: 'Số lượng (con)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _selectedGrade,
+              initialValue: _selectedGrade,
               decoration: InputDecoration(
                 labelText: 'Phân loại',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               items: ['A', 'B', 'C']
-                  .map((g) => DropdownMenuItem(value: g, child: Text('Loại $g')))
+                  .map(
+                    (g) => DropdownMenuItem(value: g, child: Text('Loại $g')),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => _selectedGrade = v),
             ),

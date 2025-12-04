@@ -21,27 +21,34 @@ class VesselModel {
 
   factory VesselModel.fromJson(Map<String, dynamic> json) {
     return VesselModel(
-      id: json['_id'] ?? json['id'] ?? '',
-      name: json['name'] ?? '',
-      registrationNumber: json['registration_number'] ?? '',
-      ownerName: json['owner_name'] ?? '',
-      length: (json['length'] ?? 0).toDouble(),
-      enginePower: json['engine_power'] ?? 0,
-      manufacturingYear: json['manufacturing_year'] ?? 0,
-      ownerId: json['owner_id'],
+      id: json['id'] ?? json['_id'] ?? '',
+      // Backend returns 'vesselName' not 'name'
+      name: json['vesselName'] ?? json['name'] ?? '',
+      // Backend returns 'vesselCode' not 'registration_number'
+      registrationNumber: json['vesselCode'] ?? json['registration_number'] ?? '',
+      // Get owner name from nested 'owner' object or fallback
+      ownerName: json['owner']?['username'] ?? json['owner_name'] ?? '',
+      // Backend returns 'lengthMeters' as string
+      length: double.tryParse(json['lengthMeters']?.toString() ?? '0') ?? 
+              (json['length'] ?? 0).toDouble(),
+      // Backend returns 'enginePowerHp'
+      enginePower: json['enginePowerHp'] ?? json['engine_power'] ?? 0,
+      // Backend returns 'buildYear'
+      manufacturingYear: json['buildYear'] ?? json['manufacturing_year'] ?? 0,
+      ownerId: json['ownerId'] ?? json['owner_id'],
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      '_id': id,
-      'name': name,
-      'registration_number': registrationNumber,
+      'id': id,
+      'vesselName': name,
+      'vesselCode': registrationNumber,
       'owner_name': ownerName,
-      'length': length,
-      'engine_power': enginePower,
-      'manufacturing_year': manufacturingYear,
-      'owner_id': ownerId,
+      'lengthMeters': length.toString(),
+      'enginePowerHp': enginePower,
+      'buildYear': manufacturingYear,
+      'ownerId': ownerId,
     };
   }
 }

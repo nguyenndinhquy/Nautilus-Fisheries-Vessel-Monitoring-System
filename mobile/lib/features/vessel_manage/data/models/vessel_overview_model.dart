@@ -17,9 +17,11 @@ class VesselOverviewModel {
 
   factory VesselOverviewModel.fromJson(Map<String, dynamic> json) {
     return VesselOverviewModel(
-      vesselId: json['vessel_id'] ?? json['_id'] ?? '',
-      vesselName: json['vessel_name'] ?? json['name'] ?? '',
-      registrationNumber: json['registration_number'] ?? '',
+      vesselId: json['id'] ?? json['vessel_id'] ?? json['_id'] ?? '',
+      // Backend uses 'vesselName' not 'name'
+      vesselName: json['vesselName'] ?? json['vessel_name'] ?? json['name'] ?? '',
+      // Backend uses 'vesselCode' not 'registration_number'
+      registrationNumber: json['vesselCode'] ?? json['registration_number'] ?? '',
       totalDocuments: json['total_documents'] ?? 0,
       totalCrew: json['total_crew'] ?? 0,
       expiringDocuments: json['expiring_documents'] ?? 0,
