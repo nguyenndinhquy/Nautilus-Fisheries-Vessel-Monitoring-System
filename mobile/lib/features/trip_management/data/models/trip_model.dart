@@ -1,277 +1,343 @@
+import 'package:flutter/material.dart';
+import '../../../../core/enums/trip_enums.dart';
+
+/// Trip model matching backend Prisma schema
+/// Supports offline-first with SQLite sync
 class TripModel {
+  // Core fields from Prisma schema
   final String id;
   final String vesselId;
-  final String vesselName;
-  final String captainName;
-  final String status; // PENDING, APPROVED, REJECTED, IN_PROGRESS, COMPLETED
-  final DateTime requestedAt;
-  final DateTime? approvedAt;
-  final DateTime plannedDepartureDate;
-  final DateTime? plannedReturnDate;
-  final DateTime? actualDepartureDate;
-  final DateTime? actualReturnDate;
-  final String departurePort;
-  final String fishingArea;
-  final List<String> crewMemberIds;
-  final int crewCount;
-  final String? tripPermitId; // Links to DocumentModel
-  final String? rejectionReason;
-  final bool logbookEnabled;
-  final int syncStatus; // 0: not synced, 1: synced (for offline-first)
+  final String? tripCode;
+  final String? departurePort;
+  final DateTime departureTime;
+  final DateTime? expectedReturnTime;
+  final DateTime? actualReturnTime;
+  final TripStatus tripStatus;
+  final ApprovalStatus approvalStatus;
+  final String? approvedBy;
+  final String? approvalNotes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
 
-  TripModel({
+  // Mobile-only fields
+  final int syncStatus; // 0 = not synced, 1 = synced
+  final String? vesselName; // Cached from vessel relation
+  final String? vesselCode; // Cached from vessel relation
+  final String? captainName; // Cached from vessel.owner relation
+
+  const TripModel({
     required this.id,
     required this.vesselId,
-    required this.vesselName,
-    required this.captainName,
-    required this.status,
-    required this.requestedAt,
-    this.approvedAt,
-    required this.plannedDepartureDate,
-    this.plannedReturnDate,
-    this.actualDepartureDate,
-    this.actualReturnDate,
-    required this.departurePort,
-    required this.fishingArea,
-    required this.crewMemberIds,
-    required this.crewCount,
-    this.tripPermitId,
-    this.rejectionReason,
-    this.logbookEnabled = false,
-    this.syncStatus = 1, // Default to synced for API data
+    this.tripCode,
+    this.departurePort,
+    required this.departureTime,
+    this.expectedReturnTime,
+    this.actualReturnTime,
+    required this.tripStatus,
+    required this.approvalStatus,
+    this.approvedBy,
+    this.approvalNotes,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.syncStatus = 0,
+    this.vesselName,
+    this.vesselCode,
+    this.captainName,
   });
+
+  // ========== JSON SERIALIZATION ==========
 
   /// Create from API JSON response
   factory TripModel.fromJson(Map<String, dynamic> json) {
     return TripModel(
-      id: json['_id'] ?? json['id'] ?? '',
-      vesselId: json['vessel_id'] ?? '',
-      vesselName: json['vessel_name'] ?? '',
-      captainName: json['captain_name'] ?? '',
-      status: json['status'] ?? 'PENDING',
-      requestedAt: json['requested_at'] != null
-          ? DateTime.parse(json['requested_at'])
-          : DateTime.now(),
-      approvedAt: json['approved_at'] != null
-          ? DateTime.parse(json['approved_at'])
-          : null,
-      plannedDepartureDate: json['planned_departure_date'] != null
-          ? DateTime.parse(json['planned_departure_date'])
-          : DateTime.now(),
-      plannedReturnDate: json['planned_return_date'] != null
-          ? DateTime.parse(json['planned_return_date'])
-          : null,
-      actualDepartureDate: json['actual_departure_date'] != null
-          ? DateTime.parse(json['actual_departure_date'])
-          : null,
-      actualReturnDate: json['actual_return_date'] != null
-          ? DateTime.parse(json['actual_return_date'])
-          : null,
-      departurePort: json['departure_port'] ?? '',
-      fishingArea: json['fishing_area'] ?? '',
-      crewMemberIds: json['crew_member_ids'] != null
-          ? List<String>.from(json['crew_member_ids'])
-          : [],
-      crewCount: json['crew_count'] ?? 0,
-      tripPermitId: json['trip_permit_id'],
-      rejectionReason: json['rejection_reason'],
-      logbookEnabled: json['logbook_enabled'] ?? false,
+      id: json['id'] ?? '',
+      vesselId: json['vesselId'] ?? json['vessel_id'] ?? '',
+      tripCode: json['tripCode'] ?? json['trip_code'],
+      departurePort: json['departurePort'] ?? json['departure_port'],
+      departureTime: json['departureTime'] != null
+          ? DateTime.parse(json['departureTime'])
+          : (json['departure_time'] != null
+                ? DateTime.parse(json['departure_time'])
+                : DateTime.now()),
+      expectedReturnTime: json['expectedReturnTime'] != null
+          ? DateTime.parse(json['expectedReturnTime'])
+          : (json['expected_return_time'] != null
+                ? DateTime.parse(json['expected_return_time'])
+                : null),
+      actualReturnTime: json['actualReturnTime'] != null
+          ? DateTime.parse(json['actualReturnTime'])
+          : (json['actual_return_time'] != null
+                ? DateTime.parse(json['actual_return_time'])
+                : null),
+      tripStatus: json['tripStatus'] != null
+          ? TripStatus.fromApiString(json['tripStatus'])
+          : (json['trip_status'] != null
+                ? TripStatus.fromApiString(json['trip_status'])
+                : TripStatus.planned),
+      approvalStatus: json['approvalStatus'] != null
+          ? ApprovalStatus.fromApiString(json['approvalStatus'])
+          : (json['approval_status'] != null
+                ? ApprovalStatus.fromApiString(json['approval_status'])
+                : ApprovalStatus.pending),
+      approvedBy: json['approvedBy'] ?? json['approved_by'],
+      approvalNotes: json['approvalNotes'] ?? json['approval_notes'],
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'])
+          : (json['created_at'] != null
+                ? DateTime.parse(json['created_at'])
+                : DateTime.now()),
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.parse(json['updatedAt'])
+          : (json['updated_at'] != null
+                ? DateTime.parse(json['updated_at'])
+                : DateTime.now()),
+      deletedAt: json['deletedAt'] != null
+          ? DateTime.parse(json['deletedAt'])
+          : (json['deleted_at'] != null
+                ? DateTime.parse(json['deleted_at'])
+                : null),
       syncStatus: 1, // Data from API is always synced
+      // Parse nested vessel data if available
+      vesselName:
+          json['vessel']?['vesselName'] ?? json['vessel']?['vessel_name'],
+      vesselCode:
+          json['vessel']?['vesselCode'] ?? json['vessel']?['vessel_code'],
+      captainName:
+          json['vessel']?['owner']?['fullName'] ??
+          json['vessel']?['owner']?['full_name'],
     );
   }
 
+  /// Convert to JSON for API request
   Map<String, dynamic> toJson() {
     return {
-      '_id': id,
-      'vessel_id': vesselId,
-      'vessel_name': vesselName,
-      'captain_name': captainName,
-      'status': status,
-      'requested_at': requestedAt.toIso8601String(),
-      'approved_at': approvedAt?.toIso8601String(),
-      'planned_departure_date': plannedDepartureDate.toIso8601String(),
-      'planned_return_date': plannedReturnDate?.toIso8601String(),
-      'actual_departure_date': actualDepartureDate?.toIso8601String(),
-      'actual_return_date': actualReturnDate?.toIso8601String(),
-      'departure_port': departurePort,
-      'fishing_area': fishingArea,
-      'crew_member_ids': crewMemberIds,
-      'crew_count': crewCount,
-      'trip_permit_id': tripPermitId,
-      'rejection_reason': rejectionReason,
-      'logbook_enabled': logbookEnabled,
+      'vesselId': vesselId,
+      if (tripCode != null) 'tripCode': tripCode,
+      if (departurePort != null) 'departurePort': departurePort,
+      'departureTime': departureTime.toIso8601String(),
+      if (expectedReturnTime != null)
+        'expectedReturnTime': expectedReturnTime!.toIso8601String(),
+      if (actualReturnTime != null)
+        'actualReturnTime': actualReturnTime!.toIso8601String(),
+      'tripStatus': tripStatus.toApiString(),
+      'approvalStatus': approvalStatus.toApiString(),
+      if (approvedBy != null) 'approvedBy': approvedBy,
+      if (approvalNotes != null) 'approvalNotes': approvalNotes,
     };
   }
 
-  // For creating new trip requests (without ID)
+  /// Convert to JSON for creating new trip (without ID)
   Map<String, dynamic> toJsonForCreate() {
     return {
-      'vessel_id': vesselId,
-      'planned_departure_date': plannedDepartureDate.toIso8601String(),
-      'planned_return_date': plannedReturnDate?.toIso8601String(),
-      'departure_port': departurePort,
-      'fishing_area': fishingArea,
-      'crew_member_ids': crewMemberIds,
-      'crew_count': crewCount,
+      'vesselId': vesselId,
+      if (departurePort != null) 'departurePort': departurePort,
+      'departureTime': departureTime.toIso8601String(),
+      if (expectedReturnTime != null)
+        'expectedReturnTime': expectedReturnTime!.toIso8601String(),
+      // Only send fields needed for creation
     };
   }
 
-  // Status helper methods
-  bool get isPending => status == 'PENDING';
-  bool get isApproved => status == 'APPROVED';
-  bool get isRejected => status == 'REJECTED';
-  bool get isInProgress => status == 'IN_PROGRESS';
-  bool get isCompleted => status == 'COMPLETED';
+  // ========== SQLITE SERIALIZATION ==========
 
-  // Active trip check
-  bool get isActive => isPending || isApproved || isInProgress;
-
-  // Display helpers
-  String get statusText {
-    switch (status) {
-      case 'PENDING':
-        return 'Chờ duyệt';
-      case 'APPROVED':
-        return 'Đã duyệt';
-      case 'REJECTED':
-        return 'Từ chối';
-      case 'IN_PROGRESS':
-        return 'Đang diễn ra';
-      case 'COMPLETED':
-        return 'Hoàn thành';
-      default:
-        return 'Không rõ';
-    }
+  /// Convert to Map for SQLite storage
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'vesselId': vesselId,
+      'tripCode': tripCode,
+      'departurePort': departurePort,
+      'departureTime': departureTime.toIso8601String(),
+      'expectedReturnTime': expectedReturnTime?.toIso8601String(),
+      'actualReturnTime': actualReturnTime?.toIso8601String(),
+      'tripStatus': tripStatus.toApiString(),
+      'approvalStatus': approvalStatus.toApiString(),
+      'approvedBy': approvedBy,
+      'approvalNotes': approvalNotes,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+      'deletedAt': deletedAt?.toIso8601String(),
+      'syncStatus': syncStatus,
+      'vesselName': vesselName,
+      'vesselCode': vesselCode,
+      'captainName': captainName,
+    };
   }
 
-  String get displayDates {
-    final departure = '${plannedDepartureDate.day}/${plannedDepartureDate.month}/${plannedDepartureDate.year}';
-    if (plannedReturnDate != null) {
-      final returnStr = '${plannedReturnDate!.day}/${plannedReturnDate!.month}/${plannedReturnDate!.year}';
-      return '$departure - $returnStr';
-    }
-    return departure;
-  }
-
-  Duration? get duration {
-    if (actualDepartureDate != null && actualReturnDate != null) {
-      return actualReturnDate!.difference(actualDepartureDate!);
-    } else if (plannedReturnDate != null) {
-      return plannedReturnDate!.difference(plannedDepartureDate);
-    }
-    return null;
-  }
-
-  int? get durationInDays => duration?.inDays;
-
-  // ========== SQLite Methods ==========
-  
   /// Create from SQLite Map
   factory TripModel.fromMap(Map<String, dynamic> map) {
     return TripModel(
       id: map['id'] ?? '',
       vesselId: map['vesselId'] ?? '',
-      vesselName: map['vesselName'] ?? '',
-      captainName: map['captainName'] ?? '',
-      status: map['status'] ?? 'PENDING',
-      requestedAt: map['requestedAt'] != null
-          ? DateTime.parse(map['requestedAt'])
+      tripCode: map['tripCode'],
+      departurePort: map['departurePort'],
+      departureTime: map['departureTime'] != null
+          ? DateTime.parse(map['departureTime'])
           : DateTime.now(),
-      approvedAt: map['approvedAt'] != null
-          ? DateTime.parse(map['approvedAt'])
+      expectedReturnTime: map['expectedReturnTime'] != null
+          ? DateTime.parse(map['expectedReturnTime'])
           : null,
-      plannedDepartureDate: map['plannedDepartureDate'] != null
-          ? DateTime.parse(map['plannedDepartureDate'])
+      actualReturnTime: map['actualReturnTime'] != null
+          ? DateTime.parse(map['actualReturnTime'])
+          : null,
+      tripStatus: map['tripStatus'] != null
+          ? TripStatus.fromApiString(map['tripStatus'])
+          : TripStatus.planned,
+      approvalStatus: map['approvalStatus'] != null
+          ? ApprovalStatus.fromApiString(map['approvalStatus'])
+          : ApprovalStatus.pending,
+      approvedBy: map['approvedBy'],
+      approvalNotes: map['approvalNotes'],
+      createdAt: map['createdAt'] != null
+          ? DateTime.parse(map['createdAt'])
           : DateTime.now(),
-      plannedReturnDate: map['plannedReturnDate'] != null
-          ? DateTime.parse(map['plannedReturnDate'])
+      updatedAt: map['updatedAt'] != null
+          ? DateTime.parse(map['updatedAt'])
+          : DateTime.now(),
+      deletedAt: map['deletedAt'] != null
+          ? DateTime.parse(map['deletedAt'])
           : null,
-      actualDepartureDate: map['actualDepartureDate'] != null
-          ? DateTime.parse(map['actualDepartureDate'])
-          : null,
-      actualReturnDate: map['actualReturnDate'] != null
-          ? DateTime.parse(map['actualReturnDate'])
-          : null,
-      departurePort: map['departurePort'] ?? '',
-      fishingArea: map['fishingArea'] ?? '',
-      crewMemberIds: map['crewMemberIds'] != null
-          ? (map['crewMemberIds'] as String).split(',')
-          : [],
-      crewCount: map['crewCount'] ?? 0,
-      tripPermitId: map['tripPermitId'],
-      rejectionReason: map['rejectionReason'],
-      logbookEnabled: map['logbookEnabled'] == 1,
       syncStatus: map['syncStatus'] ?? 0,
+      vesselName: map['vesselName'],
+      vesselCode: map['vesselCode'],
+      captainName: map['captainName'],
     );
   }
 
-  /// Convert to SQLite Map
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'vesselId': vesselId,
-      'vesselName': vesselName,
-      'captainName': captainName,
-      'status': status,
-      'requestedAt': requestedAt.toIso8601String(),
-      'approvedAt': approvedAt?.toIso8601String(),
-      'plannedDepartureDate': plannedDepartureDate.toIso8601String(),
-      'plannedReturnDate': plannedReturnDate?.toIso8601String(),
-      'actualDepartureDate': actualDepartureDate?.toIso8601String(),
-      'actualReturnDate': actualReturnDate?.toIso8601String(),
-      'departurePort': departurePort,
-      'fishingArea': fishingArea,
-      'crewMemberIds': crewMemberIds.join(','), // Store as comma-separated string
-      'crewCount': crewCount,
-      'tripPermitId': tripPermitId,
-      'rejectionReason': rejectionReason,
-      'logbookEnabled': logbookEnabled ? 1 : 0,
-      'syncStatus': syncStatus,
-    };
-  }
+  // ========== COPY WITH ==========
 
-  /// Create a copy with updated fields
+  /// Copy with updated fields
   TripModel copyWith({
     String? id,
     String? vesselId,
-    String? vesselName,
-    String? captainName,
-    String? status,
-    DateTime? requestedAt,
-    DateTime? approvedAt,
-    DateTime? plannedDepartureDate,
-    DateTime? plannedReturnDate,
-    DateTime? actualDepartureDate,
-    DateTime? actualReturnDate,
+    String? tripCode,
     String? departurePort,
-    String? fishingArea,
-    List<String>? crewMemberIds,
-    int? crewCount,
-    String? tripPermitId,
-    String? rejectionReason,
-    bool? logbookEnabled,
+    DateTime? departureTime,
+    DateTime? expectedReturnTime,
+    DateTime? actualReturnTime,
+    TripStatus? tripStatus,
+    ApprovalStatus? approvalStatus,
+    String? approvedBy,
+    String? approvalNotes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
     int? syncStatus,
+    String? vesselName,
+    String? vesselCode,
+    String? captainName,
   }) {
     return TripModel(
       id: id ?? this.id,
       vesselId: vesselId ?? this.vesselId,
-      vesselName: vesselName ?? this.vesselName,
-      captainName: captainName ?? this.captainName,
-      status: status ?? this.status,
-      requestedAt: requestedAt ?? this.requestedAt,
-      approvedAt: approvedAt ?? this.approvedAt,
-      plannedDepartureDate: plannedDepartureDate ?? this.plannedDepartureDate,
-      plannedReturnDate: plannedReturnDate ?? this.plannedReturnDate,
-      actualDepartureDate: actualDepartureDate ?? this.actualDepartureDate,
-      actualReturnDate: actualReturnDate ?? this.actualReturnDate,
+      tripCode: tripCode ?? this.tripCode,
       departurePort: departurePort ?? this.departurePort,
-      fishingArea: fishingArea ?? this.fishingArea,
-      crewMemberIds: crewMemberIds ?? this.crewMemberIds,
-      crewCount: crewCount ?? this.crewCount,
-      tripPermitId: tripPermitId ?? this.tripPermitId,
-      rejectionReason: rejectionReason ?? this.rejectionReason,
-      logbookEnabled: logbookEnabled ?? this.logbookEnabled,
+      departureTime: departureTime ?? this.departureTime,
+      expectedReturnTime: expectedReturnTime ?? this.expectedReturnTime,
+      actualReturnTime: actualReturnTime ?? this.actualReturnTime,
+      tripStatus: tripStatus ?? this.tripStatus,
+      approvalStatus: approvalStatus ?? this.approvalStatus,
+      approvedBy: approvedBy ?? this.approvedBy,
+      approvalNotes: approvalNotes ?? this.approvalNotes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       syncStatus: syncStatus ?? this.syncStatus,
+      vesselName: vesselName ?? this.vesselName,
+      vesselCode: vesselCode ?? this.vesselCode,
+      captainName: captainName ?? this.captainName,
     );
+  }
+
+  // ========== HELPER METHODS ==========
+
+  /// Check if trip is synced with server
+  bool get isSynced => syncStatus == 1;
+
+  /// Check if trip is deleted (soft delete)
+  bool get isDeleted => deletedAt != null;
+
+  /// Check if trip is active (planned, approved, or in progress)
+  bool get isActive =>
+      tripStatus == TripStatus.planned ||
+      tripStatus == TripStatus.awaitingApproval ||
+      tripStatus == TripStatus.approved ||
+      tripStatus == TripStatus.inProgress;
+
+  /// Check if approval is pending
+  bool get isPendingApproval => approvalStatus == ApprovalStatus.pending;
+
+  /// Check if approved
+  bool get isApproved => approvalStatus == ApprovalStatus.approved;
+
+  /// Check if rejected
+  bool get isRejected => approvalStatus == ApprovalStatus.rejected;
+
+  /// Check if trip is in progress
+  bool get isInProgress => tripStatus == TripStatus.inProgress;
+
+  /// Check if trip is completed
+  bool get isCompleted => tripStatus == TripStatus.completed;
+
+  /// Check if trip is cancelled
+  bool get isCancelled => tripStatus == TripStatus.cancelled;
+
+  /// Check if trip is returning
+  bool get isReturning => tripStatus == TripStatus.returning;
+
+  /// Check if trip is planned
+  bool get isPlanned => tripStatus == TripStatus.planned;
+
+  /// Backwards compatibility: combined status check
+  /// Use for old code that checks trip.isPending
+  bool get isPending =>
+      tripStatus == TripStatus.planned ||
+      tripStatus == TripStatus.awaitingApproval ||
+      approvalStatus == ApprovalStatus.pending;
+
+  /// Display formatted date range
+  String get displayDates {
+    final departure =
+        '${departureTime.day}/${departureTime.month}/${departureTime.year}';
+    if (expectedReturnTime != null) {
+      final returnStr =
+          '${expectedReturnTime!.day}/${expectedReturnTime!.month}/${expectedReturnTime!.year}';
+      return '$departure - $returnStr';
+    }
+    return departure;
+  }
+
+  /// Calculate trip duration
+  Duration? get duration {
+    if (actualReturnTime != null) {
+      return actualReturnTime!.difference(departureTime);
+    } else if (expectedReturnTime != null) {
+      return expectedReturnTime!.difference(departureTime);
+    }
+    return null;
+  }
+
+  /// Duration in days
+  int? get durationInDays => duration?.inDays;
+
+  /// Combined status text for display
+  String get statusText => tripStatus.toDisplayString();
+
+  /// Approval status text
+  String get approvalStatusText => approvalStatus.toDisplayString();
+
+  /// Combined status for display (for backwards compatibility)
+  String get combinedStatusText =>
+      '${approvalStatus.toDisplayString()} • ${tripStatus.toDisplayString()}';
+
+  /// Get primary color based on current status
+  Color get statusColor {
+    // Priority: rejection > approval status > trip status
+    if (approvalStatus == ApprovalStatus.rejected) {
+      return approvalStatus.toColor();
+    }
+    return tripStatus.toColor();
   }
 }

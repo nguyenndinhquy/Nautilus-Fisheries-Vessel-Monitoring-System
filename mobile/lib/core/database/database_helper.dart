@@ -30,7 +30,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 1,
+        version: 2, // Updated for new trip schema
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -44,28 +44,27 @@ class DatabaseHelper {
   Future<void> _onCreate(Database db, int version) async {
     print('🔨 Creating database tables...');
 
-    // Trips table
+    // Trips table - NEW SCHEMA (Backend-aligned)
     await db.execute('''
       CREATE TABLE trips (
         id TEXT PRIMARY KEY,
         vesselId TEXT NOT NULL,
+        tripCode TEXT UNIQUE,
+        departurePort TEXT,
+        departureTime TEXT NOT NULL,
+        expectedReturnTime TEXT,
+        actualReturnTime TEXT,
+        tripStatus TEXT NOT NULL,
+        approvalStatus TEXT NOT NULL,
+        approvedBy TEXT,
+        approvalNotes TEXT,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL,
+        deletedAt TEXT,
+        syncStatus INTEGER DEFAULT 0,
         vesselName TEXT,
-        captainName TEXT,
-        status TEXT NOT NULL,
-        requestedAt TEXT NOT NULL,
-        approvedAt TEXT,
-        plannedDepartureDate TEXT NOT NULL,
-        plannedReturnDate TEXT,
-        actualDepartureDate TEXT,
-        actualReturnDate TEXT,
-        departurePort TEXT NOT NULL,
-        fishingArea TEXT NOT NULL,
-        crewMemberIds TEXT,
-        crewCount INTEGER NOT NULL,
-        tripPermitId TEXT,
-        rejectionReason TEXT,
-        logbookEnabled INTEGER DEFAULT 0,
-        syncStatus INTEGER DEFAULT 0
+        vesselCode TEXT,
+        captainName TEXT
       )
     ''');
 
@@ -96,11 +95,39 @@ class DatabaseHelper {
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     print('⬆️ Upgrading database from v$oldVersion to v$newVersion');
 
-    // Add migration logic here when needed
-    // Example:
-    // if (oldVersion < 2) {
-    //   await db.execute('ALTER TABLE trips ADD COLUMN newColumn TEXT');
-    // }
+    // CLEAN SLATE STRATEGY: Drop and recreate trips table
+    if (oldVersion < 2) {
+      print('🔄 Migrating trips table to new schema...');
+
+      // Drop old trips table (CLEAN SLATE)
+      await db.execute('DROP TABLE IF EXISTS trips');
+      print('🗑️ Dropped old trips table');
+
+      // Create new trips table with updated schema
+      await db.execute('''
+        CREATE TABLE trips (
+          id TEXT PRIMARY KEY,
+          vesselId TEXT NOT NULL,
+          tripCode TEXT UNIQUE,
+          departurePort TEXT,
+          departureTime TEXT NOT NULL,
+          expectedReturnTime TEXT,
+          actualReturnTime TEXT,
+          tripStatus TEXT NOT NULL,
+          approvalStatus TEXT NOT NULL,
+          approvedBy TEXT,
+          approvalNotes TEXT,
+          createdAt TEXT NOT NULL,
+          updatedAt TEXT NOT NULL,
+          deletedAt TEXT,
+          syncStatus INTEGER DEFAULT 0,
+          vesselName TEXT,
+          vesselCode TEXT,
+          captainName TEXT
+        )
+      ''');
+      print('✅ Created new trips table with v2 schema');
+    }
   }
 
   // ========== TRIP CRUD OPERATIONS ==========

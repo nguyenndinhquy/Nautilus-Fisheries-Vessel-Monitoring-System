@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/enums/trip_enums.dart';
 import '../../data/repositories/trip_repository.dart';
 import '../../data/models/trip_model.dart';
 import 'trip_state.dart';
@@ -79,12 +80,10 @@ class TripCubit extends Cubit<TripState> {
         return;
       }
 
-      // For now, since we don't have startTrip in new repository
-      // we need to use updateTrip with modified status
+      // Update trip status to IN_PROGRESS
       final updatedTrip = tripToStart.copyWith(
-        status: 'IN_PROGRESS',
-        actualDepartureDate: DateTime.now(),
-        logbookEnabled: true,
+        tripStatus: TripStatus.inProgress,
+        // actualDepartureDate removed - use departureTime from creation
       );
 
       final result = await repository.updateTrip(updatedTrip);
@@ -115,11 +114,10 @@ class TripCubit extends Cubit<TripState> {
     try {
       final tripToComplete = _currentTrips.firstWhere((t) => t.id == tripId);
 
-      // Update trip status to COMPLETED
+      // Update trip status to COMPLETED with actual return time
       final completedTrip = tripToComplete.copyWith(
-        status: 'COMPLETED',
-        actualReturnDate: DateTime.now(),
-        logbookEnabled: false,
+        tripStatus: TripStatus.completed,
+        actualReturnTime: DateTime.now(),
       );
 
       final result = await repository.updateTrip(completedTrip);

@@ -224,3 +224,6 @@ test_screenshots/
 # === Linux Desktop (if enabled) ===
 **/linux/flutter/generated_plugin_registrant.cc
 **/linux/flutter/generated_plugins.cmake
+
+
+schema.prisma
