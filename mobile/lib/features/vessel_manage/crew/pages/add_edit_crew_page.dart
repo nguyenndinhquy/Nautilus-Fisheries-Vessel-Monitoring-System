@@ -2,29 +2,55 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../data/models/crew_member_model.dart';
+import '../../data/models/crew_role.dart';
 import '../../presentation/cubit/crew_cubit.dart';
 import '../../presentation/cubit/crew_state.dart';
 
-class AddCrewPage extends StatefulWidget {
-  final String vesselId;
+import '../../../../core/config/app_config.dart';
 
-  const AddCrewPage({super.key, required this.vesselId});
+class AddEditCrewPage extends StatefulWidget {
+  final String vesselId;
+  final CrewMemberModel? existingCrew; // Null = Add mode, Non-null = Edit mode
+
+  const AddEditCrewPage({super.key, required this.vesselId, this.existingCrew});
 
   @override
-  State<AddCrewPage> createState() => _AddCrewPageState();
+  State<AddEditCrewPage> createState() => _AddEditCrewPageState();
 }
 
-class _AddCrewPageState extends State<AddCrewPage> {
+class _AddEditCrewPageState extends State<AddEditCrewPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _positionController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _citizenIdController = TextEditingController();
+  final _addressController = TextEditingController();
 
   File? _selectedPhoto;
   final ImagePicker _picker = ImagePicker();
   bool _isSubmitting = false;
+  CrewRole? _selectedRole;
+
+  bool get isEditMode => widget.existingCrew != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-fill data in edit mode
+    if (isEditMode) {
+      final crew = widget.existingCrew!;
+      _nameController.text = crew.name;
+      _positionController.text = crew.position;
+      _phoneController.text = crew.phone;
+      _emailController.text = crew.email ?? '';
+      _citizenIdController.text = crew.citizenId ?? '';
+      _addressController.text = crew.address ?? '';
+      _selectedRole = crew.role;
+    }
+  }
 
   @override
   void dispose() {
@@ -32,6 +58,8 @@ class _AddCrewPageState extends State<AddCrewPage> {
     _positionController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _citizenIdController.dispose();
+    _addressController.dispose();
     super.dispose();
   }
 
@@ -139,7 +167,8 @@ class _AddCrewPageState extends State<AddCrewPage> {
       return;
     }
 
-    if (_selectedPhoto == null) {
+    // In add mode, photo is required
+    if (!isEditMode && _selectedPhoto == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Vui lòng chọn ảnh thuyền viên'),
@@ -153,23 +182,60 @@ class _AddCrewPageState extends State<AddCrewPage> {
       _isSubmitting = true;
     });
 
-    final newMember = CrewMemberModel(
-      id: '',
-      name: _nameController.text.trim(),
-      position: _positionController.text.trim(),
-      phone: _phoneController.text.trim(),
-      email: _emailController.text.trim().isEmpty
-          ? null
-          : _emailController.text.trim(),
-    );
+    if (isEditMode) {
+      // Edit mode: Update existing crew member
+      final updatedMember = CrewMemberModel(
+        id: widget.existingCrew!.id,
+        name: _nameController.text.trim(),
+        position: _positionController.text.trim(),
+        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim().isEmpty
+            ? null
+            : _emailController.text.trim(),
+        citizenId: _citizenIdController.text.trim().isEmpty
+            ? null
+            : _citizenIdController.text.trim(),
+        address: _addressController.text.trim().isEmpty
+            ? null
+            : _addressController.text.trim(),
+        role: _selectedRole,
+        photoUrl:
+            widget.existingCrew!.photoUrl, // Keep existing if no new photo
+      );
 
-    // Call cubit to upload photo and create crew member
-    await context.read<CrewCubit>().addCrewMemberWithPhoto(
-          widget.vesselId,
-          newMember,
-          _selectedPhoto,
-          useMock: false, // Use real API
-        );
+      await context.read<CrewCubit>().updateCrewMember(
+        vesselId: widget.vesselId,
+        crewId: widget.existingCrew!.id,
+        updatedMember: updatedMember,
+        photoFile: _selectedPhoto,
+        useMock: false,
+      );
+    } else {
+      // Add mode: Create new crew member
+      final newMember = CrewMemberModel(
+        id: '',
+        name: _nameController.text.trim(),
+        position: _positionController.text.trim(),
+        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim().isEmpty
+            ? null
+            : _emailController.text.trim(),
+        citizenId: _citizenIdController.text.trim().isEmpty
+            ? null
+            : _citizenIdController.text.trim(),
+        address: _addressController.text.trim().isEmpty
+            ? null
+            : _addressController.text.trim(),
+        role: _selectedRole,
+      );
+
+      await context.read<CrewCubit>().addCrewMemberWithPhoto(
+        widget.vesselId,
+        newMember,
+        _selectedPhoto,
+        useMock: false,
+      );
+    }
   }
 
   @override
@@ -183,6 +249,18 @@ class _AddCrewPageState extends State<AddCrewPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Đã thêm thuyền viên thành công'),
+              backgroundColor: Color(0xFF10B981),
+            ),
+          );
+          Navigator.pop(context);
+        } else if (state is CrewLoaded && _isSubmitting) {
+          // Reload completed after update - pop with fresh data
+          setState(() {
+            _isSubmitting = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Đã cập nhật thuyền viên'),
               backgroundColor: Color(0xFF10B981),
             ),
           );
@@ -212,9 +290,9 @@ class _AddCrewPageState extends State<AddCrewPage> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
         appBar: AppBar(
-          title: const Text(
-            'Thêm thuyền viên',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
+          title: Text(
+            isEditMode ? 'Chỉnh sửa thuyền viên' : 'Thêm thuyền viên',
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
           ),
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF1A202C),
@@ -273,6 +351,27 @@ class _AddCrewPageState extends State<AddCrewPage> {
               ),
               const SizedBox(height: 16),
 
+              // Citizen ID Field
+              _buildTextField(
+                controller: _citizenIdController,
+                label: 'CMND/CCCD',
+                icon: Icons.badge_outlined,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 16),
+
+              // Address Field
+              _buildTextField(
+                controller: _addressController,
+                label: 'Địa chỉ',
+                icon: Icons.location_on_outlined,
+              ),
+              const SizedBox(height: 16),
+
+              // Role Dropdown
+              _buildRoleDropdown(),
+              const SizedBox(height: 16),
+
               // Email Field
               _buildTextField(
                 controller: _emailController,
@@ -286,7 +385,9 @@ class _AddCrewPageState extends State<AddCrewPage> {
               BlocBuilder<CrewCubit, CrewState>(
                 builder: (context, state) {
                   final isLoading =
-                      state is CrewPhotoUploading || state is CrewAdding;
+                      state is CrewPhotoUploading ||
+                      state is CrewAdding ||
+                      state is CrewUpdating;
                   return ElevatedButton(
                     onPressed: isLoading || _isSubmitting ? null : _submit,
                     style: ElevatedButton.styleFrom(
@@ -307,9 +408,9 @@ class _AddCrewPageState extends State<AddCrewPage> {
                               strokeWidth: 2,
                             ),
                           )
-                        : const Text(
-                            'Thêm thuyền viên',
-                            style: TextStyle(
+                        : Text(
+                            isEditMode ? 'Lưu thay đổi' : 'Thêm thuyền viên',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -325,6 +426,11 @@ class _AddCrewPageState extends State<AddCrewPage> {
   }
 
   Widget _buildPhotoSection() {
+    // In edit mode, show existing photo if no new photo selected
+    final hasExistingPhoto =
+        isEditMode && widget.existingCrew!.photoUrl != null;
+    final showExistingPhoto = hasExistingPhoto && _selectedPhoto == null;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -343,7 +449,7 @@ class _AddCrewPageState extends State<AddCrewPage> {
             ),
           ),
           const SizedBox(height: 16),
-          if (_selectedPhoto == null)
+          if (_selectedPhoto == null && !showExistingPhoto)
             InkWell(
               onTap: _showPhotoOptions,
               borderRadius: BorderRadius.circular(12),
@@ -379,6 +485,54 @@ class _AddCrewPageState extends State<AddCrewPage> {
                   ),
                 ),
               ),
+            )
+          else if (showExistingPhoto)
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CachedNetworkImage(
+                    imageUrl:
+                        '${AppConfig.baseUrl}${widget.existingCrew!.photoUrl}',
+                    height: 200,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) =>
+                        const Center(child: CircularProgressIndicator()),
+                    errorWidget: (context, url, error) => Container(
+                      height: 200,
+                      color: const Color(0xFFF8F9FA),
+                      child: const Icon(
+                        Icons.error_outline,
+                        color: Color(0xFFEF4444),
+                        size: 48,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.edit, size: 20),
+                      color: const Color(0xFF5A8DEE),
+                      onPressed: _showPhotoOptions,
+                    ),
+                  ),
+                ),
+              ],
             )
           else
             Stack(
@@ -482,6 +636,71 @@ class _AddCrewPageState extends State<AddCrewPage> {
       ),
       keyboardType: keyboardType,
       validator: validator,
+    );
+  }
+
+  Widget _buildRoleDropdown() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: DropdownButtonFormField<CrewRole>(
+        value: _selectedRole,
+        decoration: InputDecoration(
+          labelText: 'Vai trò *',
+          labelStyle: const TextStyle(color: Color(0xFF718096)),
+          prefixIcon: const Icon(
+            Icons.badge_outlined,
+            color: Color(0xFF5A8DEE),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF5A8DEE), width: 2),
+          ),
+        ),
+        items: CrewRole.values.map((role) {
+          return DropdownMenuItem<CrewRole>(
+            value: role,
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: role.color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(role.displayName),
+              ],
+            ),
+          );
+        }).toList(),
+        onChanged: (value) {
+          setState(() {
+            _selectedRole = value;
+          });
+        },
+        validator: (value) {
+          if (value == null) {
+            return 'Vui lòng chọn vai trò';
+          }
+          return null;
+        },
+      ),
     );
   }
 }

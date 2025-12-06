@@ -159,6 +159,30 @@ class TripCubit extends Cubit<TripState> {
     }
   }
 
+  /// Delete trip
+  Future<void> deleteTrip(String tripId) async {
+    emit(TripLoading());
+    try {
+      final result = await repository.deleteTrip(tripId);
+
+      if (result['success']) {
+        // Remove from current list
+        _currentTrips = _currentTrips.where((t) => t.id != tripId).toList();
+
+        // Clear active trip if it was the one deleted
+        if (_activeTrip?.id == tripId) {
+          _activeTrip = null;
+        }
+
+        emit(TripLoaded(trips: _currentTrips, currentTrip: _activeTrip));
+      } else {
+        emit(TripError(message: result['message'] as String));
+      }
+    } catch (e) {
+      emit(TripError(message: e.toString()));
+    }
+  }
+
   /// Get trips by status
   List<TripModel> getTripsByStatus(String status) {
     return _currentTrips.where((t) => t.status == status).toList();

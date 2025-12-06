@@ -1,3 +1,5 @@
+import 'crew_role.dart';
+
 class CrewMemberModel {
   final String id;
   final String name;
@@ -10,6 +12,7 @@ class CrewMemberModel {
   final DateTime? dateOfBirth;
   final String? address;
   final String? certificationNumber;
+  final CrewRole? role; // Vai trò của thuyền viên
 
   CrewMemberModel({
     required this.id,
@@ -23,6 +26,7 @@ class CrewMemberModel {
     this.dateOfBirth,
     this.address,
     this.certificationNumber,
+    this.role,
   });
 
   factory CrewMemberModel.fromJson(Map<String, dynamic> json) {
@@ -37,11 +41,14 @@ class CrewMemberModel {
       emergencyContact: json['emergency_contact'] ?? json['emergencyContact'],
       photoUrl: json['photoUrl'] ?? json['photo_url'],
       citizenId: json['citizenId'] ?? json['citizen_id'],
-      dateOfBirth: json['dateOfBirth'] != null 
+      dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.tryParse(json['dateOfBirth'])
           : null,
       address: json['address'],
-      certificationNumber: json['certificationNumber'] ?? json['certification_number'],
+      certificationNumber:
+          json['certificationNumber'] ?? json['certification_number'],
+      // Parse role from API (backend returns uppercase string)
+      role: CrewRoleExtension.fromString(json['role']),
     );
   }
 
@@ -58,6 +65,7 @@ class CrewMemberModel {
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'address': address,
       'certificationNumber': certificationNumber,
+      'role': role?.toApiString(),
     };
   }
 
@@ -74,6 +82,7 @@ class CrewMemberModel {
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'address': address,
       'certificationNumber': certificationNumber,
+      'role': role?.toApiString(),
     };
   }
 }

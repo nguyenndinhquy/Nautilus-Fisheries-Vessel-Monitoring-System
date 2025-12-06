@@ -45,10 +45,7 @@ class TripDetailsPage extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF718096),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF718096)),
             ),
           ),
           Expanded(
@@ -80,11 +77,11 @@ class TripDetailsPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: const Text('Kết thúc chuyến đi'),
-        content: const Text('Bạn có chắc chắn muốn kết thúc chuyến đi này không?'),
+        content: const Text(
+          'Bạn có chắc chắn muốn kết thúc chuyến đi này không?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -111,11 +108,11 @@ class TripDetailsPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: const Text('Bắt đầu chuyến đi'),
-        content: const Text('Xác nhận bắt đầu chuyến đi? Nhật ký khai thác sẽ được kích hoạt.'),
+        content: const Text(
+          'Xác nhận bắt đầu chuyến đi? Nhật ký khai thác sẽ được kích hoạt.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -138,6 +135,72 @@ class TripDetailsPage extends StatelessWidget {
     );
   }
 
+  void _deleteTrip(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+            SizedBox(width: 12),
+            Text('Xóa chuyến đi'),
+          ],
+        ),
+        content: const Text(
+          'Bạn có chắc chắn muốn xóa chuyến đi này? Hành động này không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<TripCubit>().deleteTrip(trip.id);
+              Navigator.pop(context, true); // Return to list
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _cancelTripRequest(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: const Text('Hủy yêu cầu'),
+        content: const Text('Bạn có chắc chắn muốn hủy yêu cầu chuyến đi này?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Không'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<TripCubit>().deleteTrip(trip.id);
+              Navigator.pop(context, true); // Return to list
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hủy yêu cầu'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final statusColor = _getStatusColor();
@@ -153,6 +216,61 @@ class TripDetailsPage extends StatelessWidget {
         foregroundColor: const Color(0xFF1A202C),
         elevation: 0,
         centerTitle: true,
+        actions: [
+          // Menu button with options
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            onSelected: (value) {
+              switch (value) {
+                case 'delete':
+                  _deleteTrip(context);
+                  break;
+                case 'cancel':
+                  if (trip.isPending) {
+                    _cancelTripRequest(context);
+                  }
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              // Delete option for COMPLETED or REJECTED trips
+              if (trip.isCompleted || trip.isRejected)
+                const PopupMenuItem<String>(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_outline,
+                        color: Color(0xFFEF4444),
+                        size: 20,
+                      ),
+                      SizedBox(width: 12),
+                      Text('Xóa chuyến đi'),
+                    ],
+                  ),
+                ),
+              // Cancel request for PENDING trips
+              if (trip.isPending)
+                const PopupMenuItem<String>(
+                  value: 'cancel',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.cancel_outlined,
+                        color: Color(0xFFEF4444),
+                        size: 20,
+                      ),
+                      SizedBox(width: 12),
+                      Text('Hủy yêu cầu'),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
       body: BlocConsumer<TripCubit, TripState>(
         listener: (context, state) {
@@ -276,14 +394,20 @@ class TripDetailsPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFEF4444).withOpacity(0.3)),
+                    border: Border.all(
+                      color: const Color(0xFFEF4444).withOpacity(0.3),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.info_outline, color: Color(0xFFEF4444), size: 20),
+                          Icon(
+                            Icons.info_outline,
+                            color: Color(0xFFEF4444),
+                            size: 20,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Lý do từ chối',
@@ -313,14 +437,20 @@ class TripDetailsPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withOpacity(0.3),
+                    ),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.check_circle_outline, color: Color(0xFF10B981), size: 20),
+                          Icon(
+                            Icons.check_circle_outline,
+                            color: Color(0xFF10B981),
+                            size: 20,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Đã được phê duyệt',
@@ -350,14 +480,20 @@ class TripDetailsPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF5A8DEE).withOpacity(0.3)),
+                    border: Border.all(
+                      color: const Color(0xFF5A8DEE).withOpacity(0.3),
+                    ),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.sailing, color: Color(0xFF5A8DEE), size: 20),
+                          Icon(
+                            Icons.sailing,
+                            color: Color(0xFF5A8DEE),
+                            size: 20,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Chuyến đi đang diễn ra',
@@ -442,7 +578,6 @@ class TripDetailsPage extends StatelessWidget {
               ),
             )
           : null,
-
     );
   }
 }
