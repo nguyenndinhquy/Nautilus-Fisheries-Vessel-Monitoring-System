@@ -62,9 +62,7 @@ class _LogbookView extends StatelessWidget {
           // Check if there's an active trip
           final hasActiveTrip =
               tripState is TripLoaded &&
-              tripState.currentTrip != null &&
-              tripState.currentTrip!.isInProgress &&
-              tripState.currentTrip!.logbookEnabled;
+              tripState.currentTrip?.isInProgress == true;
 
           if (!hasActiveTrip) {
             return _buildLockedState(context);
@@ -203,10 +201,7 @@ class _LogbookView extends StatelessWidget {
       floatingActionButton: BlocBuilder<TripCubit, TripState>(
         builder: (context, state) {
           final hasActiveTrip =
-              state is TripLoaded &&
-              state.currentTrip != null &&
-              state.currentTrip!.isInProgress &&
-              state.currentTrip!.logbookEnabled;
+              state is TripLoaded && state.currentTrip?.isInProgress == true;
 
           if (!hasActiveTrip) {
             return const SizedBox.shrink();

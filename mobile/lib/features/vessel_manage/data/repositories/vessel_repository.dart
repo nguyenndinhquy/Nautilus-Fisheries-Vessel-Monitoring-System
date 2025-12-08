@@ -102,6 +102,71 @@ class VesselRepository {
     }
   }
 
+  /// Get vessels for current logged-in user (captain/owner)
+  /// Returns list of vessels user has access to
+  Future<List<VesselModel>> getMyVessels() async {
+    try {
+      print('🛥️ Fetching my vessels...');
+
+      // Try captain endpoint first
+      final uri = Uri.parse('$baseUrl/api/vessels/captain/me/vessels');
+      final response = await client.get(uri, headers: await _getHeaders());
+
+      if (response.statusCode == 200) {
+        final dynamic decoded = json.decode(response.body);
+        List<dynamic> items = [];
+
+        if (decoded is List) {
+          items = decoded;
+        } else if (decoded is Map<String, dynamic>) {
+          if (decoded.containsKey('data') && decoded['data'] is List) {
+            items = decoded['data'];
+          } else if (decoded.containsKey('items') && decoded['items'] is List) {
+            items = decoded['items'];
+          }
+        }
+
+        final vessels = items
+            .map((item) => VesselModel.fromJson(item))
+            .toList();
+        print('✅ Found ${vessels.length} vessel(s)');
+        return vessels;
+      } else if (response.statusCode == 404) {
+        // Try owner endpoint as fallback
+        print('⚠️ Captain endpoint not found, trying owner endpoint...');
+        final ownerUri = Uri.parse('$baseUrl/api/vessels');
+        final ownerResponse = await client.get(
+          ownerUri,
+          headers: await _getHeaders(),
+        );
+
+        if (ownerResponse.statusCode == 200) {
+          final dynamic decoded = json.decode(ownerResponse.body);
+          List<dynamic> items = [];
+
+          if (decoded is List) {
+            items = decoded;
+          } else if (decoded is Map<String, dynamic>) {
+            if (decoded.containsKey('data') && decoded['data'] is List) {
+              items = decoded['data'];
+            }
+          }
+
+          final vessels = items
+              .map((item) => VesselModel.fromJson(item))
+              .toList();
+          print('✅ Found ${vessels.length} vessel(s) from owner endpoint');
+          return vessels;
+        }
+      }
+
+      throw Exception('Failed to load my vessels: ${response.statusCode}');
+    } catch (e) {
+      print('❌ Error fetching my vessels: $e');
+      throw Exception('Error fetching my vessels: $e');
+    }
+  }
+
   /// Get vessel overview/statistics
   /// This calls the main vessel detail endpoint and fetches crew/documents for counts
   Future<VesselOverviewModel> getVesselOverview(String vesselId) async {

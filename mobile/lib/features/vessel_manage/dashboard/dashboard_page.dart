@@ -8,6 +8,7 @@ import '../documents/documents_page.dart';
 import '../crew/crew_page.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/services/token_service.dart';
+import '../../../core/services/vessel_selection_service.dart';
 
 class VesselDashboardPage extends StatelessWidget {
   final String vesselId;
@@ -17,12 +18,25 @@ class VesselDashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => VesselOverviewCubit(
-        repository: VesselRepository(
-          baseUrl: AppConfig.baseUrl,
-          tokenService: TokenService(),
-        ),
-      )..loadOverview(vesselId),
+      create: (context) =>
+          VesselOverviewCubit(
+              repository: VesselRepository(
+                baseUrl: AppConfig.baseUrl,
+                tokenService: TokenService(),
+              ),
+            )
+            ..loadOverview(vesselId).then((_) {
+              // Auto-save vessel selection after loading
+              Future.microtask(() async {
+                final state = context.read<VesselOverviewCubit>().state;
+                if (state is VesselOverviewLoaded) {
+                  await VesselSelectionService.setSelectedVessel(
+                    vesselId: vesselId,
+                    vesselName: state.overview.vesselName,
+                  );
+                }
+              });
+            }),
       child: _VesselDashboardView(vesselId: vesselId),
     );
   }
@@ -185,6 +199,38 @@ class _VesselDashboardView extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Auto-save vessel selection banner
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withOpacity(0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline,
+                        color: Color(0xFF10B981),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Tàu này đã được chọn cho các chức năng',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: const Color(0xFF10B981),
+                          ),
+                        ),
                       ),
                     ],
                   ),

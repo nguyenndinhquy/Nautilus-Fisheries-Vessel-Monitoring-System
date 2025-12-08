@@ -15,20 +15,7 @@ class TripDetailsPage extends StatelessWidget {
   });
 
   Color _getStatusColor() {
-    switch (trip.status) {
-      case 'PENDING':
-        return const Color(0xFFF59E0B);
-      case 'APPROVED':
-        return const Color(0xFF10B981);
-      case 'IN_PROGRESS':
-        return const Color(0xFF5A8DEE);
-      case 'REJECTED':
-        return const Color(0xFFEF4444);
-      case 'COMPLETED':
-        return const Color(0xFF718096);
-      default:
-        return const Color(0xFF718096);
-    }
+    return trip.statusColor;
   }
 
   Widget _buildInfoRow(String label, String value, {IconData? icon}) {
@@ -343,13 +330,17 @@ class TripDetailsPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildInfoRow('Khu vực khai thác', trip.fishingArea),
-                    _buildDivider(),
-                    _buildInfoRow('Cảng khởi hành', trip.departurePort),
+                    // _buildInfoRow('Khu vực khai thác', trip.fishingArea),
+                    // _buildDivider(),
+                    _buildInfoRow(
+                      'Cảng khởi hành',
+                      trip.departurePort ?? 'Chưa xác định',
+                    ),
                     _buildDivider(),
                     _buildInfoRow('Ngày khởi hành', trip.displayDates),
-                    _buildDivider(),
-                    _buildInfoRow('Số thuyền viên', '${trip.crewCount} người'),
+                    // TODO: crewCount removed - managed via CrewAssignment relation
+                    // _buildDivider(),
+                    // _buildInfoRow('Số thuyền viên', '${trip.crewCount} người'),
                     if (trip.durationInDays != null) ...[
                       _buildDivider(),
                       _buildInfoRow('Thời gian', '${trip.durationInDays} ngày'),
@@ -379,16 +370,23 @@ class TripDetailsPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildInfoRow('Tên tàu', trip.vesselName),
+                    _buildInfoRow(
+                      'Tên tàu',
+                      trip.vesselName ?? 'Chưa cập nhật',
+                    ),
                     _buildDivider(),
-                    _buildInfoRow('Thuyền trưởng', trip.captainName),
+                    _buildInfoRow(
+                      'Thuyền trưởng',
+                      trip.captainName ?? 'Chưa cập nhật',
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
 
               // Status-specific info
-              if (trip.isRejected && trip.rejectionReason != null)
+              // TODO: rejectionReason now stored in approvalNotes field
+              if (trip.isRejected && trip.approvalNotes != null)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -421,7 +419,7 @@ class TripDetailsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        trip.rejectionReason!,
+                        trip.approvalNotes ?? 'Không có lý do',
                         style: const TextStyle(
                           fontSize: 14,
                           color: Color(0xFF991B1B),

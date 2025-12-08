@@ -33,22 +33,7 @@ class _TripListView extends StatelessWidget {
 
   const _TripListView({required this.vesselId});
 
-  Color _getStatusColor(TripModel trip) {
-    switch (trip.status) {
-      case 'PENDING':
-        return const Color(0xFFF59E0B);
-      case 'APPROVED':
-        return const Color(0xFF10B981);
-      case 'IN_PROGRESS':
-        return const Color(0xFF5A8DEE);
-      case 'REJECTED':
-        return const Color(0xFFEF4444);
-      case 'COMPLETED':
-        return const Color(0xFF718096);
-      default:
-        return const Color(0xFF718096);
-    }
-  }
+  // Helper method removed - using trip.statusColor directly
 
   void _navigateToCreateTrip(BuildContext context) async {
     final result = await Navigator.push(
@@ -321,7 +306,7 @@ class _TripListView extends StatelessWidget {
   }
 
   Widget _buildActiveTripSection(BuildContext context, TripModel trip) {
-    final statusColor = _getStatusColor(trip);
+    final statusColor = trip.statusColor;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -363,7 +348,7 @@ class _TripListView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      trip.fishingArea,
+                      trip.vesselName ?? 'Chưa có tên tàu',
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -383,7 +368,11 @@ class _TripListView extends StatelessWidget {
           const SizedBox(height: 16),
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
           const SizedBox(height: 16),
-          _buildInfoRow(Icons.location_on_outlined, 'Cảng', trip.departurePort),
+          _buildInfoRow(
+            Icons.location_on_outlined,
+            'Cảng',
+            trip.departurePort ?? 'Chưa xác định',
+          ),
           const SizedBox(height: 10),
           _buildInfoRow(
             Icons.calendar_today_outlined,
@@ -393,8 +382,8 @@ class _TripListView extends StatelessWidget {
           const SizedBox(height: 10),
           _buildInfoRow(
             Icons.group_outlined,
-            'Thuyền viên',
-            '${trip.crewCount} người',
+            'Thuyền trưởng',
+            trip.captainName ?? 'Chưa cập nhật',
           ),
           if (trip.durationInDays != null) ...[
             const SizedBox(height: 10),
@@ -463,7 +452,7 @@ class _TripListView extends StatelessWidget {
   }
 
   Widget _buildHistoryTripCard(BuildContext context, TripModel trip) {
-    final statusColor = _getStatusColor(trip);
+    final statusColor = trip.statusColor;
 
     return InkWell(
       onTap: () {
@@ -492,7 +481,7 @@ class _TripListView extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    trip.fishingArea,
+                    trip.vesselName ?? 'Chưa có tên tàu',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,

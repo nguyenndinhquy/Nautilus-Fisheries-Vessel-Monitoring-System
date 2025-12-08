@@ -112,32 +112,38 @@ class TripModel {
 
   /// Convert to JSON for API request
   Map<String, dynamic> toJson() {
-    return {
+    final data = {
       'vesselId': vesselId,
       if (tripCode != null) 'tripCode': tripCode,
       if (departurePort != null) 'departurePort': departurePort,
-      'departureTime': departureTime.toIso8601String(),
+      'departureTime': departureTime.toUtc().toIso8601String(),
       if (expectedReturnTime != null)
-        'expectedReturnTime': expectedReturnTime!.toIso8601String(),
+        'expectedReturnTime': expectedReturnTime!.toUtc().toIso8601String(),
       if (actualReturnTime != null)
-        'actualReturnTime': actualReturnTime!.toIso8601String(),
+        'actualReturnTime': actualReturnTime!.toUtc().toIso8601String(),
       'tripStatus': tripStatus.toApiString(),
       'approvalStatus': approvalStatus.toApiString(),
       if (approvedBy != null) 'approvedBy': approvedBy,
       if (approvalNotes != null) 'approvalNotes': approvalNotes,
     };
+
+    print('DEBUG: Trip JSON: $data');
+    return data;
   }
 
   /// Convert to JSON for creating new trip (without ID)
   Map<String, dynamic> toJsonForCreate() {
-    return {
+    final data = {
       'vesselId': vesselId,
       if (departurePort != null) 'departurePort': departurePort,
-      'departureTime': departureTime.toIso8601String(),
+      'departureTime': departureTime.toUtc().toIso8601String(),
       if (expectedReturnTime != null)
-        'expectedReturnTime': expectedReturnTime!.toIso8601String(),
+        'expectedReturnTime': expectedReturnTime!.toUtc().toIso8601String(),
       // Only send fields needed for creation
     };
+
+    print('DEBUG: Trip Create JSON: $data');
+    return data;
   }
 
   // ========== SQLITE SERIALIZATION ==========

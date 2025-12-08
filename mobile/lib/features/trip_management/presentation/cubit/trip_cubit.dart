@@ -30,6 +30,14 @@ class TripCubit extends Cubit<TripState> {
 
   /// Create a new trip request (offline-first)
   Future<void> createTripRequest(TripModel trip, {bool useMock = false}) async {
+    // ✅ Validate vesselId first
+    if (trip.vesselId.isEmpty || trip.vesselId == 'default_vessel') {
+      emit(
+        const TripError(message: '❌ Lỗi: Chưa chọn tàu (Invalid Vessel ID)'),
+      );
+      return;
+    }
+
     // Check if there's already an active trip
     if (_activeTrip != null) {
       emit(
@@ -181,9 +189,9 @@ class TripCubit extends Cubit<TripState> {
     }
   }
 
-  /// Get trips by status
-  List<TripModel> getTripsByStatus(String status) {
-    return _currentTrips.where((t) => t.status == status).toList();
+  /// Get trips by trip status
+  List<TripModel> getTripsByStatus(TripStatus status) {
+    return _currentTrips.where((t) => t.tripStatus == status).toList();
   }
 
   /// Check if vessel can create new trip
