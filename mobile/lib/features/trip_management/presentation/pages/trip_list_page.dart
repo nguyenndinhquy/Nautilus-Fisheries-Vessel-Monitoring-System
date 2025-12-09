@@ -12,7 +12,10 @@ import 'package:quanlytauca/core/database/database_helper.dart';
 class TripListPage extends StatelessWidget {
   final String vesselId;
 
-  const TripListPage({super.key, this.vesselId = 'default_vessel'});
+  const TripListPage({
+    super.key,
+    required this.vesselId,
+  }); 
 
   @override
   Widget build(BuildContext context) {

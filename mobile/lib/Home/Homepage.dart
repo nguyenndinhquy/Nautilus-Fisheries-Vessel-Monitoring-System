@@ -150,6 +150,7 @@ class _HomepageView extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(20.0),
           children: [
+            // Minimal Compact Dashboard
             const DashPage.DashboardPage(),
             const SizedBox(height: 20),
 

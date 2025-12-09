@@ -33,19 +33,25 @@ class _DashboardView extends StatelessWidget {
     return BlocBuilder<DashboardCubit, DashboardState>(
       builder: (context, state) {
         if (state is DashboardLoading) {
-          return const Center(
-            child: CircularProgressIndicator(
-              color: Color(0xFF5A8DEE),
-              strokeWidth: 2.5,
+          return const SizedBox(
+            height: 100,
+            child: Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF5A8DEE),
+                strokeWidth: 2.5,
+              ),
             ),
           );
         }
 
         if (state is DashboardError) {
-          return Center(
-            child: Text(
-              state.message,
-              style: const TextStyle(color: Color(0xFF718096)),
+          return SizedBox(
+            height: 100,
+            child: Center(
+              child: Text(
+                state.message,
+                style: const TextStyle(color: Color(0xFF718096)),
+              ),
             ),
           );
         }
@@ -56,83 +62,91 @@ class _DashboardView extends StatelessWidget {
 
         final stats = state.stats;
 
-        return RefreshIndicator(
-          onRefresh: () async {
-            await context.read<DashboardCubit>().refreshStats(
-                  stats.hasActiveTrip ? 'default_vessel' : 'default_vessel',
-                  'default_user',
-                );
-          },
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              // Active Trip Card (if exists)
-              if (stats.hasActiveTrip) ...[
-                _buildActiveTripCard(context, stats),
-                const SizedBox(height: 20),
-              ],
-
-              // Quick Stats Grid
-              _buildQuickStatsGrid(context, stats),
-              const SizedBox(height: 20),
-
-              // Alerts Section (if any)
-              if (stats.expiringDocuments > 0 || stats.unreadNotifications > 0) ...[
-                _buildAlertsSection(context, stats),
-              ],
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Compact Active Trip Banner (if exists)
+            if (stats.hasActiveTrip) ...[
+              _buildCompactActiveTripBanner(context, stats),
+              const SizedBox(height: 12),
             ],
-          ),
+
+            // Horizontal Scrolling Stats
+            _buildHorizontalStats(context, stats),
+          ],
         );
       },
     );
   }
 
-  Widget _buildActiveTripCard(BuildContext context, stats) {
+  /// Compact Active Trip Banner - Height ~50-60px
+  Widget _buildCompactActiveTripBanner(BuildContext context, stats) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF5A8DEE), Color(0xFF7BA5F5)],
+        color: const Color(0xFF5A8DEE).withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF5A8DEE).withOpacity(0.3),
+          width: 1.5,
         ),
-        borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.sailing, color: Colors.white, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
+          // Icon
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF5A8DEE),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.sailing, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+
+          // Trip Name
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
                   stats.currentTripName ?? 'Chuyến đi',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: Color(0xFF1A202C),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  'Còn ${stats.tripDaysRemaining} ngày',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF718096),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Đang hoạt động • Còn ${stats.tripDaysRemaining} ngày',
-            style: const TextStyle(
-              fontSize: 14,
-              color: Colors.white70,
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: stats.tripProgress,
-              backgroundColor: Colors.white24,
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-              minHeight: 6,
+
+          // Status Chip
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10B981),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Text(
+              'Đang đi',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
           ),
         ],
@@ -140,154 +154,89 @@ class _DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickStatsGrid(BuildContext context, stats) {
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.5,
-      children: [
-        _buildStatCard(
-          icon: Icons.explore,
-          label: 'Tổng chuyến đi',
-          value: stats.totalTrips.toString(),
-          color: const Color(0xFF5A8DEE),
+  /// Horizontal Scrolling Stats - Height ~80-100px
+  Widget _buildHorizontalStats(BuildContext context, stats) {
+    return SizedBox(
+      height: 90,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _buildCompactStatCard(
+              icon: Icons.explore,
+              label: 'Chuyến đi',
+              value: stats.totalTrips.toString(),
+              color: const Color(0xFF5A8DEE),
+            ),
+            const SizedBox(width: 10),
+            _buildCompactStatCard(
+              icon: Icons.phishing,
+              label: 'Phiên khai thác',
+              value: stats.activeFishingSessions.toString(),
+              color: const Color(0xFF10B981),
+            ),
+            const SizedBox(width: 10),
+            _buildCompactStatCard(
+              icon: Icons.notifications,
+              label: 'Thông báo',
+              value: stats.unreadNotifications.toString(),
+              color: const Color(0xFFF59E0B),
+            ),
+            const SizedBox(width: 10),
+            _buildCompactStatCard(
+              icon: Icons.description,
+              label: 'Giấy tờ',
+              value: stats.expiringDocuments.toString(),
+              color: stats.expiringDocuments > 0
+                  ? const Color(0xFFEF4444)
+                  : const Color(0xFF718096),
+            ),
+          ],
         ),
-        _buildStatCard(
-          icon: Icons.phishing,
-          label: 'Phiên đánh cá',
-          value: stats.activeFishingSessions.toString(),
-          color: const Color(0xFF10B981),
-        ),
-        _buildStatCard(
-          icon: Icons.notifications,
-          label: 'Thông báo',
-          value: stats.unreadNotifications.toString(),
-          color: const Color(0xFFF59E0B),
-        ),
-        _buildStatCard(
-          icon: Icons.description,
-          label: 'Giấy tờ cảnh báo',
-          value: stats.expiringDocuments.toString(),
-          color: stats.expiringDocuments > 0
-              ? const Color(0xFFEF4444)
-              : const Color(0xFF718096),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildStatCard({
+  /// Compact Stat Card - Width ~100px, Height ~80px
+  Widget _buildCompactStatCard({
     required IconData icon,
     required String label,
     required String value,
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: 100,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 8),
+          // Icon
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 4),
+
+          // Value
           Text(
             value,
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1A202C),
             ),
           ),
+          const SizedBox(height: 2),
+
+          // Label
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF718096),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAlertsSection(BuildContext context, stats) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Cảnh báo',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1A202C),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (stats.expiringDocuments > 0)
-          _buildAlertCard(
-            icon: Icons.warning_amber_rounded,
-            title: 'Giấy phép sắp hết hạn',
-            subtitle: '${stats.expiringDocuments} giấy tờ cần gia hạn',
-            color: const Color(0xFFF59E0B),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildAlertCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A202C),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-              ],
-            ),
+            style: const TextStyle(fontSize: 10, color: Color(0xFF718096)),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

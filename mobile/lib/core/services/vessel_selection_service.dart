@@ -34,6 +34,7 @@ class VesselSelectionService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_selectedVesselIdKey);
     await prefs.remove(_selectedVesselNameKey);
+    print('🗑️ Cleared cached vessel selection');
   }
 
   /// Check if vessel is selected

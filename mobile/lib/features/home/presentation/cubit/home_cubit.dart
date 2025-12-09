@@ -47,7 +47,7 @@ class HomeCubit extends Cubit<HomeState> {
       final hasSelected = await VesselSelectionService.hasSelectedVessel();
       if (hasSelected) {
         print('✅ Vessel already selected, skipping auto-selection');
-        emit(HomeInitial());
+        if (!isClosed) emit(HomeInitial());
         return;
       }
 
@@ -56,7 +56,7 @@ class HomeCubit extends Cubit<HomeState> {
 
       if (vessels.isEmpty) {
         print('⚠️ No vessels assigned to user');
-        emit(NoVesselsAssigned());
+        if (!isClosed) emit(NoVesselsAssigned());
         return;
       }
 
@@ -70,16 +70,16 @@ class HomeCubit extends Cubit<HomeState> {
           vesselName: vessel.name,
         );
 
-        emit(VesselAutoSelected(vessel));
+        if (!isClosed) emit(VesselAutoSelected(vessel));
         return;
       }
 
       // Multiple vessels - require user selection
       print('📋 User has ${vessels.length} vessels - selection required');
-      emit(VesselSelectionRequired(vessels));
+      if (!isClosed) emit(VesselSelectionRequired(vessels));
     } catch (e) {
       print('❌ Error during vessel auto-selection: $e');
-      emit(HomeError('Lỗi khi tải danh sách tàu: $e'));
+      if (!isClosed) emit(HomeError('Lỗi khi tải danh sách tàu: $e'));
     }
   }
 
@@ -91,9 +91,9 @@ class HomeCubit extends Cubit<HomeState> {
         vesselName: vessel.name,
       );
 
-      emit(VesselAutoSelected(vessel));
+      if (!isClosed) emit(VesselAutoSelected(vessel));
     } catch (e) {
-      emit(HomeError('Lỗi khi chọn tàu: $e'));
+      if (!isClosed) emit(HomeError('Lỗi khi chọn tàu: $e'));
     }
   }
 }
