@@ -85,4 +85,6 @@ appsettings.Local.json
 
 .gemini/
 gha-creds-*.json
-*.md
+
+#Markdown
+docs

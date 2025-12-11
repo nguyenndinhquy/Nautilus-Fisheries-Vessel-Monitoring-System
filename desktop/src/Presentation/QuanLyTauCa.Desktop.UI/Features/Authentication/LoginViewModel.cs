@@ -1,15 +1,16 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Threading;
-using ReactiveUI;
 using QuanLyTauCa.Application.Common.Interfaces;
-using QuanLyTauCa.Desktop.UI.Common.ViewModels;
 using QuanLyTauCa.Application.Common.Interfaces.Services;
 using QuanLyTauCa.Application.DTOs;
 using QuanLyTauCa.Desktop.UI.Common.Services;
+using QuanLyTauCa.Desktop.UI.Common.ViewModels;
+using ReactiveUI;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Authentication;
 
@@ -25,11 +26,12 @@ public class LoginViewModel : ViewModelBase
 
     private string _username = "";
     private string _password = "";
+    private bool _rememberMe;
     private bool _isPasswordVisible;
-    private DateTime? _accountLockedUntil; 
+    private DateTime? _accountLockedUntil;
     private CancellationTokenSource? _countdownCancellation;
     private string? _countdownMessage;
-    private int _remainingAttempts = 5; 
+    private int _remainingAttempts = 5;
 
     public string Username
     {
@@ -55,6 +57,12 @@ public class LoginViewModel : ViewModelBase
                 ClearError();
             }
         }
+    }
+
+    public bool RememberMe
+    {
+        get => _rememberMe;
+        set => this.RaiseAndSetIfChanged(ref _rememberMe, value);
     }
 
     /// <summary>
@@ -90,14 +98,14 @@ public class LoginViewModel : ViewModelBase
     public char PasswordChar => _isPasswordVisible ? '\0' : '●';
 
     /// <summary>
-    /// Remaining retry attempts before account is locked. Between 0 and 5.
+    /// Remaining retry attempts before account is locked. Between 0 and 10.
     /// </summary>
     public int RemainingAttempts
     {
         get => _remainingAttempts;
         private set
         {
-            var clampedValue = Math.Max(0, Math.Min(5, value));
+            var clampedValue = Math.Max(0, Math.Min(10, value));
             this.RaiseAndSetIfChanged(ref _remainingAttempts, clampedValue);
             this.RaisePropertyChanged(nameof(ShowRemainingAttempts));
             this.RaisePropertyChanged(nameof(RemainingAttemptsMessage));
@@ -117,10 +125,10 @@ public class LoginViewModel : ViewModelBase
 
             if (RemainingAttempts == 0)
             {
-                return "⚠️ Bạn đã hết lượt thử. Lần đăng nhập tiếp theo sẽ kích hoạt khóa tạm thời.";
+                return "Bạn đã hết lượt thử. Lần đăng nhập tiếp theo sẽ kích hoạt khóa tạm thời.";
             }
 
-            return $"⚠️ Còn {RemainingAttempts} lần thử trước khi tài khoản bị khóa tạm thời.";
+            return $"Còn {RemainingAttempts} lần thử trước khi tài khoản bị khóa tạm thời.";
         }
     }
 
@@ -153,9 +161,24 @@ public class LoginViewModel : ViewModelBase
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    ErrorMessage = "Vui lòng nhập tên đăng nhập.";
+                    ErrorMessage = "Vui lòng nhập tên đăng nhập hoặc email.";
                 });
                 return;
+            }
+
+            // Validate Username format if it's not an email
+            bool isEmail = Username.Contains('@') && new EmailAddressAttribute().IsValid(Username);
+            if (!isEmail)
+            {
+                var trimmedUsername = Username.Trim();
+                if (trimmedUsername.Length < 4 || trimmedUsername.Length > 32)
+                {
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        ErrorMessage = "Tên đăng nhập phải có ít nhất 4 ký tự và không quá 32 ký tự.";
+                    });
+                    return;
+                }
             }
 
             if (string.IsNullOrWhiteSpace(Password))
@@ -167,34 +190,64 @@ public class LoginViewModel : ViewModelBase
                 return;
             }
 
+            // Validate Password format (Backend rules)
+            if (Password.Length < 8 || Password.Length > 128)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    ErrorMessage = "Mật khẩu phải có ít nhất 8 ký tự và không quá 128 ký tự.";
+                });
+                return;
+            }
+
+            // Regex: At least one lowercase, one uppercase, one digit, one special char
+            var passwordRegex = new System.Text.RegularExpressions.Regex(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$");
+            if (!passwordRegex.IsMatch(Password))
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    ErrorMessage = "Mật khẩu phải bao gồm chữ hoa, chữ thường, một chữ số và một ký tự đặc biệt.";
+                });
+                return;
+            }
+
             // Set loading on UI thread
-            await Dispatcher.UIThread.InvokeAsync(() => 
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 IsLoading = true;
                 ClearError();
             });
 
-            _logger.LogInformation("Attempting login for user: {Username}", Username);
+            _logger.LogInformation("Attempting login for identifier: {Identifier}", Username);
 
             // Call login API
             var loginRequest = new LoginRequest
             {
-                Username = Username,
-                Password = Password
+                Password = Password,
+                RememberMe = RememberMe
             };
 
-            _logger.LogDebug("Login request created for: {Username}", loginRequest.Username);
+            if (isEmail)
+            {
+                loginRequest.Email = Username;
+                _logger.LogDebug("Login request created with Email: {Email}", loginRequest.Email);
+            }
+            else
+            {
+                loginRequest.Username = Username;
+                _logger.LogDebug("Login request created with Username: {Username}", loginRequest.Username);
+            }
 
             var response = await _authService.LoginAsync(loginRequest, CancellationToken.None);
 
-            _logger.LogDebug("Login response received: Status={Status}, HasData={HasData}", 
+            _logger.LogDebug("Login response received: Status={Status}, HasData={HasData}",
                 response?.Status ?? "null", response?.Data != null);
 
             if (response == null || response.Status != "success" || response.Data == null)
             {
                 var errorMsg = response?.Message ?? "Đăng nhập thất bại. Sai tên đăng nhập hoặc mật khẩu.";
                 _logger.LogWarning("Login failed: {Message}", errorMsg);
-                
+
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     ErrorMessage = errorMsg;
@@ -204,12 +257,12 @@ public class LoginViewModel : ViewModelBase
             }
 
             // Validate response data
-            if (string.IsNullOrEmpty(response.Data.AccessToken) || 
+            if (string.IsNullOrEmpty(response.Data.AccessToken) ||
                 string.IsNullOrEmpty(response.Data.RefreshToken) ||
                 response.Data.User == null)
             {
                 _logger.LogWarning("Login response missing required data");
-                
+
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     ErrorMessage = "Lỗi dữ liệu từ server. Vui lòng thử lại.";
@@ -218,6 +271,20 @@ public class LoginViewModel : ViewModelBase
                 return;
             }
 
+            // // Check User Role (Only Admin or Government allowed)
+            // var role = response.Data.User.Role?.ToLower();
+            // if (role != "admin" && role != "government")
+            // {
+            //     _logger.LogWarning("Login denied for unauthorized role: {Role}", role);
+
+            //     await Dispatcher.UIThread.InvokeAsync(() =>
+            //     {
+            //         ErrorMessage = "Bạn không có quyền truy cập. Chỉ Admin hoặc Government mới được phép đăng nhập.";
+            //         IsLoading = false;
+            //     });
+            //     return;
+            // }
+
             // Save tokens
             _authService.SetAccessToken(response.Data.AccessToken);
             await _secureStorage.SaveAsync("refresh_token", response.Data.RefreshToken);
@@ -225,8 +292,8 @@ public class LoginViewModel : ViewModelBase
             // Store current user info for other parts of the app
             CurrentUser = response.Data.User;
             RemainingAttempts = 5;
-            
-            _logger.LogInformation("Login successful for user: {Username}", 
+
+            _logger.LogInformation("Login successful for user: {Username}",
                 Username);
             // Notify success on UI thread
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -237,30 +304,30 @@ public class LoginViewModel : ViewModelBase
         }
         catch (HttpRequestException httpEx)
         {
-            _logger.LogError(httpEx, "HTTP error during login: StatusCode={StatusCode}, Message={Message}", 
+            _logger.LogError(httpEx, "HTTP error during login: StatusCode={StatusCode}, Message={Message}",
                 httpEx.Data["StatusCode"] ?? "null", httpEx.Message);
-            
+
             // Extract status code and error code from exception Data
             var statusCode = httpEx.Data["StatusCode"] as int?;
             var errorCode = httpEx.Data["ErrorCode"] as string;
-            
+
             string errorMsg;
-            
+
             // Handle specific error codes from backend
             if (statusCode == 429 || errorCode == "LOGIN_ERROR")
             {
                 var minutesMatch = System.Text.RegularExpressions.Regex.Match(
                     httpEx.Message, @"sau (\d+) phút");
-                
+
                 if (minutesMatch.Success && int.TryParse(minutesMatch.Groups[1].Value, out int minutes))
                 {
                     // Calculate when account will be unlocked
                     _accountLockedUntil = DateTime.Now.AddMinutes(minutes);
-                    
+
                     // Display backend message with lockout details
                     errorMsg = $" {httpEx.Message}\n\n" +
                               $"Kiểm tra lại tên đăng nhập và mật khẩu, hoặc liên hệ quản trị viên nếu cần hỗ trợ.";
-                    
+
                     // Start countdown timer in background
                     _ = StartCountdownTimer();
                     RemainingAttempts = 0;
@@ -276,11 +343,11 @@ public class LoginViewModel : ViewModelBase
             {
                 // Unauthorized - wrong credentials
                 // Backend message: "Tên đăng nhập hoặc mật khẩu không chính xác. Còn X lần thử."
-                
+
                 // Check if message contains "Còn X lần thử"
                 var remainingMatch = System.Text.RegularExpressions.Regex.Match(
                     httpEx.Message, @"Còn (\d+) lần thử");
-                
+
                 if (remainingMatch.Success)
                 {
                     // Display backend message exactly as returned
@@ -307,7 +374,7 @@ public class LoginViewModel : ViewModelBase
                 // Network or other HTTP errors
                 errorMsg = $"Lỗi kết nối: {httpEx.Message}";
             }
-            
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 ErrorMessage = errorMsg;
@@ -316,12 +383,12 @@ public class LoginViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error during login: {Type} - {Message}", 
+            _logger.LogError(ex, "Unexpected error during login: {Type} - {Message}",
                 ex.GetType().Name, ex.Message);
-            
+
             // Handle different error types with user-friendly messages
             string errorMsg;
-            
+
             if (ex.Message.Contains("429") || ex.Message.Contains("Too Many Requests") || ex.Message.Contains("khóa"))
             {
                 // Display EXACT backend message - DO NOT override with generic text
@@ -372,7 +439,7 @@ public class LoginViewModel : ViewModelBase
                           "Liên hệ quản trị viên nếu cần hỗ trợ\n\n" +
                           $"Chi tiết kỹ thuật: {ex.GetType().Name} - {ex.Message}";
             }
-            
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 ErrorMessage = errorMsg;
@@ -384,7 +451,7 @@ public class LoginViewModel : ViewModelBase
     private async Task NavigateToForgotPasswordAsync()
     {
         _logger.LogInformation("Forgot password requested");
-        
+
         // Use navigation service
         await Task.Run(() =>
         {
@@ -400,23 +467,23 @@ public class LoginViewModel : ViewModelBase
             _navigationService.NavigateToRegister();
         });
     }
-    
+
     private async Task StartCountdownTimer()
     {
         // Cancel any existing countdown
         _countdownCancellation?.Cancel();
         _countdownCancellation = new CancellationTokenSource();
         var token = _countdownCancellation.Token;
-        
+
         try
         {
             while (_accountLockedUntil.HasValue && DateTime.Now < _accountLockedUntil.Value)
             {
                 if (token.IsCancellationRequested)
                     break;
-                
+
                 var remaining = _accountLockedUntil.Value - DateTime.Now;
-                
+
                 // Update UI on UI thread
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -429,17 +496,17 @@ public class LoginViewModel : ViewModelBase
                         CountdownMessage = $"⏱️ Còn {(int)remaining.TotalSeconds} giây";
                     }
                 });
-                
+
                 // Wait 1 second before next update
                 await Task.Delay(1000, token);
             }
-            
+
             // Countdown finished - clear error and countdown message
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 CountdownMessage = null;
                 _accountLockedUntil = null;
-                
+
                 // Optionally clear error message to allow retry
                 if (ErrorMessage?.Contains("khóa tạm thời") == true)
                 {
@@ -457,20 +524,18 @@ public class LoginViewModel : ViewModelBase
             _logger.LogError(ex, "Error in countdown timer");
         }
     }
-    
+
     protected new void ClearError()
     {
         // Cancel countdown timer when user starts typing or error is cleared
         _countdownCancellation?.Cancel();
         _countdownCancellation = null;
-        
+
         // Clear countdown message
         CountdownMessage = null;
         _accountLockedUntil = null;
-        
+
         // Call base implementation to clear ErrorMessage
         base.ClearError();
     }
 }
-
-

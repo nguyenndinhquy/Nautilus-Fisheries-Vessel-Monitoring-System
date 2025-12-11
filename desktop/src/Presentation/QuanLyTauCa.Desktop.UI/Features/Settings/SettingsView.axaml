@@ -2,10 +2,55 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="QuanLyTauCa.Desktop.UI.Features.Settings.SettingsView">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock FontSize="24" FontWeight="Bold">Cài Đặt</TextBlock>
-        <TextBlock Margin="0,10,0,0">Chức năng đang được phát triển...</TextBlock>
-    </StackPanel>
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Settings"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <TextBlock Grid.Row="0" Text="Cài đặt" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,24"/>
+
+        <StackPanel Grid.Row="1" Spacing="24">
+            <!-- Giao diện -->
+            <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="24">
+                <StackPanel Spacing="20">
+                    <TextBlock Text="Giao diện &amp; Ngôn ngữ" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                    
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="16">
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="Chế độ tối (Dark Mode)" FontWeight="Medium"/>
+                            <TextBlock Text="Chuyển đổi giao diện sang tông màu tối" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Row="0" Grid.Column="1" IsChecked="{Binding IsDarkMode}" OnContent="" OffContent=""/>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Ngôn ngữ" FontWeight="Medium"/>
+                        </StackPanel>
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="150"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Thông tin ứng dụng -->
+            <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="24">
+                <StackPanel Spacing="20">
+                    <TextBlock Text="Thông tin ứng dụng" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                    
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="16">
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="Phiên bản hiện tại" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding AppVersion}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                        <Button Grid.Row="0" Grid.Column="1" Command="{Binding CheckForUpdatesCommand}" Content="Kiểm tra cập nhật" Classes="Outline"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            
+            <Button Command="{Binding SaveSettingsCommand}" 
+                    Content="Lưu thay đổi" 
+                    Classes="Primary" 
+                    HorizontalAlignment="Right"
+                    Width="150"/>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -1,0 +1,45 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- Color Resources for High Contrast UI -->
+    <Style>
+        <Style.Resources>
+            <!-- Primary Colors - Ocean Blue Theme -->
+            <SolidColorBrush x:Key="PrimaryBlue" Color="#0284C7"/>
+            <SolidColorBrush x:Key="PrimaryBlueDark" Color="#0369A1"/>
+            <SolidColorBrush x:Key="PrimaryBlueLight" Color="#E0F2FE"/>
+            <SolidColorBrush x:Key="AccentCyan" Color="#06B6D4"/>
+            
+            <!-- Text Colors - High Contrast -->
+            <SolidColorBrush x:Key="TextPrimary" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="TextSecondary" Color="#4A5568"/>
+            <SolidColorBrush x:Key="TextTertiary" Color="#64748B"/>
+            <SolidColorBrush x:Key="TextOnPrimary" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="TextDisabled" Color="#94A3B8"/>
+            
+            <!-- Background Colors - Distinct Layers -->
+            <SolidColorBrush x:Key="BgPrimary" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="BgSecondary" Color="#F8FAFC"/>
+            <SolidColorBrush x:Key="BgTertiary" Color="#F1F5F9"/>
+            <SolidColorBrush x:Key="BgHover" Color="#E2E8F0"/>
+            <SolidColorBrush x:Key="BgDisabled" Color="#E5E7EB"/>
+            
+            <!-- Border Colors - Clear Separation -->
+            <SolidColorBrush x:Key="BorderPrimary" Color="#CBD5E1"/>
+            <SolidColorBrush x:Key="BorderSecondary" Color="#E2E8F0"/>
+            <SolidColorBrush x:Key="BorderFocus" Color="#0284C7"/>
+            <SolidColorBrush x:Key="BorderError" Color="#DC2626"/>
+            
+            <!-- Status Colors -->
+            <SolidColorBrush x:Key="StatusSuccess" Color="#059669"/>
+            <SolidColorBrush x:Key="StatusWarning" Color="#D97706"/>
+            <SolidColorBrush x:Key="StatusError" Color="#DC2626"/>
+            <SolidColorBrush x:Key="StatusInfo" Color="#0284C7"/>
+            
+            <!-- Gradient Colors for Branding -->
+            <Color x:Key="GradientStart">#0284C7</Color>
+            <Color x:Key="GradientEnd">#0369A1</Color>
+        </Style.Resources>
+    </Style>
+    
+</Styles>

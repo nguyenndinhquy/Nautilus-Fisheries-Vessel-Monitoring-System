@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.TripManagement"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripDetailView"
+             x:DataType="vm:TripDetailViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,24">
+            <Button Command="{Binding GoBackCommand}" 
+                    Background="Transparent" 
+                    BorderThickness="0"
+                    Margin="0,0,16,0">
+                <PathIcon Data="{StaticResource arrow_left_regular}" Foreground="{DynamicResource TextPrimary}"/>
+            </Button>
+            
+            <StackPanel Grid.Column="1" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Trip.TripCode}" 
+                               FontSize="24" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <Border Background="{DynamicResource StatusProcessingBg}" 
+                            CornerRadius="4" 
+                            Padding="8,4"
+                            IsVisible="{Binding Trip.Status, Converter={StaticResource StringEqualsConverter}, ConverterParameter=OnSea}">
+                        <TextBlock Text="Đang trên biển" Foreground="{DynamicResource StatusProcessing}" FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding Trip.VesselNumber}" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+
+            <Button Grid.Column="2" 
+                    Content="Kết thúc chuyến đi"
+                    Background="{DynamicResource StatusWarning}"
+                    Foreground="White"
+                    CornerRadius="6"/>
+        </Grid>
+
+        <!-- Content -->
+        <TabControl Grid.Row="1">
+            <!-- Tab 1: Thông tin chuyến đi -->
+            <TabItem Header="Thông tin chung" FontSize="16">
+                <Grid ColumnDefinitions="1*,1*" Margin="0,16,0,0">
+                    <StackPanel Grid.Column="0" Spacing="24" Margin="0,0,24,0">
+                        <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Hành trình" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Cảng xuất bến:" Width="150" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Trip.DeparturePort}" FontWeight="Medium"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Ngày xuất bến:" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Trip.DepartureDate, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" FontWeight="Medium"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Dự kiến về:" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Trip.ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontWeight="Medium"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="1" Spacing="24">
+                         <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Thuyền viên" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                <ItemsControl ItemsSource="{Binding CrewMembers}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Margin="0,4"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Nhật ký khai thác -->
+            <TabItem Header="Nhật ký khai thác" FontSize="16">
+                <Grid RowDefinitions="Auto,*" Margin="0,16,0,0">
+                    <Button Grid.Row="0" Command="{Binding AddCatchLogCommand}" Content="+ Ghi nhận mẻ lưới" Classes="Primary" HorizontalAlignment="Right" Margin="0,0,0,16"/>
+                    
+                    <Border Grid.Row="1" Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1">
+                        <DataGrid ItemsSource="{Binding CatchLogs}" 
+                                  AutoGenerateColumns="False" 
+                                  IsReadOnly="True"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Thời gian" Binding="{Binding Timestamp, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" Width="150"/>
+                                <DataGridTextColumn Header="Loài" Binding="{Binding Species}" Width="150"/>
+                                <DataGridTextColumn Header="Sản lượng (kg)" Binding="{Binding WeightKg}" Width="120"/>
+                                <DataGridTextColumn Header="Ghi chú" Binding="{Binding Note}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

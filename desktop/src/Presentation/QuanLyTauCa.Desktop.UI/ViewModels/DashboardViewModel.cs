@@ -89,7 +89,7 @@ public partial class DashboardViewModel : ObservableObject
         // Initialize navigation items
         NavigationItems = new ObservableCollection<NavigationItemViewModel>
         {
-            new("Trang chủ", IconProvider.Vessel, new AsyncRelayCommand(NavigateToHomeAsync)),
+            new("Trang chủ", IconProvider.Home, new AsyncRelayCommand(NavigateToHomeAsync)),
             new("Giám sát và bản đồ", IconProvider.Location, new AsyncRelayCommand(NavigateToMonitoringAndMapAsync)),
             new("Quản lý chuyến đi", IconProvider.FishingLog, new AsyncRelayCommand(NavigateToTripManagementAsync)),
             new("Quản lý tàu cá", IconProvider.Vessel, new AsyncRelayCommand(NavigateToVesselManagementAsync)),
@@ -180,13 +180,23 @@ public partial class DashboardViewModel : ObservableObject
     private async Task NavigateToTripManagementAsync()
     {
         _logger.LogInformation("Navigating to Trip Management");
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        await Dispatcher.UIThread.InvokeAsync(async () =>
         {
             try
             {
                 ErrorMessage = null;
-                var viewModel = _serviceProvider.GetRequiredService<TripManagementViewModel>();
-                CurrentView = new TripManagementView { DataContext = viewModel };
+                // Use ActivatorUtilities to inject services + manual navigation callback
+                var viewModel = ActivatorUtilities.CreateInstance<TripManagementViewModel>(_serviceProvider, 
+                    (Action<string>)NavigateToTripDetail,
+                    (Action)NavigateToCreateTrip);
+                
+                await viewModel.InitializeAsync();
+
+                var view = new TripManagementView
+                {
+                    DataContext = viewModel
+                };
+                CurrentView = view;
             }
             catch (Exception ex)
             {
@@ -196,16 +206,55 @@ public partial class DashboardViewModel : ObservableObject
         });
     }
 
-    private async Task NavigateToVesselManagementAsync()
+    private void NavigateToTripDetail(string tripId)
     {
-        _logger.LogInformation("Navigating to Vessel Management");
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        _logger.LogInformation($"Navigating to Trip Detail: {tripId}");
+        Dispatcher.UIThread.Post(async () =>
         {
             try
             {
                 ErrorMessage = null;
-                var viewModel = _serviceProvider.GetRequiredService<VesselListViewModel>();
+                var viewModel = new TripDetailViewModel(() => _ = NavigateToTripManagementAsync());
+                await viewModel.LoadTripAsync(tripId);
+
+                var view = new TripDetailView
+                {
+                    DataContext = viewModel
+                };
+
+                CurrentView = view;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to trip detail view");
+                ErrorMessage = $"Không thể mở chi tiết chuyến đi: {ex.Message}";
+            }
+        });
+    }
+
+    private void NavigateToCreateTrip()
+    {
+        // Placeholder for Create Trip navigation
+        _logger.LogInformation("Navigating to Create Trip (Placeholder)");
+    }
+
+    private async Task NavigateToVesselManagementAsync()
+    {
+        _logger.LogInformation("Navigating to Vessel Management");
+        await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                ErrorMessage = null;
+                // Use ActivatorUtilities to inject services + manual navigation callback
+                var viewModel = ActivatorUtilities.CreateInstance<VesselListViewModel>(_serviceProvider, 
+                    (Action<string>)NavigateToVesselDetail);
+                
                 viewModel.SetCurrentUserRole(_currentUserRoleCode);
+                
+                // Initialize the view model to load data
+                await viewModel.InitializeAsync();
+
                 var view = new VesselListView
                 {
                     DataContext = viewModel
@@ -217,6 +266,32 @@ public partial class DashboardViewModel : ObservableObject
             {
                 _logger.LogError(ex, "Failed to navigate to vessel list view");
                 ErrorMessage = $"Không thể mở trang tàu cá: {ex.Message}";
+            }
+        });
+    }
+
+    private void NavigateToVesselDetail(string vesselId)
+    {
+        _logger.LogInformation($"Navigating to Vessel Detail: {vesselId}");
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = new VesselDetailViewModel(() => _ = NavigateToVesselManagementAsync());
+                await viewModel.LoadVesselAsync(vesselId);
+
+                var view = new VesselDetailView
+                {
+                    DataContext = viewModel
+                };
+
+                CurrentView = view;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to vessel detail view");
+                ErrorMessage = $"Không thể mở chi tiết tàu: {ex.Message}";
             }
         });
     }

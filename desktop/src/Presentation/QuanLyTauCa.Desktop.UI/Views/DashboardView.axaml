@@ -19,7 +19,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar Navigation -->
-        <Border Grid.Column="0" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="White" BorderBrush="{DynamicResource BorderSecondary}" BorderThickness="0,0,1,0">
             <StackPanel Spacing="5" Margin="0,20,0,0">
                 <!-- Header with Avatar Menu -->
                 <StackPanel Margin="20,0,20,20" Spacing="10" HorizontalAlignment="Center" TextBlock.TextAlignment="Center">
@@ -41,18 +41,18 @@
                                         <!-- Edit Profile Button -->
                                         <Button Classes="menu-item" Command="{Binding EditProfileCommand}" Padding="12,10">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                <Path Fill="{DynamicResource TextSecondary}" Width="18" Height="18" VerticalAlignment="Center"
                                                       Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/>
                                                 <TextBlock Text="Chỉnh sửa thông tin cá nhân" FontSize="14" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         
-                                        <Separator Height="1" Background="#E5E7EB"/>
+                                        <Separator Height="1" Background="{DynamicResource BorderSecondary}"/>
                                         
                                         <!-- Change Password Button -->
                                         <Button Classes="menu-item" Command="{Binding ChangePasswordCommand}" Padding="12,10">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                <Path Fill="{DynamicResource TextSecondary}" Width="18" Height="18" VerticalAlignment="Center"
                                                       Data="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/>
                                                 <TextBlock Text="Đổi mật khẩu" FontSize="14" VerticalAlignment="Center"/>
                                             </StackPanel>
@@ -66,13 +66,13 @@
                                                 Padding="12,10"
                                                 IsVisible="{Binding CanManageManagedUsers}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <Path Fill="#4B5563" Width="18" Height="18" VerticalAlignment="Center"
+                                                <Path Fill="{DynamicResource TextSecondary}" Width="18" Height="18" VerticalAlignment="Center"
                                                       Data="M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z"/>
                                                 <TextBlock Text="Đăng ký người dùng" FontSize="14" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         
-                                        <Separator Height="1" Background="#E5E7EB"/>
+                                        <Separator Height="1" Background="{DynamicResource BorderSecondary}"/>
                                         
                                         <!-- Logout Button (red accent) -->
                                         <Button Classes="menu-item" Command="{Binding LogoutCommand}" Padding="12,10">
@@ -91,14 +91,14 @@
                         <Border Width="64" Height="64" 
                                 CornerRadius="32" 
                                 ClipToBounds="True"
-                                Background="#E5E7EB">
+                                Background="{DynamicResource BgTertiary}">
                             <Panel>
                                 <!-- Show avatar if exists, otherwise show placeholder icon -->
                                 <Image Source="{Binding AvatarUrl}" 
                                        Stretch="UniformToFill"
                                        IsVisible="{Binding AvatarUrl, Converter={StaticResource StringIsNullOrEmpty}}"/>
                                 
-                                <Path Fill="#6B7280" 
+                                <Path Fill="{DynamicResource TextTertiary}" 
                                       Width="32" Height="32"
                                       HorizontalAlignment="Center"
                                       VerticalAlignment="Center"
@@ -108,12 +108,12 @@
                         </Border>
                     </Button>
                     
-                    <TextBlock Text="{Binding CurrentUsername}" FontSize="16" FontWeight="Bold" Foreground="#111827"/>
-                    <TextBlock Text="{Binding CurrentUserEmail}" FontSize="12" Foreground="#6B7280"/>
-                    <TextBlock Text="{Binding CurrentUserRole}" FontSize="11" Foreground="#2563EB" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding CurrentUsername}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="{Binding CurrentUserEmail}" FontSize="12" Foreground="{DynamicResource TextTertiary}"/>
+                    <TextBlock Text="{Binding CurrentUserRole}" FontSize="11" Foreground="{DynamicResource PrimaryBlue}" FontWeight="SemiBold"/>
                 </StackPanel>
 
-                <Separator Background="#E5E7EB" Margin="10,0"/>
+                <Separator Background="{DynamicResource BorderSecondary}" Margin="10,0"/>
 
                 <!-- Main Menu Items -->
                 <ListBox ItemsSource="{Binding NavigationItems}"
@@ -132,7 +132,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <Separator Background="#E5E7EB" Margin="10,10"/>
+                <Separator Background="{DynamicResource BorderSecondary}" Margin="10,10"/>
 
                 <!-- Footer Menu Items -->
                 <ListBox ItemsSource="{Binding FooterNavigationItems}"
@@ -155,7 +155,7 @@
         </Border>
 
         <!-- Main Content Area -->
-        <Border Grid.Column="1" Background="#F8F9FA">
+        <Border Grid.Column="1" Background="{DynamicResource BgSecondary}">
             <ContentControl Content="{Binding CurrentView}"/>
         </Border>
     </Grid>
@@ -166,23 +166,23 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Margin" Value="0,2"/>
-            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
         </Style>
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#F3F4F6"/>
+            <Setter Property="Background" Value="{DynamicResource BgHover}"/>
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#DBEAFE"/>
+            <Setter Property="Background" Value="{DynamicResource PrimaryBlueLight}"/>
         </Style>
         <Style Selector="ListBoxItem:selected TextBlock">
-            <Setter Property="Foreground" Value="#1E40AF"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBlueDark}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="ListBoxItem:selected Path">
-            <Setter Property="Fill" Value="#1E40AF"/>
+            <Setter Property="Fill" Value="{DynamicResource PrimaryBlueDark}"/>
         </Style>
         <Style Selector="ListBoxItem Path">
-            <Setter Property="Fill" Value="#6B7280"/>
+            <Setter Property="Fill" Value="{DynamicResource TextTertiary}"/>
         </Style>
         
         <!-- Avatar Menu Styles -->

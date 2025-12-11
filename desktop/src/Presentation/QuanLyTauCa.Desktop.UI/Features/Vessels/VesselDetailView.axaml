@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Vessels"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Vessels.VesselDetailView"
+             x:DataType="vm:VesselDetailViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,24">
+            <Button Command="{Binding GoBackCommand}" 
+                    Background="Transparent" 
+                    BorderThickness="0"
+                    Margin="0,0,16,0">
+                <PathIcon Data="{StaticResource arrow_left_regular}" Foreground="{DynamicResource TextPrimary}"/>
+            </Button>
+            
+            <StackPanel Grid.Column="1" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Vessel.Name}" 
+                               FontSize="24" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <Border Background="{DynamicResource StatusSuccessBg}" 
+                            CornerRadius="4" 
+                            Padding="8,4"
+                            IsVisible="{Binding Vessel.Status, Converter={StaticResource StringEqualsConverter}, ConverterParameter=ACTIVE}">
+                        <TextBlock Text="Đang hoạt động" Foreground="{DynamicResource StatusSuccess}" FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding Vessel.RegistrationNumber}" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+
+            <Button Grid.Column="2" 
+                    Command="{Binding EditVesselCommand}"
+                    Content="Chỉnh sửa"
+                    Background="{DynamicResource PrimaryBlue}"
+                    Foreground="White"
+                    CornerRadius="6"/>
+        </Grid>
+
+        <!-- Content -->
+        <TabControl Grid.Row="1">
+            <!-- Tab 1: Thông tin chung -->
+            <TabItem Header="Thông tin chung" FontSize="16">
+                <ScrollViewer>
+                    <Grid ColumnDefinitions="1*,1*" Margin="0,16,0,0">
+                        <!-- Cột trái: Thông số kỹ thuật -->
+                        <StackPanel Grid.Column="0" Spacing="24" Margin="0,0,24,0">
+                            <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                                <StackPanel Spacing="16">
+                                    <TextBlock Text="Thông số kỹ thuật" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                    
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Loại tàu:" Width="150" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Vessel.VesselType}" FontWeight="Medium"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Chiều dài:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Vessel.Length, StringFormat='{}{0} m'}" FontWeight="Medium"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Chiều rộng:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Vessel.Width, StringFormat='{}{0} m'}" FontWeight="Medium"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Công suất máy:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Vessel.EnginePower, StringFormat='{}{0} CV'}" FontWeight="Medium"/>
+                                        
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Năm đóng:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Vessel.BuildYear}" FontWeight="Medium"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                                <StackPanel Spacing="16">
+                                    <TextBlock Text="Thiết bị VMS" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                    
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="12">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mã thiết bị:" Width="150" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Vessel.VmsDeviceId}" FontWeight="Medium"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Trạng thái:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Vessel.VmsStatus}" FontWeight="Medium" Foreground="{DynamicResource StatusSuccess}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Cột phải: Chủ sở hữu & Đăng ký -->
+                        <StackPanel Grid.Column="1" Spacing="24">
+                            <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                                <StackPanel Spacing="16">
+                                    <TextBlock Text="Chủ sở hữu" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                    
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Họ và tên:" Width="150" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Vessel.OwnerName}" FontWeight="Medium"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Số điện thoại:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Vessel.OwnerPhone}" FontWeight="Medium"/>
+                                        
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Cảng đăng ký:" Foreground="{DynamicResource TextSecondary}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Vessel.HomePort}" FontWeight="Medium"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Giấy tờ -->
+            <TabItem Header="Giấy tờ &amp; Đăng kiểm" FontSize="16">
+                <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Margin="0,16,0,0">
+                    <ItemsControl ItemsSource="{Binding Licenses}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="0,0,0,1" Padding="16">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <PathIcon Grid.Column="0" Data="{StaticResource document_regular}" Foreground="{DynamicResource PrimaryBlue}" Margin="0,0,16,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="2" Content="Xem" Classes="Outline" FontSize="12"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 3: Lịch sử -->
+            <TabItem Header="Lịch sử" FontSize="16">
+                <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Margin="0,16,0,0">
+                    <ItemsControl ItemsSource="{Binding History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="0,0,0,1" Padding="16">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource TextSecondary}" Margin="0,0,16,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

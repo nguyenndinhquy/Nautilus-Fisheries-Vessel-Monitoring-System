@@ -1,12 +1,12 @@
 using Avalonia.Controls;
+using Avalonia.Markup.Xaml;
 
-namespace QuanLyTauCa.Desktop.UI.Features.Settings
+namespace QuanLyTauCa.Desktop.UI.Features.Settings;
+
+public partial class SettingsView : UserControl
 {
-    public partial class SettingsView : UserControl
+    public SettingsView()
     {
-        public SettingsView()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }

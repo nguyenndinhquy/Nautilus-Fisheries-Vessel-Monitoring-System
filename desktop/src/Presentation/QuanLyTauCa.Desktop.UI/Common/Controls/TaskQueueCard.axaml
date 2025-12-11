@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:QuanLyTauCa.Desktop.UI.Common.Controls"
+             mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="120"
+             x:Class="QuanLyTauCa.Desktop.UI.Common.Controls.TaskQueueCard"
+             x:Name="Root">
+    
+    <!-- Task Queue Card Component -->
+    <Border Background="White"
+            BorderBrush="{DynamicResource BorderPrimary}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="16">
+        
+        <Grid RowDefinitions="Auto,*">
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding #Root.Title}"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="{Binding #Root.Description}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextTertiary}"
+                               Margin="0,2,0,0"/>
+                </StackPanel>
+                
+                <!-- Count Badge -->
+                <Border Grid.Column="1"
+                        Background="{Binding #Root.CountBackground}"
+                        CornerRadius="12"
+                        Padding="12,6"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding #Root.Count}"
+                               FontSize="14"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+                </Border>
+            </Grid>
+            
+            <!-- Content -->
+            <ContentPresenter Grid.Row="1" 
+                            Content="{Binding #Root.CardContent}"/>
+        </Grid>
+    </Border>
+</UserControl>

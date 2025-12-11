@@ -1,0 +1,81 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- Override TextBox to remove all focus/hover effects -->
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource PrimaryBlue}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryBlueLight}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource PrimaryBlue}"/>
+        <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    
+    <Style Selector="TextBox:focus">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderFocus}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    
+    <Style Selector="TextBox:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+    </Style>
+    
+    <!-- Fix for the inner border in Fluent Theme -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderFocus}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+    </Style>
+    
+    <!-- Override Button to prevent color changes -->
+    <Style Selector="Button">
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    
+    <Style Selector="Button:pointerover">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="Button:pressed">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="Button:focus">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <!-- Override ToggleButton -->
+    <Style Selector="ToggleButton">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:pointerover">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:pressed">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:checked">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+</Styles>

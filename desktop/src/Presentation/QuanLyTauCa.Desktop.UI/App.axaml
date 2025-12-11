@@ -11,5 +11,7 @@
   
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://QuanLyTauCa.Desktop.UI/Styles/Colors.axaml"/>
+        <StyleInclude Source="avares://QuanLyTauCa.Desktop.UI/Styles/CustomControls.axaml"/>
     </Application.Styles>
 </Application>

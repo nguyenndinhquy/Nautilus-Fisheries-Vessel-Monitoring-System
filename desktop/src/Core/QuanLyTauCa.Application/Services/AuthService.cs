@@ -70,7 +70,7 @@ namespace QuanLyTauCa.Application.Services
         {
             _logger.LogInformation("Requesting password reset for email: {Email}", email);
             var response = await _apiClient.PostAsync<GenericApiResponse>(
-                "api/auth/forgot-password", // Assuming this is the endpoint
+                "api/auth/forgot-password", 
                 new { email = email },
                 cancellationToken
             );

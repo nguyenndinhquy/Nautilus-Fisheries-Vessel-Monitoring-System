@@ -35,12 +35,12 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Spacing="5">
-                    <TextBlock Text="Danh Sách Tàu Cá"
+                    <TextBlock Text="Danh S�ch T�u C�"
                                FontSize="26"
                                FontWeight="Bold"
                                Margin="10, 0"
                                Foreground="#212529"/>
-                    <TextBlock Text="Quản lý và theo dõi thông tin tàu cá đăng ký"
+                    <TextBlock Text="Qu?n l� v� theo d�i th�ng tin t�u c� ??ng k�"
                                FontSize="13"
                                Margin="10, 0"
                                Foreground="#6C757D"/>
@@ -65,7 +65,7 @@
                                   Height="16"
                                   VerticalAlignment="Center"
                                   Data="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
-                            <TextBlock Text="Thêm tàu mới"
+                            <TextBlock Text="Th�m t�u m?i"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"
                                        HorizontalAlignment="Left"/>
@@ -85,7 +85,7 @@
                                   Height="16"
                                   VerticalAlignment="Center"
                                   Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/>
-                            <TextBlock Text="Làm mới"
+                            <TextBlock Text="L�m m?i"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
                         </StackPanel>
@@ -112,7 +112,7 @@
                       ColumnSpacing="12">
                     <TextBox Grid.Column="0"
                              Text="{Binding SearchQuery}"
-                             Watermark="Tìm kiếm tên tàu, mã đăng ký, thuyền trưởng..."
+                             Watermark="T�m ki?m t�n t�u, m� ??ng k�, thuy?n tr??ng..."
                              Height="40"
                              Padding="12,0"
                              CornerRadius="6"
@@ -159,7 +159,7 @@
                             Foreground="White"
                             BorderThickness="0"
                             Cursor="Hand"
-                            ToolTip.Tip="Làm mới">
+                            ToolTip.Tip="L�m m?i">
                         <Path Fill="White"
                               Width="20"
                               Height="20"
@@ -200,7 +200,7 @@
                                             Orientation="Horizontal"
                                             Spacing="8"
                                             VerticalAlignment="Center">
-                                    <TextBlock Text="Hiển thị"
+                                    <TextBlock Text="Hi?n th?"
                                                Foreground="#6C757D"
                                                VerticalAlignment="Center"/>
                                     <ComboBox ItemsSource="{Binding ItemsPerPageOptions}"
@@ -209,7 +209,7 @@
                                               Height="32"
                                               Padding="8,0"
                                               VerticalAlignment="Center"/>
-                                    <TextBlock Text="tàu/trang"
+                                    <TextBlock Text="t�u/trang"
                                                Foreground="#6C757D"
                                                VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -220,7 +220,7 @@
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center">
                                     <Button Command="{Binding PreviousPageCommand}"
-                                            Content="◀ Trước"
+                                            Content="? Tr??c"
                                             Height="36"
                                             Padding="16,0"
                                             CornerRadius="6"
@@ -240,12 +240,12 @@
                                             <DataTemplate>
                                                 <Button Classes="page-button"
                                                         Content="{Binding}"
-                                                        Command="{Binding DataContext.GoToPageCommand, ElementName=Root}"
+                                                        Command="{Binding GoToPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}">
                                                     <Button.Tag>
                                                         <MultiBinding Converter="{StaticResource PageIsActiveConverter}">
                                                             <Binding/>
-                                                            <Binding Path="DataContext.CurrentPage" ElementName="Root"/>
+                                                            <Binding Path="CurrentPage" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
                                                         </MultiBinding>
                                                     </Button.Tag>
                                                 </Button>
@@ -253,7 +253,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <Button Command="{Binding NextPageCommand}"
-                                            Content="Sau ▶"
+                                            Content="Sau ?"
                                             Height="36"
                                             Padding="16,0"
                                             CornerRadius="6"
@@ -313,7 +313,7 @@
                         <ProgressBar Width="200"
                                      Height="6"
                                      IsIndeterminate="True"/>
-                        <TextBlock Text="Đang tải dữ liệu tàu..."
+                        <TextBlock Text="?ang t?i d? li?u t�u..."
                                    FontSize="14"
                                    Foreground="#6C757D"/>
                     </StackPanel>
@@ -335,14 +335,14 @@
                               Width="64"
                               Height="64"
                               Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,6V13H13V6H11M11,15V17H13V15H11Z"/>
-                        <TextBlock Text="Không tìm thấy tàu nào phù hợp với bộ lọc hiện tại."
+                        <TextBlock Text="Kh�ng t�m th?y t�u n�o ph� h?p v?i b? l?c hi?n t?i."
                                    FontSize="14"
                                    Foreground="#495057"
                                    TextAlignment="Center"
                                    TextWrapping="Wrap"
                                    Width="320"/>
                         <Button Command="{Binding RefreshCommand}"
-                                Content="Tải lại dữ liệu"
+                                Content="T?i l?i d? li?u"
                                 Height="36"
                                 Padding="20,0"
                                 CornerRadius="6"
@@ -376,7 +376,7 @@
                                        VerticalAlignment="Center"/>
                         </StackPanel>
                         <Button Command="{Binding LoadVesselsCommand}"
-                                Content="Thử lại"
+                                Content="Th? l?i"
                                 Background="#DC3545"
                                 Foreground="White"
                                 Height="36"

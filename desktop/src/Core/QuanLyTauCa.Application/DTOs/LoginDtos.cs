@@ -5,8 +5,19 @@ namespace QuanLyTauCa.Application.DTOs
 {
     public class LoginRequest
     {
-        public string Username { get; set; } = "";
+        [JsonPropertyName("username")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Username { get; set; }
+
+        [JsonPropertyName("email")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Email { get; set; }
+
+        [JsonPropertyName("password")]
         public string Password { get; set; } = "";
+
+        [JsonPropertyName("rememberMe")]
+        public bool? RememberMe { get; set; }
     }
 
     public class LoginResponse

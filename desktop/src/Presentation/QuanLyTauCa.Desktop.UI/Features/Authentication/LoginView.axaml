@@ -18,8 +18,8 @@
         <Border Grid.Column="0">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Color="#00A8E8" Offset="0"/>
-                    <GradientStop Color="#007EA7" Offset="1"/>
+                    <GradientStop Color="{DynamicResource GradientStart}" Offset="0"/>
+                    <GradientStop Color="{DynamicResource GradientEnd}" Offset="1"/>
                 </LinearGradientBrush>
             </Border.Background>
             
@@ -87,30 +87,25 @@
                     <TextBlock Text="Đăng Nhập"
                               FontSize="32"
                               FontWeight="Bold"
-                              Foreground="#1A1A1A"
+                              Foreground="{DynamicResource TextPrimary}"
                               HorizontalAlignment="Left"/>
                     <TextBlock Text="Truy cập hệ thống giám sát và quản lý tàu cá"
                               FontSize="14"
-                              Foreground="#666666"
+                              Foreground="{DynamicResource TextSecondary}"
                               HorizontalAlignment="Left"
                               TextWrapping="Wrap"/>
                 </StackPanel>
                 
                 <!-- Username Field -->
                 <StackPanel Spacing="8">
-                    <TextBlock Text="Tên đăng nhập"
+                    <TextBlock Text="Tên đăng nhập hoặc Email"
                               FontSize="14"
                               FontWeight="SemiBold"
-                              Foreground="#333333"/>
-                    <Border BorderBrush="#DDDDDD"
+                              Foreground="{DynamicResource TextPrimary}"/>
+                    <Border BorderBrush="{DynamicResource BorderPrimary}"
                            BorderThickness="1.5"
                            CornerRadius="8"
                            Background="White">
-                        <Border.Styles>
-                            <Style Selector="Border:pointerover">
-                                <Setter Property="BorderBrush" Value="#00A8E8"/>
-                            </Style>
-                        </Border.Styles>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -120,8 +115,8 @@
                             <!-- Icon -->
                             <Border Grid.Column="0" 
                                    Width="44"
-                                   Background="#F5F5F5">
-                                <Path Fill="#666666"
+                                   Background="{DynamicResource BgTertiary}">
+                                <Path Fill="{DynamicResource TextTertiary}"
                                       Width="20" Height="20"
                                       VerticalAlignment="Center"
                                       HorizontalAlignment="Center"
@@ -131,7 +126,7 @@
                 <TextBox x:Name="UsernameTextBox"
                     Grid.Column="1"
                     Text="{Binding Username, Mode=TwoWay}"
-                                    Watermark="Nhập tên đăng nhập..."
+                                    Watermark="Nhập tên đăng nhập hoặc email..."
                                     FontSize="14"
                                     BorderThickness="0"
                                     Background="Transparent"
@@ -147,16 +142,11 @@
                     <TextBlock Text="Mật khẩu"
                               FontSize="14"
                               FontWeight="SemiBold"
-                              Foreground="#333333"/>
-                    <Border BorderBrush="#DDDDDD"
+                              Foreground="{DynamicResource TextPrimary}"/>
+                    <Border BorderBrush="{DynamicResource BorderPrimary}"
                            BorderThickness="1.5"
                            CornerRadius="8"
                            Background="White">
-                        <Border.Styles>
-                            <Style Selector="Border:pointerover">
-                                <Setter Property="BorderBrush" Value="#00A8E8"/>
-                            </Style>
-                        </Border.Styles>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -167,8 +157,8 @@
                             <!-- Lock Icon -->
                             <Border Grid.Column="0" 
                                    Width="44"
-                                   Background="#F5F5F5">
-                                <Path Fill="#666666"
+                                   Background="{DynamicResource BgTertiary}">
+                                <Path Fill="{DynamicResource TextTertiary}"
                                       Width="20" Height="20"
                                       VerticalAlignment="Center"
                                       HorizontalAlignment="Center"
@@ -190,21 +180,18 @@
                             <!-- Eye Icon -->
                             <ToggleButton Grid.Column="2"
                                           Width="44"
-                                          Background="Transparent"
+                                          Background= "White"
                                           BorderThickness="0"
                                           Cursor="Hand"
                                           Focusable="False"
                                           IsChecked="{Binding IsPasswordVisible, Mode=TwoWay}">
                                 <ToggleButton.Styles>
-                                    <Style Selector="ToggleButton:pointerover">
-                                        <Setter Property="Background" Value="#F2F4F8"/>
-                                    </Style>
                                     <Style Selector="ToggleButton:checked Path#PasswordEyeIcon">
                                         <Setter Property="Data" Value="M2,5.27L3.28,4L20,20.72L18.73,22L15.73,19.04C14.53,19.35 13.29,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.64,10.37 2.61,8.92 3.81,7.73L2,5.27M12,7A5,5 0 0,1 17,12C17,12.5 16.92,12.96 16.78,13.39L14.69,11.3C14.5,10.55 14.18,9.86 13.73,9.27L12,7.54M12,4.5C17,4.5 21.27,7.61 23,12C22.32,13.69 21.28,15.19 19.95,16.37L18.54,14.96C19.25,14.22 19.87,13.36 20.36,12.42C18.82,9.32 15.59,7.11 12,7.11C10.69,7.11 9.43,7.37 8.29,7.84L5.82,5.37C7.42,4.65 9.17,4.5 12,4.5Z"/>
                                     </Style>
                                 </ToggleButton.Styles>
                                 <Path x:Name="PasswordEyeIcon"
-                                      Fill="#999999"
+                                      Fill="{DynamicResource TextTertiary}"
                                       Width="20"
                                       Height="20"
                                       HorizontalAlignment="Center"
@@ -215,19 +202,29 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Forgot Password Link -->
-                <Button Classes="text-link"
-                       Command="{Binding ForgotPasswordCommand}"
-                       HorizontalAlignment="Right"
-                       Margin="0,-15,0,0"
-                       Background="Transparent"
-                       BorderThickness="0"
-                       Cursor="Hand">
-                    <TextBlock Text="Quên mật khẩu?"
-                              FontSize="13"
-                              Foreground="#00A8E8"
-                              TextDecorations="Underline"/>
-                </Button>
+                <!-- Remember Me & Forgot Password -->
+                <Grid ColumnDefinitions="*,Auto"
+                      Margin="0,-15,0,0"
+                      VerticalAlignment="Center">
+                    <CheckBox Content="Ghi nhớ đăng nhập"
+                              IsChecked="{Binding RememberMe, Mode=TwoWay}"
+                              VerticalAlignment="Center"
+                              Foreground="{DynamicResource TextSecondary}"
+                              FontSize="13"/>
+                    
+                    <Button Grid.Column="1"
+                            Classes="text-link"
+                            Command="{Binding ForgotPasswordCommand}"
+                            HorizontalAlignment="Right"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand">
+                        <TextBlock Text="Quên mật khẩu?"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource PrimaryBlue}"
+                                   TextDecorations="Underline"/>
+                    </Button>
+                </Grid>
                 
                 <!-- Error Message -->
                 <Border Background="#FFEBEE"
@@ -243,7 +240,7 @@
                               Margin="0,2,0,0"
                               Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
                         <TextBlock Text="{Binding ErrorMessage}"
-                                  Foreground="#C62828"
+                                  Foreground="{DynamicResource StatusError}"
                                   FontSize="13"
                                   TextWrapping="Wrap"
                                   MaxWidth="380"
@@ -301,26 +298,25 @@
                        Margin="0,10,0,0">
                     <Button.Styles>
                         <Style Selector="Button">
-                            <Setter Property="Background" Value="#00A8E8"/>
-                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="Background" Value="{DynamicResource PrimaryBlue}"/>
                             <Setter Property="BorderThickness" Value="0"/>
                             <Setter Property="Cursor" Value="Hand"/>
                             <Setter Property="FontSize" Value="16"/>
                             <Setter Property="FontWeight" Value="Bold"/>
                         </Style>
                         <Style Selector="Button:pointerover">
-                            <Setter Property="Background" Value="#0288D1"/>
+                            <Setter Property="Background" Value="{DynamicResource PrimaryBlueDark}"/>
                         </Style>
                         <Style Selector="Button:pressed">
-                            <Setter Property="Background" Value="#01579B"/>
+                            <Setter Property="Background" Value="{DynamicResource PrimaryBlueDark}"/>
                         </Style>
                         <Style Selector="Button:disabled">
-                            <Setter Property="Background" Value="#E0E0E0"/>
-                            <Setter Property="Foreground" Value="#9E9E9E"/>
+                            <Setter Property="Background" Value="{DynamicResource BgDisabled}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextDisabled}"/>
                             <Setter Property="Cursor" Value="Arrow"/>
                         </Style>
                     </Button.Styles>
-                    <TextBlock Text="ĐĂNG NHẬP" VerticalAlignment="Center"/>
+                    <TextBlock Text="ĐĂNG NHẬP" VerticalAlignment="Center" Foreground="White"/>
                 </Button>
                 
                 <!-- Register Button -->
@@ -329,19 +325,14 @@
                        Height="50"
                        CornerRadius="8"
                        Background="Transparent"
-                       BorderBrush="#00A8E8"
+                       BorderBrush="{DynamicResource PrimaryBlue}"
                        BorderThickness="1.5"
-                       Foreground="#00A8E8"
                        FontSize="16"
-                       FontWeight="SemiBold"
+                       FontWeight="Bold"
                        Cursor="Hand"
+                       VerticalAlignment="Center"
                        HorizontalContentAlignment="Center">
-                    <Button.Styles>
-                        <Style Selector="Button:pointerover">
-                            <Setter Property="Background" Value="#E3F2FD"/>
-                        </Style>
-                    </Button.Styles>
-                    <TextBlock Text="ĐĂNG KÝ"/>
+                    <TextBlock Text="ĐĂNG KÝ" Foreground="{DynamicResource PrimaryBlue}"/>
                 </Button>
                 
                 <!-- Loading Indicator -->
@@ -351,10 +342,10 @@
                     <ProgressBar IsIndeterminate="True"
                                 Width="300"
                                 Height="3"
-                                Foreground="#00A8E8"/>
+                                Foreground="{DynamicResource PrimaryBlue}"/>
                     <TextBlock Text="Đang xác thực..."
                               FontSize="13"
-                              Foreground="#666666"
+                              Foreground="{DynamicResource TextSecondary}"
                               HorizontalAlignment="Center"/>
                 </StackPanel>
             </StackPanel>

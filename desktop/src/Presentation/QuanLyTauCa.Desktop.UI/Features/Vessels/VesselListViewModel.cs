@@ -499,7 +499,7 @@ namespace QuanLyTauCa.Desktop.UI.Features.Vessels
                         Debug.WriteLine($"[VesselListViewModel] After ReplaceVesselCollection - _vessels count: {_vessels.Count}");
                         _logging.LogInformation("[DEBUG] After ReplaceVesselCollection - _vessels count: {Count}", _vessels.Count);
 
-                        if (pagination != null)
+                        if (pagination?.Pagination != null)
                         {
                             _logging.LogInformation("[DEBUG] Setting pagination from service response");
                             ItemsPerPage = pagination.Pagination.Limit;
