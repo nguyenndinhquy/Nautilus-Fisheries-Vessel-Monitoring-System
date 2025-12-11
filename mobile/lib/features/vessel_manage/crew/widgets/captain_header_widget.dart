@@ -237,7 +237,7 @@ class CaptainHeaderWidget extends StatelessWidget {
                 const SizedBox(height: 8),
                 // Name
                 Text(
-                  captain!.fullName,
+                  captain!.fullName ?? 'Thuyền trưởng',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -246,13 +246,13 @@ class CaptainHeaderWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 // Phone
-                if (captain!.phoneNumber != null)
+                if (captain!.phone != null)
                   Row(
                     children: [
                       const Icon(Icons.phone, color: Colors.white, size: 14),
                       const SizedBox(width: 6),
                       Text(
-                        captain!.phoneNumber!,
+                        captain!.phone!,
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.9),
                           fontSize: 14,

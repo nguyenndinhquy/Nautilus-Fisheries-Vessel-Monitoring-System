@@ -11,8 +11,8 @@ class TripRepository {
   TripRepository({
     required TripApi tripApi,
     required DatabaseHelper databaseHelper,
-  })  : _tripApi = tripApi,
-        _databaseHelper = databaseHelper;
+  }) : _tripApi = tripApi,
+       _databaseHelper = databaseHelper;
 
   /// Get trips with offline-first approach
   /// 1. Return cached data from SQLite immediately
@@ -56,9 +56,22 @@ class TripRepository {
       final response = await _tripApi.getMyTripsPlanning();
 
       if (response.statusCode == 200) {
-        final data = response.data['data'] as List;
-        final apiTrips = data.map((json) => TripModel.fromJson(json)).toList();
+        // ✅ FIX: Handle {items, total} response structure
+        final rawData = response.data['data'];
+        List<dynamic> listJson = [];
 
+        if (rawData is Map && rawData['items'] != null) {
+          // Response has pagination: {items: [...], total: 5}
+          listJson = rawData['items'];
+          print('📊 Total trips available: ${rawData['total']}');
+        } else if (rawData is List) {
+          // Response is direct list (fallback for old API)
+          listJson = rawData;
+        }
+
+        final apiTrips = listJson
+            .map((json) => TripModel.fromJson(json))
+            .toList();
         print('✅ Fetched ${apiTrips.length} trips from API');
 
         // Update local database
@@ -90,7 +103,9 @@ class TripRepository {
 
     try {
       // Try to call API first
-      final response = await _tripApi.createTripPlanning(trip.toJsonForCreate());
+      final response = await _tripApi.createTripPlanning(
+        trip.toJsonForCreate(),
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         // Success! Parse server response
@@ -132,7 +147,8 @@ class TripRepository {
         return {
           'success': true,
           'trip': offlineTrip,
-          'message': 'Không có kết nối. Chuyến đi đã được lưu và sẽ đồng bộ khi có mạng.',
+          'message':
+              'Không có kết nối. Chuyến đi đã được lưu và sẽ đồng bộ khi có mạng.',
           'isOffline': true,
         };
       } else {
@@ -181,7 +197,9 @@ class TripRepository {
 
         try {
           // Try to create on server
-          final response = await _tripApi.createTripPlanning(trip.toJsonForCreate());
+          final response = await _tripApi.createTripPlanning(
+            trip.toJsonForCreate(),
+          );
 
           if (response.statusCode == 200 || response.statusCode == 201) {
             final serverData = response.data['data'];
@@ -224,10 +242,7 @@ class TripRepository {
           'message': 'Cập nhật thành công',
         };
       } else {
-        return {
-          'success': false,
-          'message': 'Cập nhật thất bại',
-        };
+        return {'success': false, 'message': 'Cập nhật thất bại'};
       }
     } on DioException catch (e) {
       String errorMessage = 'Lỗi kết nối';
@@ -235,10 +250,84 @@ class TripRepository {
         errorMessage = e.response!.data['message'];
       }
 
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
+      return {'success': false, 'message': errorMessage};
+    }
+  }
+
+  /// Start trip (APPROVED → IN_PROGRESS) using status endpoint
+  Future<Map<String, dynamic>> startTrip(String tripId) async {
+    try {
+      print('▶️ Starting trip: $tripId');
+
+      // ✅ FIX: Use PATCH /status endpoint instead of PUT
+      final response = await _tripApi.updateTripStatus(tripId, 'in_progress');
+
+      if (response.statusCode == 200) {
+        final updatedTrip = TripModel.fromJson(response.data['data']);
+
+        // Update local database
+        await _databaseHelper.updateTrip(updatedTrip.toMap());
+
+        print('✅ Trip started successfully');
+        return {
+          'success': true,
+          'trip': updatedTrip,
+          'message': 'Chuyến đi đã bắt đầu',
+        };
+      }
+
+      throw Exception('Unexpected status code: ${response.statusCode}');
+    } on DioException catch (e) {
+      print('❌ Start trip error: ${e.message}');
+      String errorMessage = 'Lỗi khi bắt đầu chuyến đi';
+      if (e.response?.data != null && e.response!.data['message'] != null) {
+        errorMessage = e.response!.data['message'];
+      }
+
+      return {'success': false, 'message': errorMessage};
+    } catch (e) {
+      print('❌ Unexpected error: $e');
+      return {'success': false, 'message': 'Lỗi không xác định: $e'};
+    }
+  }
+
+  /// Complete trip (IN_PROGRESS → COMPLETED) using status endpoint
+  Future<Map<String, dynamic>> completeTrip(
+    String tripId, {
+    DateTime? actualReturnTime,
+  }) async {
+    try {
+      print('🏁 Completing trip: $tripId');
+
+      // ✅ FIX: Use PATCH /status endpoint instead of PUT
+      final response = await _tripApi.updateTripStatus(tripId, 'completed');
+
+      if (response.statusCode == 200) {
+        final updatedTrip = TripModel.fromJson(response.data['data']);
+
+        // Update local database
+        await _databaseHelper.updateTrip(updatedTrip.toMap());
+
+        print('✅ Trip completed successfully');
+        return {
+          'success': true,
+          'trip': updatedTrip,
+          'message': 'Chuyến đi đã hoàn thành',
+        };
+      }
+
+      throw Exception('Unexpected status code: ${response.statusCode}');
+    } on DioException catch (e) {
+      print('❌ Complete trip error: ${e.message}');
+      String errorMessage = 'Lỗi khi hoàn thành chuyến đi';
+      if (e.response?.data != null && e.response!.data['message'] != null) {
+        errorMessage = e.response!.data['message'];
+      }
+
+      return {'success': false, 'message': errorMessage};
+    } catch (e) {
+      print('❌ Unexpected error: $e');
+      return {'success': false, 'message': 'Lỗi không xác định: $e'};
     }
   }
 
@@ -250,20 +339,14 @@ class TripRepository {
       // Delete from local database
       await _databaseHelper.deleteTrip(tripId);
 
-      return {
-        'success': true,
-        'message': 'Xóa thành công',
-      };
+      return {'success': true, 'message': 'Xóa thành công'};
     } on DioException catch (e) {
       String errorMessage = 'Lỗi kết nối';
       if (e.response?.data != null && e.response!.data['message'] != null) {
         errorMessage = e.response!.data['message'];
       }
 
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
+      return {'success': false, 'message': errorMessage};
     }
   }
 
@@ -291,6 +374,33 @@ class TripRepository {
     } catch (e) {
       print('❌ Error getting trip by ID: $e');
       return null;
+    }
+  }
+
+  /// Get unsynced trips for manual/auto sync
+  Future<List<TripModel>> getUnsyncedTrips() async {
+    try {
+      final unsyncedMaps = await _databaseHelper.getUnsyncedTrips();
+      final trips = unsyncedMaps.map((map) => TripModel.fromMap(map)).toList();
+      print('✅ Found ${trips.length} unsynced trips');
+      return trips;
+    } catch (e) {
+      print('❌ Error getting unsynced trips: $e');
+      return [];
+    }
+  }
+
+  /// Mark trips as synced (batch update)
+  Future<void> markTripsAsSynced(List<String> tripIds) async {
+    try {
+      print('✅ Marking ${tripIds.length} trips as synced...');
+      for (var id in tripIds) {
+        await _databaseHelper.updateTripSyncStatus(id, 1);
+      }
+      print('✅ Trips marked as synced');
+    } catch (e) {
+      print('❌ Error marking trips as synced: $e');
+      rethrow;
     }
   }
 }

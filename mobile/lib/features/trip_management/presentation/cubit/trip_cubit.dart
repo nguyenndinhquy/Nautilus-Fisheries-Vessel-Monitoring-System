@@ -88,13 +88,8 @@ class TripCubit extends Cubit<TripState> {
         return;
       }
 
-      // Update trip status to IN_PROGRESS
-      final updatedTrip = tripToStart.copyWith(
-        tripStatus: TripStatus.inProgress,
-        // actualDepartureDate removed - use departureTime from creation
-      );
-
-      final result = await repository.updateTrip(updatedTrip);
+      // Call repository.startTrip() which uses PATCH /status endpoint
+      final result = await repository.startTrip(tripId);
 
       if (result['success']) {
         final startedTrip = result['trip'] as TripModel;
@@ -122,13 +117,20 @@ class TripCubit extends Cubit<TripState> {
     try {
       final tripToComplete = _currentTrips.firstWhere((t) => t.id == tripId);
 
-      // Update trip status to COMPLETED with actual return time
-      final completedTrip = tripToComplete.copyWith(
-        tripStatus: TripStatus.completed,
+      if (!tripToComplete.isInProgress) {
+        emit(
+          const TripError(
+            message: 'Chỉ có thể kết thúc chuyến đi đang diễn ra',
+          ),
+        );
+        return;
+      }
+
+      // Call repository.completeTrip() which uses PATCH /status endpoint
+      final result = await repository.completeTrip(
+        tripId,
         actualReturnTime: DateTime.now(),
       );
-
-      final result = await repository.updateTrip(completedTrip);
 
       if (result['success']) {
         final updated = result['trip'] as TripModel;

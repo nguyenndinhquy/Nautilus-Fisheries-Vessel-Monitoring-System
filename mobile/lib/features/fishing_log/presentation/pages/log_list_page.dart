@@ -4,8 +4,7 @@ import '../cubit/fishing_log_cubit.dart';
 import '../../data/repositories/fishing_log_repository.dart';
 import '../../data/datasources/fishing_log_api.dart';
 import 'package:quanlytauca/core/database/database_helper.dart';
-import 'package:quanlytauca/core/services/token_service.dart';
-import 'package:dio/dio.dart';
+import 'package:quanlytauca/core/services/sync_service.dart';
 import 'log_entry_page.dart';
 
 class LogListPage extends StatelessWidget {
@@ -18,7 +17,7 @@ class LogListPage extends StatelessWidget {
     return BlocProvider(
       create: (context) => FishingLogCubit(
         repository: FishingLogRepository(
-          api: FishingLogApi(dio: Dio(), tokenService: TokenService()),
+          api: FishingLogApi(),
           databaseHelper: DatabaseHelper(),
         ),
       )..loadLogs(tripId),
@@ -45,24 +44,86 @@ class _LogListView extends StatelessWidget {
         foregroundColor: const Color(0xFF1A202C),
         elevation: 0,
         actions: [
-          BlocBuilder<FishingLogCubit, FishingLogState>(
-            builder: (context, state) {
-              if (state is FishingLogLoaded && state.unsyncedCount > 0) {
-                return IconButton(
-                  icon: Badge(
-                    label: Text('${state.unsyncedCount}'),
-                    child: const Icon(Icons.cloud_upload),
-                  ),
-                  tooltip: 'Đồng bộ',
-                  onPressed: () {
-                    context.read<FishingLogCubit>().syncLogs();
-                  },
-                );
-              }
-              return const SizedBox.shrink();
+          // Manual Sync Button with StreamBuilder
+          StreamBuilder<bool>(
+            stream: SyncService().isSyncingStream,
+            initialData: false,
+            builder: (context, syncSnapshot) {
+              final isSyncing = syncSnapshot.data ?? false;
+
+              return BlocBuilder<FishingLogCubit, FishingLogState>(
+                builder: (context, state) {
+                  int unsyncedCount = 0;
+                  if (state is FishingLogLoaded) {
+                    unsyncedCount = state.unsyncedCount;
+                  }
+
+                  if (isSyncing) {
+                    // Show loading spinner during sync
+                    return Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: const Color(0xFF5A8DEE),
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (unsyncedCount > 0) {
+                    return IconButton(
+                      icon: Badge(
+                        label: Text('$unsyncedCount'),
+                        backgroundColor: const Color(0xFFF59E0B),
+                        child: const Icon(Icons.sync),
+                      ),
+                      tooltip: 'Đồng bộ ngay',
+                      onPressed: () async {
+                        final result = await SyncService().syncData();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(result.message),
+                              backgroundColor: result.hasErrors
+                                  ? const Color(0xFFEF4444)
+                                  : const Color(0xFF10B981),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          // Reload logs after sync
+                          context.read<FishingLogCubit>().loadLogs(tripId);
+                        }
+                      },
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              );
             },
           ),
         ],
+        // Add progress indicator below AppBar when syncing
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4.0),
+          child: StreamBuilder<bool>(
+            stream: SyncService().isSyncingStream,
+            initialData: false,
+            builder: (context, snapshot) {
+              final isSyncing = snapshot.data ?? false;
+              return isSyncing
+                  ? const LinearProgressIndicator(
+                      backgroundColor: Color(0xFFE2E8F0),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFF5A8DEE),
+                      ),
+                    )
+                  : const SizedBox.shrink();
+            },
+          ),
+        ),
       ),
       body: BlocConsumer<FishingLogCubit, FishingLogState>(
         listener: (context, state) {
@@ -252,10 +313,10 @@ class _LogListView extends StatelessWidget {
           ],
         ),
         trailing: Icon(
-          log.isSynced ? Icons.cloud_done : Icons.cloud_queue,
+          log.isSynced ? Icons.check_circle : Icons.hourglass_empty,
           color: log.isSynced
-              ? const Color(0xFF10B981)
-              : const Color(0xFF9CA3AF),
+              ? const Color(0xFF10B981) // Green checkmark for synced
+              : const Color(0xFFF59E0B), // Amber hourglass for unsynced
           size: 24,
         ),
       ),

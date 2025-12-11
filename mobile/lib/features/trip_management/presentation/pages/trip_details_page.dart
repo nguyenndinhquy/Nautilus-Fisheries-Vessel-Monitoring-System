@@ -60,37 +60,6 @@ class TripDetailsPage extends StatelessWidget {
     );
   }
 
-  void _completeTrip(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: const Text('Kết thúc chuyến đi'),
-        content: const Text(
-          'Bạn có chắc chắn muốn kết thúc chuyến đi này không?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              context.read<TripCubit>().completeTrip(trip.id);
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF5A8DEE),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _startTrip(BuildContext context) {
     showDialog(
       context: context,
@@ -108,14 +77,45 @@ class TripDetailsPage extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(dialogContext);
+              // Start trip and pop when state updates
               context.read<TripCubit>().startTrip(trip.id);
-              Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF10B981),
               foregroundColor: Colors.white,
             ),
             child: const Text('Bắt đầu'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _completeTrip(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: const Text('Kết thúc chuyến đi'),
+        content: const Text(
+          'Bạn có chắc chắn muốn kết thúc chuyến đi này không?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              // Complete trip and pop when state updates
+              context.read<TripCubit>().completeTrip(trip.id);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF5A8DEE),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xác nhận'),
           ),
         ],
       ),
@@ -262,10 +262,25 @@ class TripDetailsPage extends StatelessWidget {
       body: BlocConsumer<TripCubit, TripState>(
         listener: (context, state) {
           if (state is TripLoaded) {
+            // Show success message
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: const Text('Đã cập nhật trạng thái chuyến đi'),
                 backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            );
+            // Pop page to refresh list
+            Navigator.pop(context, true);
+          } else if (state is TripError) {
+            // Show error message
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: const Color(0xFFEF4444),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),

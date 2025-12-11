@@ -4,7 +4,6 @@ import 'package:quanlytauca/features/auth/data/repositories/auth_repository.dart
 import 'signin_state.dart';
 import 'package:quanlytauca/features/auth/data/models/user_model.dart';
 
-
 class SigninCubit extends Cubit<SigninState> {
   final AuthRepository authRepository;
 
@@ -19,7 +18,7 @@ class SigninCubit extends Cubit<SigninState> {
         final result = await authRepository
             .signIn(username, password)
             .timeout(const Duration(seconds: 5));
-        
+
         // New response format: { 'success': bool, 'user': UserModel?, 'message': String }
         final success = result['success'] as bool;
         final user = result['user'] as UserModel?;
@@ -55,5 +54,11 @@ class SigninCubit extends Cubit<SigninState> {
       emit(SigninInitial());
     }
   }
-}
 
+  /// Update user data after profile changes
+  void updateUser(UserModel updatedUser) {
+    if (state is SigninSuccess) {
+      emit(SigninSuccess(user: updatedUser));
+    }
+  }
+}

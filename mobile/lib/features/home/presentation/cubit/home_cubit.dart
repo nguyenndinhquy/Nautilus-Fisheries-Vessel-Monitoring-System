@@ -41,29 +41,42 @@ class HomeCubit extends Cubit<HomeState> {
     emit(HomeLoading());
 
     try {
-      print('🔍 Checking vessel auto-selection...');
+      print('Checking vessel auto-selection');
+      final cachedVesselId = await VesselSelectionService.getSelectedVesselId();
 
-      // Check if already selected
-      final hasSelected = await VesselSelectionService.hasSelectedVessel();
-      if (hasSelected) {
-        print('✅ Vessel already selected, skipping auto-selection');
-        if (!isClosed) emit(HomeInitial());
-        return;
-      }
-
-      // Fetch user's vessels
       final vessels = await repository.getMyVessels();
 
+      // ✅ FIX: Validate cached vessel still exists and user still has access
+      if (cachedVesselId != null && cachedVesselId.isNotEmpty) {
+        final cachedVesselValid = vessels.any((v) => v.id == cachedVesselId);
+
+        if (!cachedVesselValid) {
+          print('⚠️ Cached vessel no longer accessible, clearing cache');
+          await VesselSelectionService.clearSelectedVessel();
+          // Fall through to re-selection below
+        } else {
+          // ✅ FIX: Emit VesselAutoSelected instead of HomeInitial
+          // This ensures dashboard loads correctly on first login
+          final cachedVessel = vessels.firstWhere(
+            (v) => v.id == cachedVesselId,
+          );
+          print('✅ Using cached vessel: ${cachedVessel.name}');
+          if (!isClosed) emit(VesselAutoSelected(cachedVessel));
+          return;
+        }
+      }
+
+      // No vessels assigned
       if (vessels.isEmpty) {
-        print('⚠️ No vessels assigned to user');
+        print('No vessels assigned to user');
         if (!isClosed) emit(NoVesselsAssigned());
         return;
       }
 
+      // Auto-select if only one vessel
       if (vessels.length == 1) {
-        // Auto-select the only vessel
         final vessel = vessels.first;
-        print('🎯 Auto-selecting single vessel: ${vessel.name}');
+        print('Auto-selecting single vessel: ${vessel.name}');
 
         await VesselSelectionService.setSelectedVessel(
           vesselId: vessel.id,
@@ -75,10 +88,10 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       // Multiple vessels - require user selection
-      print('📋 User has ${vessels.length} vessels - selection required');
+      print('User has ${vessels.length} vessels - selection required');
       if (!isClosed) emit(VesselSelectionRequired(vessels));
     } catch (e) {
-      print('❌ Error during vessel auto-selection: $e');
+      print('Error during vessel auto-selection: $e');
       if (!isClosed) emit(HomeError('Lỗi khi tải danh sách tàu: $e'));
     }
   }
@@ -95,5 +108,14 @@ class HomeCubit extends Cubit<HomeState> {
     } catch (e) {
       if (!isClosed) emit(HomeError('Lỗi khi chọn tàu: $e'));
     }
+  }
+
+  /// Get currently selected vessel ID from state
+  String? get selectedVesselId {
+    final currentState = state;
+    if (currentState is VesselAutoSelected) {
+      return currentState.vessel.id;
+    }
+    return null;
   }
 }

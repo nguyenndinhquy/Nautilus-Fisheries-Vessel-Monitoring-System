@@ -20,17 +20,9 @@ class VesselRepository {
     final headers = {'Content-Type': 'application/json'};
     if (tokenService != null) {
       final token = await tokenService!.getAccessToken();
-      print(
-        '🔑 Token retrieved: ${token != null ? "${token.substring(0, 20)}..." : "NULL"}',
-      );
       if (token != null) {
         headers['Authorization'] = 'Bearer $token';
-        print('✅ Authorization header added');
-      } else {
-        print('❌ No token found - request will fail with 401');
       }
-    } else {
-      print('⚠️ TokenService is null - no auth will be sent');
     }
     return headers;
   }
@@ -106,8 +98,6 @@ class VesselRepository {
   /// Returns list of vessels user has access to
   Future<List<VesselModel>> getMyVessels() async {
     try {
-      print('🛥️ Fetching my vessels...');
-
       // Try captain endpoint first
       final uri = Uri.parse('$baseUrl/api/vessels/captain/me/vessels');
       final response = await client.get(uri, headers: await _getHeaders());
@@ -116,6 +106,7 @@ class VesselRepository {
         final dynamic decoded = json.decode(response.body);
         List<dynamic> items = [];
 
+        // Extract items from response
         if (decoded is List) {
           items = decoded;
         } else if (decoded is Map<String, dynamic>) {
@@ -126,14 +117,23 @@ class VesselRepository {
           }
         }
 
-        final vessels = items
-            .map((item) => VesselModel.fromJson(item))
-            .toList();
+        // Parse vessel from assignment object
+        // Backend returns assignments with nested vessel: { id: assignmentId, vessel: {...} }
+        final vessels = items.map((item) {
+          // Check if this is an assignment object with nested vessel
+          if (item is Map<String, dynamic> && item.containsKey('vessel')) {
+            final vesselData = item['vessel'];
+            return VesselModel.fromJson(vesselData);
+          } else {
+            // Direct vessel object
+            return VesselModel.fromJson(item);
+          }
+        }).toList();
+
         print('✅ Found ${vessels.length} vessel(s)');
         return vessels;
       } else if (response.statusCode == 404) {
         // Try owner endpoint as fallback
-        print('⚠️ Captain endpoint not found, trying owner endpoint...');
         final ownerUri = Uri.parse('$baseUrl/api/vessels');
         final ownerResponse = await client.get(
           ownerUri,
@@ -155,14 +155,14 @@ class VesselRepository {
           final vessels = items
               .map((item) => VesselModel.fromJson(item))
               .toList();
-          print('✅ Found ${vessels.length} vessel(s) from owner endpoint');
+          print('✅ Found ${vessels.length} vessel(s)');
           return vessels;
         }
       }
 
       throw Exception('Failed to load my vessels: ${response.statusCode}');
     } catch (e) {
-      print('❌ Error fetching my vessels: $e');
+      print('Error fetching my vessels: $e');
       throw Exception('Error fetching my vessels: $e');
     }
   }

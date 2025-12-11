@@ -8,8 +8,6 @@ import '../../data/models/fishing_log_model.dart';
 import '../../data/repositories/fishing_log_repository.dart';
 import '../../data/datasources/fishing_log_api.dart';
 import 'package:quanlytauca/core/database/database_helper.dart';
-import 'package:quanlytauca/core/services/token_service.dart';
-import 'package:dio/dio.dart';
 
 class LogEntryPage extends StatefulWidget {
   final String tripId;
@@ -166,7 +164,7 @@ class _LogEntryPageState extends State<LogEntryPage> {
     return BlocProvider(
       create: (context) => FishingLogCubit(
         repository: FishingLogRepository(
-          api: FishingLogApi(dio: Dio(), tokenService: TokenService()),
+          api: FishingLogApi(),
           databaseHelper: DatabaseHelper(),
         ),
       ),

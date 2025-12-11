@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quanlytauca/core/network/dio_client.dart';
+import 'package:quanlytauca/features/auth/presentation/cubit/signin_cubit.dart';
+import 'package:quanlytauca/features/auth/presentation/cubit/signin_state.dart';
 import 'package:quanlytauca/features/drawer/account/cubit/update_profile_cubit.dart';
 import 'package:quanlytauca/features/drawer/account/cubit/update_profile_state.dart';
+import 'package:quanlytauca/features/drawer/account/data/datasources/account_api.dart';
+import 'package:quanlytauca/features/drawer/account/data/repositories/account_repository_impl.dart';
 
 class UpdateProfilePage extends StatelessWidget {
   const UpdateProfilePage({super.key});
@@ -9,7 +14,12 @@ class UpdateProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => UpdateProfileCubit(),
+      create: (context) {
+        final dio = DioClient().dio;
+        final api = AccountApi(dio: dio);
+        final repository = AccountRepositoryImpl(api: api);
+        return UpdateProfileCubit(repository: repository);
+      },
       child: const UpdateProfileView(),
     );
   }
@@ -24,21 +34,39 @@ class UpdateProfileView extends StatefulWidget {
 
 class _UpdateProfileViewState extends State<UpdateProfileView> {
   final _infoFormKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(text: "Thuyền trưởng");
-  final _emailController = TextEditingController(text: "captain@example.com");
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Load current user data
+    final signinState = context.read<SigninCubit>().state;
+    if (signinState is SigninSuccess && signinState.user != null) {
+      final user = signinState.user!;
+      _usernameController.text = user.username;
+      _emailController.text = user.email ?? '';
+      _phoneController.text = user.phone ?? '';
+    }
+  }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
   void _submitForm() {
     if (_infoFormKey.currentState!.validate()) {
       context.read<UpdateProfileCubit>().updateProfile(
-        _nameController.text,
-        _emailController.text,
+        username: _usernameController.text.trim(),
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim().isNotEmpty
+            ? _phoneController.text.trim()
+            : null,
       );
     }
   }
@@ -50,17 +78,28 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
       body: BlocListener<UpdateProfileCubit, UpdateProfileState>(
         listener: (context, state) {
           if (state is UpdateProfileSuccess) {
+            // Sync updated user to SigninCubit
+            context.read<SigninCubit>().updateUser(state.user);
+
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
-                const SnackBar(content: Text('Cập nhật thông tin thành công!')),
+                const SnackBar(
+                  content: Text('Cập nhật thông tin thành công!'),
+                  backgroundColor: Colors.green,
+                ),
               );
             Navigator.pop(context);
           }
           if (state is UpdateProfileFailure) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error)));
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.error),
+                  backgroundColor: Colors.red,
+                ),
+              );
           }
         },
         child: SingleChildScrollView(
@@ -71,14 +110,18 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextFormField(
-                  controller: _nameController,
+                  controller: _usernameController,
                   decoration: const InputDecoration(
-                    labelText: 'Họ và tên',
+                    labelText: 'Tên đăng nhập',
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.person),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Vui lòng nhập họ và tên';
+                      return 'Vui lòng nhập tên đăng nhập';
+                    }
+                    if (value.length < 4 || value.length > 32) {
+                      return 'Tên đăng nhập phải từ 4-32 ký tự';
                     }
                     return null;
                   },
@@ -86,17 +129,37 @@ class _UpdateProfileViewState extends State<UpdateProfileView> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.email),
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Vui lòng nhập email của bạn';
+                      return 'Vui lòng nhập email';
                     }
-                    // Basic email validation regex
                     if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                      return 'Vui lòng nhập một địa chỉ email hợp lệ';
+                      return 'Email không hợp lệ';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Số điện thoại',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.phone),
+                    hintText: '0987654321',
+                  ),
+                  validator: (value) {
+                    if (value != null && value.isNotEmpty) {
+                      if (!RegExp(r'^0[0-9]{9}$').hasMatch(value)) {
+                        return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
+                      }
                     }
                     return null;
                   },

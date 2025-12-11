@@ -15,10 +15,8 @@ class TokenService {
 
   /// Save both access and refresh tokens
   Future<void> saveTokens(String accessToken, String refreshToken) async {
-    print('💾 Saving tokens...');
     await _secureStorage.write(key: _accessTokenKey, value: accessToken);
     await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
-    print('✅ Tokens saved successfully');
   }
 
   /// Get access token

@@ -4,22 +4,24 @@ import '../../data/repositories/dashboard_repository.dart';
 import '../cubit/dashboard_cubit.dart';
 import '../cubit/dashboard_state.dart';
 
+/// Dashboard Page Widget
+///
+/// Displays vessel dashboard statistics including trips, notifications, and documents.
+/// Requires a valid vesselId to be passed from parent widget.
 class DashboardPage extends StatelessWidget {
   final String vesselId;
-  final String userId;
 
   const DashboardPage({
     super.key,
-    this.vesselId = 'default_vessel',
-    this.userId = 'default_user',
+    required this.vesselId, // ← Required, no default
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => DashboardCubit(
-        repository: DashboardRepository(baseUrl: 'http://localhost:3000'),
-      )..loadDashboardStats(vesselId, userId),
+        repository: DashboardRepository(), // ← Uses Dio singleton
+      )..loadDashboardStats(vesselId), // ← Only vesselId, no userId
       child: const _DashboardView(),
     );
   }

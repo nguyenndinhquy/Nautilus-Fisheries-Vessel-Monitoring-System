@@ -11,10 +11,7 @@ class AuthApi {
     try {
       final response = await _dio.post(
         '/auth/login',
-        data: {
-          'username': username,
-          'password': password,
-        },
+        data: {'username': username, 'password': password},
       );
       return response;
     } on DioException catch (e) {
@@ -48,4 +45,3 @@ class AuthApi {
     }
   }
 }
-

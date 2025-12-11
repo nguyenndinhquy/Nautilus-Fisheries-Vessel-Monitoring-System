@@ -325,4 +325,33 @@ class FishingLogRepository {
       return null;
     }
   }
+
+  /// Get unsynced logs for manual/auto sync
+  Future<List<FishingLogModel>> getUnsyncedLogs() async {
+    try {
+      final unsyncedMaps = await _databaseHelper.getUnsyncedFishingLogs();
+      final logs = unsyncedMaps
+          .map((map) => FishingLogModel.fromMap(map))
+          .toList();
+      print('✅ Found ${logs.length} unsynced logs');
+      return logs;
+    } catch (e) {
+      print('❌ Error getting unsynced logs: $e');
+      return [];
+    }
+  }
+
+  /// Mark logs as synced (batch update)
+  Future<void> markLogsAsSynced(List<String> logIds) async {
+    try {
+      print('✅ Marking ${logIds.length} logs as synced...');
+      for (var id in logIds) {
+        await _databaseHelper.updateFishingLogSyncStatus(id, 1);
+      }
+      print('✅ Logs marked as synced');
+    } catch (e) {
+      print('❌ Error marking logs as synced: $e');
+      rethrow;
+    }
+  }
 }

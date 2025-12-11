@@ -23,14 +23,28 @@ class DioClient {
 
     // Add interceptors
     _dio.interceptors.add(AuthInterceptor());
-    
-    // Add logging interceptor in debug mode
+
+    // Add concise logging interceptor
     _dio.interceptors.add(
-      LogInterceptor(
-        requestBody: true,
-        responseBody: true,
-        error: true,
-        logPrint: (obj) => print('🌐 DIO: $obj'),
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          print('→ ${options.method} ${options.path}');
+          handler.next(options);
+        },
+        onResponse: (response, handler) {
+          print('← ${response.statusCode} ${response.requestOptions.path}');
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          print(
+            '❌ ${error.requestOptions.method} ${error.requestOptions.path}',
+          );
+          print('   Error: ${error.message}');
+          if (error.response != null) {
+            print('   Status: ${error.response?.statusCode}');
+          }
+          handler.next(error);
+        },
       ),
     );
   }

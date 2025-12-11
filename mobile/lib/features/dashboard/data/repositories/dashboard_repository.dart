@@ -1,45 +1,51 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
+import 'package:quanlytauca/core/network/dio_client.dart';
 import '../models/dashboard_stats_model.dart';
 
+/// Repository for dashboard data
+/// Uses Dio client with automatic Bearer token injection
 class DashboardRepository {
-  final String baseUrl;
-  final http.Client client;
+  final Dio _dio;
 
-  DashboardRepository({
-    required this.baseUrl,
-    http.Client? client,
-  }) : client = client ?? http.Client();
+  DashboardRepository({Dio? dio}) : _dio = dio ?? DioClient().dio;
 
-  /// Get dashboard statistics
-  Future<DashboardStatsModel> getDashboardStats(
-    String vesselId,
-    String userId,
-  ) async {
+  /// Get dashboard statistics from backend API
+  ///
+  /// Backend automatically gets userId from Bearer token,
+  /// so we only need to pass vesselId as query parameter.
+  ///
+  /// @param vesselId - UUID of the vessel to get stats for
+  /// @returns DashboardStatsModel with current stats
+  /// @throws Exception if API call fails
+  Future<DashboardStatsModel> getDashboardStats(String vesselId) async {
     try {
-      final response = await client.get(
-        Uri.parse('$baseUrl/api/dashboard?vessel_id=$vesselId&user_id=$userId'),
-        headers: {'Content-Type': 'application/json'},
+      final response = await _dio.get(
+        '/dashboard',
+        queryParameters: {'vesselId': vesselId},
       );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return DashboardStatsModel.fromJson(data['data'] ?? data);
-      } else {
-        throw Exception('Failed to load dashboard stats: ${response.statusCode}');
+      // Backend returns: { status: 'success', data: {...} }
+      final data = response.data['data'] ?? response.data;
+      return DashboardStatsModel.fromJson(data);
+    } on DioException catch (e) {
+      if (e.response != null) {
+        final statusCode = e.response?.statusCode;
+        final message = e.response?.data?['message'];
+        throw Exception(
+          'Failed to load dashboard (${statusCode}): ${message ?? e.message}',
+        );
       }
+      throw Exception('Network error loading dashboard: ${e.message}');
     } catch (e) {
       throw Exception('Error loading dashboard stats: $e');
     }
   }
 
   // ==================== MOCK METHODS ====================
+  // Keep for development/testing purposes
 
   /// Mock: Get dashboard statistics
-  Future<DashboardStatsModel> getMockDashboardStats(
-    String vesselId,
-    String userId,
-  ) async {
+  Future<DashboardStatsModel> getMockDashboardStats(String vesselId) async {
     await Future.delayed(const Duration(seconds: 1));
 
     final now = DateTime.now();
@@ -49,8 +55,9 @@ class DashboardRepository {
       totalTrips: 12,
       unreadNotifications: 2,
       expiringDocuments: 1,
+      currentTripId: 'mock-trip-id',
       currentTripName: 'Chuyến đi vùng biển Tây Nam',
-      currentTripStatus: 'IN_PROGRESS',
+      currentTripStatus: 'in_progress',
       tripStartDate: now.subtract(const Duration(days: 3)),
       tripEndDate: now.add(const Duration(days: 5)),
       activeFishingSessions: 4,
@@ -61,7 +68,6 @@ class DashboardRepository {
   /// Mock: Get dashboard stats with no active trip
   Future<DashboardStatsModel> getMockDashboardStatsNoTrip(
     String vesselId,
-    String userId,
   ) async {
     await Future.delayed(const Duration(seconds: 1));
 

@@ -19,9 +19,41 @@ import 'package:quanlytauca/core/config/app_config.dart';
 import 'package:quanlytauca/core/services/token_service.dart';
 import 'package:quanlytauca/core/services/vessel_selection_service.dart';
 import 'package:quanlytauca/features/home/presentation/cubit/home_cubit.dart';
+import 'package:quanlytauca/core/services/sync_service.dart';
+import 'package:quanlytauca/features/trip_management/data/repositories/trip_repository.dart';
+import 'package:quanlytauca/features/trip_management/data/datasources/trip_api.dart';
+import 'package:quanlytauca/features/fishing_log/data/repositories/fishing_log_repository.dart';
+import 'package:quanlytauca/features/fishing_log/data/datasources/fishing_log_api.dart';
+import 'package:quanlytauca/core/database/database_helper.dart';
 
-class Homepage extends StatelessWidget {
+class Homepage extends StatefulWidget {
   const Homepage({super.key});
+
+  @override
+  State<Homepage> createState() => _HomepageState();
+}
+
+class _HomepageState extends State<Homepage> {
+  @override
+  void initState() {
+    super.initState();
+
+    // 🔑 INITIALIZE SYNC SERVICE (CRITICAL FOR AUTO-SYNC)
+    // This enables automatic background synchronization when network reconnects
+    print('🚀 Initializing SyncService...');
+
+    final tripRepo = TripRepository(
+      tripApi: TripApi(),
+      databaseHelper: DatabaseHelper(),
+    );
+
+    final logRepo = FishingLogRepository(
+      api: FishingLogApi(),
+      databaseHelper: DatabaseHelper(),
+    );
+
+    SyncService().init(tripRepository: tripRepo, fishingLogRepository: logRepo);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,24 +183,59 @@ class _HomepageView extends StatelessWidget {
           padding: const EdgeInsets.all(20.0),
           children: [
             // Minimal Compact Dashboard
-            const DashPage.DashboardPage(),
+            BlocBuilder<HomeCubit, HomeState>(
+              builder: (context, homeState) {
+                // Get vesselId from HomeCubit getter
+                final vesselId = context.read<HomeCubit>().selectedVesselId;
+
+                // Show dashboard only if vessel is selected
+                if (vesselId != null) {
+                  return DashPage.DashboardPage(vesselId: vesselId);
+                }
+
+                // Show placeholder if no vessel selected
+                return Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    '⚠️ Vui lòng chọn tàu để xem thông tin',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF718096)),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 20),
 
             // Vessel Status Indicator
-            BlocProvider(
-              create: (context) => DashboardCubit(
-                repository: DashboardRepository(
-                  baseUrl: 'http://localhost:3000',
-                ),
-              )..loadDashboardStats('default_vessel', 'default_user'),
-              child: BlocBuilder<DashboardCubit, DashboardState>(
-                builder: (context, state) {
-                  if (state is DashboardLoaded) {
-                    return _buildVesselStatusIndicator(context, state.stats);
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
+            BlocBuilder<HomeCubit, HomeState>(
+              builder: (context, homeState) {
+                // Get vesselId from HomeCubit getter
+                final vesselId = context.read<HomeCubit>().selectedVesselId;
+
+                // Only show if vessel selected
+                if (vesselId == null) return const SizedBox.shrink();
+
+                return BlocProvider(
+                  create: (context) => DashboardCubit(
+                    repository: DashboardRepository(), // Uses Dio
+                  )..loadDashboardStats(vesselId), // Only vesselId
+                  child: BlocBuilder<DashboardCubit, DashboardState>(
+                    builder: (context, state) {
+                      if (state is DashboardLoaded) {
+                        return _buildVesselStatusIndicator(
+                          context,
+                          state.stats,
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 20),
 

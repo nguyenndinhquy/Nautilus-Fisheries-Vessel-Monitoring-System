@@ -26,8 +26,6 @@ class DatabaseHelper {
           await getApplicationDocumentsDirectory();
       final String path = join(documentsDirectory.path, 'fvmms.db');
 
-      print('🗄️ Initializing database at: $path');
-
       return await openDatabase(
         path,
         version: 2, // Updated for new trip schema
@@ -160,7 +158,8 @@ class DatabaseHelper {
 
       final trips = await db.query(
         'trips',
-        orderBy: 'plannedDepartureDate DESC',
+        orderBy:
+            'departureTime DESC', // Fixed: departureTime is the actual column name
       );
 
       print('✅ Found ${trips.length} trips in local database');

@@ -68,10 +68,10 @@ class DocumentRepository {
         }
       }
 
-      // Add document metadata as fields - FIXED to match backend schema
-      request.fields['documentName'] = document.name; // Changed from 'name'
-      request.fields['documentType'] = document.type; // Changed from 'type'
-      request.fields['expiryDate'] = document.expiryDate.toIso8601String(); // Changed from 'expiry_date'
+      // Add document metadata as fields
+      request.fields['name'] = document.name;
+      request.fields['type'] = document.type;
+      request.fields['expiry_date'] = document.expiryDate.toIso8601String();
 
       // Add file if provided
       if (file != null) {

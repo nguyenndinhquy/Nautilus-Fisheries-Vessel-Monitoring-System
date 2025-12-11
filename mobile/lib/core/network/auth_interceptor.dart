@@ -8,9 +8,12 @@ class AuthInterceptor extends Interceptor {
   final List<RequestOptions> _requestQueue = [];
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     // Skip token injection for login and refresh endpoints
-    if (options.path.contains('/auth/login') || 
+    if (options.path.contains('/auth/login') ||
         options.path.contains('/auth/refresh-token')) {
       return handler.next(options);
     }
@@ -19,7 +22,6 @@ class AuthInterceptor extends Interceptor {
     final accessToken = await _tokenService.getAccessToken();
     if (accessToken != null) {
       options.headers['Authorization'] = 'Bearer $accessToken';
-      print('🔑 Token injected into request: ${options.path}');
     }
 
     handler.next(options);
@@ -43,7 +45,7 @@ class AuthInterceptor extends Interceptor {
       try {
         // Attempt to refresh the token
         final refreshToken = await _tokenService.getRefreshToken();
-        
+
         if (refreshToken == null) {
           print('❌ No refresh token available. User needs to login again.');
           _isRefreshing = false;
@@ -66,21 +68,24 @@ class AuthInterceptor extends Interceptor {
           final newRefreshToken = data['refreshToken'];
 
           print('✅ Token refresh successful!');
-          
+
           // Save new tokens
           await _tokenService.saveTokens(newAccessToken, newRefreshToken);
 
           // Retry the original failed request with new token
-          err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
-          
-          final retryDio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:3000/api'));
+          err.requestOptions.headers['Authorization'] =
+              'Bearer $newAccessToken';
+
+          final retryDio = Dio(
+            BaseOptions(baseUrl: 'http://10.0.2.2:3000/api'),
+          );
           final retryResponse = await retryDio.fetch(err.requestOptions);
-          
+
           _isRefreshing = false;
-          
+
           // Process queued requests
           _processRequestQueue(newAccessToken);
-          
+
           return handler.resolve(retryResponse);
         } else {
           print('❌ Token refresh failed with status: ${response.statusCode}');
@@ -104,7 +109,7 @@ class AuthInterceptor extends Interceptor {
   /// Process queued requests after successful token refresh
   void _processRequestQueue(String newAccessToken) async {
     print('📋 Processing ${_requestQueue.length} queued requests...');
-    
+
     for (var options in _requestQueue) {
       try {
         options.headers['Authorization'] = 'Bearer $newAccessToken';
@@ -114,7 +119,7 @@ class AuthInterceptor extends Interceptor {
         print('❌ Failed to process queued request: $e');
       }
     }
-    
+
     _requestQueue.clear();
   }
 }

@@ -9,17 +9,17 @@ class DashboardCubit extends Cubit<DashboardState> {
 
   DashboardCubit({required this.repository}) : super(DashboardInitial());
 
-  /// Load dashboard statistics
-  Future<void> loadDashboardStats(
-    String vesselId,
-    String userId, {
-    bool useMock = true,
-  }) async {
+  /// Load dashboard statistics for a vessel
+  ///
+  /// Calls GET /api/dashboard?vesselId={id}
+  /// Backend returns: totalTrips, currentTrip, totalCatchWeight,
+  /// pendingNotifications, expiringDocuments
+  Future<void> loadDashboardStats(String vesselId) async {
     emit(DashboardLoading());
+
     try {
-      final stats = useMock
-          ? await repository.getMockDashboardStats(vesselId, userId)
-          : await repository.getDashboardStats(vesselId, userId);
+      // Use real API endpoint (now available in backend)
+      final stats = await repository.getDashboardStats(vesselId);
 
       if (isClosed) return;
 
@@ -27,17 +27,13 @@ class DashboardCubit extends Cubit<DashboardState> {
       emit(DashboardLoaded(stats: stats));
     } catch (e) {
       if (isClosed) return;
-      emit(DashboardError(message: e.toString()));
+      emit(DashboardError(message: 'Lỗi khi tải dữ liệu dashboard: $e'));
     }
   }
 
   /// Refresh dashboard statistics
-  Future<void> refreshStats(
-    String vesselId,
-    String userId, {
-    bool useMock = true,
-  }) async {
-    await loadDashboardStats(vesselId, userId, useMock: useMock);
+  Future<void> refreshStats(String vesselId) async {
+    await loadDashboardStats(vesselId);
   }
 
   /// Get current stats
