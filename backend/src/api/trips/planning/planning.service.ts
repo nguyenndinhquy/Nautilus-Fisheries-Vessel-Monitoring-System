@@ -26,9 +26,15 @@ function generateTripCode(): string {
  * Validate trip status workflow (FL2)
  */
 function validateStatusTransition(currentStatus: TripStatus, newStatus: TripStatus, approvalStatus: ApprovalStatus): void {
+  // Idempotent: allow same-status transitions (no-op)
+  if (currentStatus === newStatus) {
+    return;
+  }
+
   // FL2 workflow: planned → awaiting_approval → approved → in_progress → returning → completed
+  // Also allow: planned → in_progress (if approved)
   const validTransitions: Record<TripStatus, TripStatus[]> = {
-    planned: ['awaiting_approval', 'cancelled'],
+    planned: ['awaiting_approval', 'in_progress', 'cancelled'],
     awaiting_approval: ['approved', 'planned', 'cancelled'], // Can go back to planned
     approved: ['in_progress', 'cancelled'],
     in_progress: ['returning', 'completed', 'cancelled'],
@@ -56,9 +62,12 @@ function validateStatusTransition(currentStatus: TripStatus, newStatus: TripStat
 export async function createTrip(data: CreateTripBody, createdBy: string, userRole: string) {
   const repo = createTripRepository();
 
-  // Verify vessel exists
-  const vessel = await prisma.vessel.findUnique({
-    where: { id: data.vesselId },
+  // Verify vessel exists and is not soft-deleted
+  const vessel = await prisma.vessel.findFirst({
+    where: { 
+      id: data.vesselId,
+      deletedAt: null, // Soft delete check
+    },
   });
 
   if (!vessel) {
@@ -131,13 +140,19 @@ export async function getAllTrips(query: GetTripsQuery) {
 /**
  * Update trip
  */
-export async function updateTrip(id: string, data: UpdateTripBody) {
+export async function updateTrip(id: string, data: UpdateTripBody, userId: string, userRole: string) {
   const repo = createTripRepository();
 
   // Check if trip exists
   const existingTrip = await repo.findById(id);
   if (!existingTrip) {
     throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Authorization check
+  const hasAccess = await checkTripAccess(id, userId, userRole);
+  if (!hasAccess) {
+    throw new AppError('Bạn không có quyền cập nhật chuyến đi này', 403);
   }
 
   // Cannot update trip if it's in progress or completed
@@ -158,12 +173,18 @@ export async function updateTrip(id: string, data: UpdateTripBody) {
 /**
  * Update trip status
  */
-export async function updateTripStatus(id: string, data: UpdateTripStatusBody) {
+export async function updateTripStatus(id: string, data: UpdateTripStatusBody, userId: string, userRole: string) {
   const repo = createTripRepository();
 
   const existingTrip = await repo.findById(id);
   if (!existingTrip) {
     throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Authorization check
+  const hasAccess = await checkTripAccess(id, userId, userRole);
+  if (!hasAccess) {
+    throw new AppError('Bạn không có quyền cập nhật trạng thái chuyến đi này', 403);
   }
 
   // Validate status transition
@@ -195,12 +216,18 @@ export async function approveTrip(id: string, approvedBy: string, data: ApproveT
 /**
  * Delete trip
  */
-export async function deleteTrip(id: string) {
+export async function deleteTrip(id: string, userId: string, userRole: string) {
   const repo = createTripRepository();
 
   const existingTrip = await repo.findById(id);
   if (!existingTrip) {
     throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Authorization check
+  const hasAccess = await checkTripAccess(id, userId, userRole);
+  if (!hasAccess) {
+    throw new AppError('Bạn không có quyền xóa chuyến đi này', 403);
   }
 
   // Can only delete planned or cancelled trips
@@ -215,13 +242,19 @@ export async function deleteTrip(id: string) {
 /**
  * Assign crew to trip
  */
-export async function assignCrew(tripId: string, data: AssignCrewBody) {
+export async function assignCrew(tripId: string, data: AssignCrewBody, userId: string, userRole: string) {
   const repo = createTripRepository();
 
   // Verify trip exists
   const trip = await repo.findById(tripId);
   if (!trip) {
     throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Authorization check
+  const hasAccess = await checkTripAccess(tripId, userId, userRole);
+  if (!hasAccess) {
+    throw new AppError('Bạn không có quyền phân công thuyền viên cho chuyến đi này', 403);
   }
 
   // Verify crew exists
@@ -258,13 +291,19 @@ export async function assignCrew(tripId: string, data: AssignCrewBody) {
 /**
  * Remove crew from trip
  */
-export async function removeCrew(tripId: string, crewId: string) {
+export async function removeCrew(tripId: string, crewId: string, userId: string, userRole: string) {
   const repo = createTripRepository();
 
   // Verify trip exists
   const trip = await repo.findById(tripId);
   if (!trip) {
     throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Authorization check
+  const hasAccess = await checkTripAccess(tripId, userId, userRole);
+  if (!hasAccess) {
+    throw new AppError('Bạn không có quyền cập nhật chuyến đi này', 403);
   }
 
   await repo.removeCrew(tripId, crewId);

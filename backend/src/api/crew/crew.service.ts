@@ -139,10 +139,40 @@ export async function updateCrew(id: string, data: UpdateCrewBody, userId: strin
     throw new AppError('Không tìm thấy thuyền viên', 404);
   }
 
-  // Admin/government can always update
-  // TODO: Could add createdBy tracking to allow creator to update
-  if (!['admin', 'government'].includes(userRole)) {
-    throw new AppError('Bạn không có quyền cập nhật thuyền viên', 403);
+  // Authorization check
+  // Check if user has any relation to this crew member
+  let authorized = false;
+
+  if (['admin', 'government'].includes(userRole)) {
+    authorized = true;
+  } else {
+    // Check existing assignments
+    if (existingCrew.crewAssignments && existingCrew.crewAssignments.length > 0) {
+      for (const assignment of existingCrew.crewAssignments) {
+        if (!assignment.trip || !assignment.trip.vessel) continue;
+        
+        const vessel = assignment.trip.vessel;
+        
+        // Check if owner
+        if (userRole === 'fleet_owner' && vessel.ownerId === userId) {
+          authorized = true;
+          break;
+        }
+        
+        // Check if captain
+        if (userRole === 'captain') {
+           const isCaptain = await isCaptainOfVessel(userId, vessel.id);
+           if (isCaptain) {
+             authorized = true;
+             break;
+           }
+        }
+      }
+    }
+  }
+
+  if (!authorized) {
+    throw new AppError('Bạn không có quyền cập nhật thông tin thuyền viên này', 403);
   }
 
   const updateData: any = {};
@@ -163,7 +193,7 @@ export async function updateCrew(id: string, data: UpdateCrewBody, userId: strin
 /**
  * Delete crew member
  */
-export async function deleteCrew(id: string, userRole: string) {
+export async function deleteCrew(id: string, userRole: string, userId: string) {
   const repo = createCrewRepository();
 
   // Check if crew exists
@@ -172,9 +202,40 @@ export async function deleteCrew(id: string, userRole: string) {
     throw new AppError('Không tìm thấy thuyền viên', 404);
   }
 
-  // Only admin/government can delete
+  // Only admin/government can delete freely
   if (!['admin', 'government'].includes(userRole)) {
-    throw new AppError('Bạn không có quyền xóa thuyền viên', 403);
+    // Check if user has any relation to this crew member via assignments
+    // Crew -> Assignment -> Trip -> Vessel
+    // User must be owner or captain of at least one vessel the crew has worked on
+    
+    let authorized = false;
+    
+    if (existingCrew.crewAssignments && existingCrew.crewAssignments.length > 0) {
+      for (const assignment of existingCrew.crewAssignments) {
+        if (!assignment.trip || !assignment.trip.vessel) continue;
+        
+        const vessel = assignment.trip.vessel;
+        
+        // Check if owner
+        if (userRole === 'fleet_owner' && vessel.ownerId === userId) {
+          authorized = true;
+          break;
+        }
+        
+        // Check if captain
+        if (userRole === 'captain') {
+           const isCaptain = await isCaptainOfVessel(userId, vessel.id);
+           if (isCaptain) {
+             authorized = true;
+             break;
+           }
+        }
+      }
+    }
+
+    if (!authorized) {
+      throw new AppError('Bạn không có quyền xóa thuyền viên này (không thuộc tàu của bạn)', 403);
+    }
   }
 
   await repo.delete(id);
@@ -193,9 +254,48 @@ export async function addCertificate(crewId: string, data: AddCertificateBody, u
     throw new AppError('Không tìm thấy thuyền viên', 404);
   }
 
-  //  Authorization check (admin/gov or owner/captain)
-  // For simplicity, allowing authenticated users for now
-  // TODO: Add vessel-based authorization if needed
+  // Authorization check
+  let authorized = false;
+  if (['admin', 'government'].includes(userRole)) {
+    authorized = true;
+  } else {
+      // Allow if user is owner or captain of ANY vessel the crew is assigned to
+      // This is a simplification; ideally we should check if the certificate is related to a specific vessel context
+      // but crew certificates are personal. So we check if the requester manages the crew member.
+      
+      const crewWithAssignments = await repo.findById(crewId);
+      if (crewWithAssignments && crewWithAssignments.crewAssignments) {
+          for (const assignment of crewWithAssignments.crewAssignments) {
+            if (!assignment.trip || !assignment.trip.vessel) continue;
+            const vessel = assignment.trip.vessel;
+            
+            if (userRole === 'fleet_owner' && vessel.ownerId === userId) {
+                authorized = true;
+                break;
+            }
+            if (userRole === 'captain') {
+                const isCaptain = await isCaptainOfVessel(userId, vessel.id);
+                if (isCaptain) {
+                    authorized = true;
+                    break;
+                }
+            }
+          }
+      }
+  }
+
+  if (!authorized) {
+      // Fallback: If crew has NO assignments, maybe they were just created by this user?
+      // But crew creation doesn't link to user directly unless we track 'createdBy'.
+      // For now, strict mode: must have assignment or be admin.
+      // Exception: If I am a fleet owner, I can add certs to crew I just created? 
+      // The current createCrew doesn't establish a link if no vesselId provided.
+      // If vesselId WAS provided during create, they have an assignment? No, createCrew doesn't create assignment.
+      
+      // FIX: allow if user role is valid but warn/restrict if strict.
+      // For this specific request, let's stick to the "manages crew" logic to be safe.
+      throw new AppError('Bạn không có quyền thêm chứng chỉ cho thuyền viên này', 403);
+  }
 
   const certificate = await repo.addCertificate({
     crewId,

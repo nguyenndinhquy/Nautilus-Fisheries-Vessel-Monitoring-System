@@ -6,7 +6,7 @@ interface CreateDocumentParams {
   tripId?: string;
   documentType: string;
   documentNumber?: string;
-  fileUrl: string;
+  fileUrl?: string;
   fileName?: string;
   fileSizeBytes?: number;
   mimeType?: string;
@@ -31,7 +31,7 @@ export async function createDocument(params: CreateDocumentParams) {
       tripId: params.tripId,
       documentType: params.documentType,
       documentNumber: params.documentNumber,
-      fileUrl: params.fileUrl,
+      fileUrl: (params.fileUrl ?? null) as any,
       fileName: params.fileName,
       fileSizeBytes: params.fileSizeBytes ? BigInt(params.fileSizeBytes) : undefined,
       mimeType: params.mimeType,

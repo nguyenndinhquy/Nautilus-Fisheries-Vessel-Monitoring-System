@@ -5,7 +5,7 @@ import { requestSchema, passthroughObject } from '../../../core/middlewares/vali
 const uploadDocumentBodySchema = z.object({
   documentType: z.string().min(1).max(50),
   documentNumber: z.string().max(50).optional(),
-  fileUrl: z.string().url(),
+  fileUrl: z.string().url().optional(),
   fileName: z.string().max(255).optional(),
   fileSizeBytes: z.number().int().positive().optional(),
   mimeType: z.string().max(100).optional(),

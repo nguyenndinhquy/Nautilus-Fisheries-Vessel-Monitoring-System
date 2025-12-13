@@ -134,6 +134,40 @@ export const updateVessel = async (
     }
   }
 
+  // Captain restrictions - similar to fleet_owner
+  if (userRole === 'captain') {
+    // Captain can only update vessels they are assigned to
+    const assignment = await repo.findActiveCaptainAssignment(id, userId);
+    if (!assignment) {
+      throw new AppError('Bạn không có quyền cập nhật tàu này', 403);
+    }
+
+    // Captain CANNOT update technical fields (same as fleet_owner)
+    const restrictedFields = [
+      'lengthMeters',
+      'grossTonnage',
+      'enginePowerHp',
+      'buildYear',
+      'registrationPort',
+      'imoNumber',
+      'vmsDeviceId',
+      'vesselCode',
+      'registrationNumber',
+      'ownerId', // Captain cannot change owner
+    ];
+
+    const attemptedRestrictedUpdates = restrictedFields.filter(
+      field => (payload as any)[field] !== undefined
+    );
+
+    if (attemptedRestrictedUpdates.length > 0) {
+      throw new AppError(
+        `Thuyền trưởng không được phép cập nhật các trường kỹ thuật: ${attemptedRestrictedUpdates.join(', ')}`,
+        403
+      );
+    }
+  }
+
   const updatedVessel = await repo.update(id, payload);
   return updatedVessel;
 };

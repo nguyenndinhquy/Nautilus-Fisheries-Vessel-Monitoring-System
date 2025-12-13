@@ -1,4 +1,4 @@
-import { PrismaClient, UserRole, VesselStatus, TripStatus, ApprovalStatus, CertificateStatus, SyncStatus } from '@prisma/client';
+import { PrismaClient, UserRole, VesselStatus, TripStatus, ApprovalStatus, CertificateStatus, SyncStatus, QueueStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -107,6 +107,28 @@ async function main() {
         lastLogin: new Date('2025-11-27T10:54:39.185+07:00'),
         createdAt: new Date('2025-11-26T16:25:15.508+07:00'),
         updatedAt: new Date('2025-11-27T10:54:39.186+07:00'),
+      },
+    }),
+    prisma.user.create({
+      data: {
+        username: 'crew_hung',
+        fullName: 'Phan Văn Hùng',
+        passwordHash: await bcrypt.hash('Crew@123', 11),
+        role: UserRole.fisherman,
+        isActive: true,
+        createdAt: new Date('2025-11-26T16:00:00.000+07:00'),
+        updatedAt: new Date('2025-11-26T16:00:00.000+07:00'),
+      },
+    }),
+    prisma.user.create({
+      data: {
+        username: 'crew_tuan',
+        fullName: 'Lê Minh Tuấn',
+        passwordHash: await bcrypt.hash('Crew@123', 11),
+        role: UserRole.fisherman,
+        isActive: true,
+        createdAt: new Date('2025-11-26T16:00:00.000+07:00'),
+        updatedAt: new Date('2025-11-26T16:00:00.000+07:00'),
       },
     }),
   ]);
@@ -289,9 +311,65 @@ async function main() {
         status: CertificateStatus.expired,
       },
     }),
+    prisma.certificate.create({
+      data: {
+        vesselId: vessels[0].id,
+        certificateType: 'Food Safety Certificate',
+        certificateNumber: 'FSC-DN-2024-001',
+        issueDate: new Date('2024-01-10'),
+        expiryDate: new Date('2025-01-10'),
+        issuingAuthority: 'Chi cục Quản lý Chất lượng Nông Lâm sản và Thủy sản',
+        status: CertificateStatus.valid,
+      },
+    }),
+    prisma.certificate.create({
+      data: {
+        vesselId: vessels[0].id,
+        certificateType: 'Vessel Registration',
+        certificateNumber: 'VR-DN-2020-001',
+        issueDate: new Date('2020-01-01'),
+        expiryDate: new Date('2025-01-01'), // Expired for testing
+        issuingAuthority: 'Chi cục Thủy sản Đà Nẵng',
+        status: CertificateStatus.expired,
+      },
+    }),
   ]);
 
   console.log(`✅ Created ${certificates.length} certificates`);
+
+  // ============================================================
+  // 5.1. CREATE DOCUMENTS
+  // ============================================================
+  console.log('📄 Creating documents...');
+
+  const documents = await Promise.all([
+    prisma.document.create({
+      data: {
+        vesselId: vessels[0].id,
+        documentType: 'Crew List',
+        documentNumber: 'CL-2025-001',
+        fileUrl: 'https://example.com/documents/crew-list-001.pdf',
+        fileName: 'danh_sach_thuyen_vien_01.pdf',
+        submittedBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+        status: 'approved',
+        reviewedBy: '16a86bff-c202-4ea3-b847-ea0d0c9c7558', // gov_official
+        reviewedAt: new Date('2025-11-20T10:00:00+07:00'),
+      },
+    }),
+    prisma.document.create({
+      data: {
+        vesselId: vessels[0].id,
+        documentType: 'Insurance',
+        documentNumber: 'INS-2025-001',
+        fileUrl: 'https://example.com/documents/insurance-001.pdf',
+        fileName: 'bao_hiem_tau_ca.pdf',
+        submittedBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+        status: 'pending',
+      },
+    }),
+  ]);
+
+  console.log(`✅ Created ${documents.length} documents`);
 
   // ============================================================
   // 6. CREATE CREW
@@ -433,6 +511,45 @@ async function main() {
         approvalStatus: ApprovalStatus.pending,
       },
     }),
+    // Additional trips for comprehensive testing (matching SQL script)
+    prisma.trip.create({
+      data: {
+        vesselId: vessels[0].id,
+        tripCode: 'TR-2025-10-001',
+        departurePort: 'Cảng Đà Nẵng',
+        departureTime: new Date(new Date().setDate(new Date().getDate() - 30)),
+        expectedReturnTime: new Date(new Date().setDate(new Date().getDate() - 25)),
+        actualReturnTime: new Date(new Date().setDate(new Date().getDate() - 25)),
+        tripStatus: TripStatus.completed,
+        approvalStatus: ApprovalStatus.approved,
+        approvedBy: '16a86bff-c202-4ea3-b847-ea0d0c9c7558', // gov_official
+        approvalNotes: 'Completed successfully with good catch',
+      },
+    }),
+    prisma.trip.create({
+      data: {
+        vesselId: vessels[0].id,
+        tripCode: 'TR-2025-12-005',
+        departurePort: 'Cảng Sa Kỳ',
+        departureTime: new Date(new Date().setDate(new Date().getDate() - 2)),
+        expectedReturnTime: new Date(new Date().setDate(new Date().getDate() + 5)),
+        tripStatus: TripStatus.in_progress,
+        approvalStatus: ApprovalStatus.approved,
+        approvedBy: '16a86bff-c202-4ea3-b847-ea0d0c9c7558', // gov_official
+        approvalNotes: 'Approved for 7-day fishing trip',
+      },
+    }),
+    prisma.trip.create({
+      data: {
+        vesselId: vessels[0].id,
+        tripCode: 'TR-2026-01-001',
+        departurePort: 'Cảng Quy Nhơn',
+        departureTime: new Date(new Date().setDate(new Date().getDate() + 10)),
+        expectedReturnTime: new Date(new Date().setDate(new Date().getDate() + 20)),
+        tripStatus: TripStatus.planned,
+        approvalStatus: ApprovalStatus.pending,
+      },
+    }),
   ]);
 
   console.log(`✅ Created ${trips.length} trips`);
@@ -510,7 +627,7 @@ async function main() {
         depthMeters: 145,
         waterTemperatureC: 27.5,
         notes: 'Good fishing area, large tuna caught',
-        syncStatus: SyncStatus.synced,
+        syncStatus: QueueStatus.synced,
         clientTimestamp: new Date('2025-11-21T08:30:00+07:00'),
         createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
       },
@@ -528,7 +645,7 @@ async function main() {
         fishingMethod: 'Trawling',
         depthMeters: 98,
         waterTemperatureC: 26.8,
-        syncStatus: SyncStatus.synced,
+        syncStatus: QueueStatus.synced,
         clientTimestamp: new Date('2025-11-21T14:15:00+07:00'),
         createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
       },
@@ -547,7 +664,7 @@ async function main() {
         depthMeters: 220,
         waterTemperatureC: 25.2,
         notes: 'Night fishing - excellent squid catch',
-        syncStatus: SyncStatus.synced,
+        syncStatus: QueueStatus.synced,
         clientTimestamp: new Date('2025-11-22T10:00:00+07:00'),
         createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
       },
@@ -565,8 +682,63 @@ async function main() {
         fishingMethod: 'Trawling',
         depthMeters: 65,
         waterTemperatureC: 28.1,
-        syncStatus: SyncStatus.pending,
+        syncStatus: QueueStatus.pending,
         clientTimestamp: new Date('2025-11-26T09:45:00+07:00'),
+        createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+      },
+    }),
+    // Fishing logs for additional trips
+    prisma.fishingLog.create({
+      data: {
+        tripId: trips[3].id, // TR-2025-10-001 (completed trip)
+        logTime: new Date(new Date().setDate(new Date().getDate() - 28)),
+        latitude: 15.5,
+        longitude: 111.0,
+        geom: 'POINT(111.0 15.5)',
+        gpsAccuracyMeters: 4.5,
+        speciesCode: 'MAC',
+        catchWeightKg: 200.0,
+        fishingMethod: 'Trawling',
+        depthMeters: 85,
+        waterTemperatureC: 26.5,
+        syncStatus: QueueStatus.synced,
+        clientTimestamp: new Date(new Date().setDate(new Date().getDate() - 28)),
+        createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+      },
+    }),
+    prisma.fishingLog.create({
+      data: {
+        tripId: trips[4].id, // TR-2025-12-005 (active trip)
+        logTime: new Date(new Date().setDate(new Date().getDate() - 1)),
+        latitude: 16.5,
+        longitude: 112.1,
+        geom: 'POINT(112.1 16.5)',
+        gpsAccuracyMeters: 5.0,
+        speciesCode: 'TUN',
+        catchWeightKg: 150.5,
+        fishingMethod: 'Longlining',
+        depthMeters: 120,
+        waterTemperatureC: 27.0,
+        syncStatus: QueueStatus.synced,
+        clientTimestamp: new Date(new Date().setDate(new Date().getDate() - 1)),
+        createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+      },
+    }),
+    prisma.fishingLog.create({
+      data: {
+        tripId: trips[4].id, // TR-2025-12-005 (active trip)
+        logTime: new Date(new Date().setHours(new Date().getHours() - 12)),
+        latitude: 16.6,
+        longitude: 112.2,
+        geom: 'POINT(112.2 16.6)',
+        gpsAccuracyMeters: 4.8,
+        speciesCode: 'SQD',
+        catchWeightKg: 80.0,
+        fishingMethod: 'Jigging',
+        depthMeters: 95,
+        waterTemperatureC: 26.8,
+        syncStatus: QueueStatus.synced,
+        clientTimestamp: new Date(new Date().setHours(new Date().getHours() - 12)),
         createdBy: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
       },
     }),
@@ -610,6 +782,46 @@ async function main() {
   console.log(`✅ Created ${vmsData.length} VMS data points`);
 
   // ============================================================
+  // 12. CREATE NOTIFICATIONS
+  // ============================================================
+  console.log('🔔 Creating notifications...');
+
+  const notifications = await Promise.all([
+    prisma.notification.create({
+      data: {
+        userId: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+        notificationType: 'trip_approval',
+        title: 'Phê duyệt chuyến đi',
+        body: 'Chuyến đi TR-2025-12-005 đã được phê duyệt.',
+        deliveryStatus: 'sent',
+        sentAt: new Date(new Date().setDate(new Date().getDate() - 3)),
+      },
+    }),
+    prisma.notification.create({
+      data: {
+        userId: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+        notificationType: 'weather',
+        title: 'Cảnh báo thời tiết',
+        body: 'Bão số 3 đang di chuyển gần khu vực khai thác. Vui lòng theo dõi cập nhật.',
+        deliveryStatus: 'sent',
+        sentAt: new Date(new Date().setHours(new Date().getHours() - 1)),
+      },
+    }),
+    prisma.notification.create({
+      data: {
+        userId: 'f1ae71ed-fc44-47e3-9ce0-9850257f0d89', // captain_nam
+        notificationType: 'document_expiry',
+        title: 'Giấy tờ sắp hết hạn',
+        body: 'Giấy chứng nhận đăng kiểm sẽ hết hạn trong 30 ngày.',
+        deliveryStatus: 'pending',
+        sentAt: new Date(),
+      },
+    }),
+  ]);
+
+  console.log(`✅ Created ${notifications.length} notifications`);
+
+  // ============================================================
   // SUMMARY
   // ============================================================
   console.log('\n🎉 Seed completed successfully!');
@@ -625,6 +837,7 @@ async function main() {
   console.log(`🔗 Crew Assignments: ${crewAssignments.length}`);
   console.log(`📝 Fishing Logs: ${fishingLogs.length}`);
   console.log(`📡 VMS Data Points: ${vmsData.length}`);
+  console.log(`🔔 Notifications: ${notifications.length}`);
   console.log('═══════════════════════════════════════');
   console.log('\n📋 Test Credentials:');
   console.log('─────────────────────────────────────');
@@ -647,6 +860,10 @@ async function main() {
   console.log('Fisherman:');
   console.log('  Username: fisher01');
   console.log('  Password: Fisher@123');
+  console.log('');
+  console.log('Crew Members:');
+  console.log('  Username: crew_hung / crew_tuan');
+  console.log('  Password: Crew@123');
   console.log('─────────────────────────────────────');
 }
 

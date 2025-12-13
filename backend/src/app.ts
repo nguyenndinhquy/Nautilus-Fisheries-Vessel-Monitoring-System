@@ -18,6 +18,7 @@ import geofenceRoutes from './api/geofence/geofence.route';
 import violationRoutes from './api/violations/violation.route';
 import syncRoutes from './api/sync/sync.route';
 import complianceRoutes from './api/reports/compliance.route';
+import dashboardRoutes from './api/dashboard/dashboard.route';
 import * as violationController from './api/violations/violation.controller';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
@@ -45,6 +46,7 @@ app.get('/', (req, res) => {
 
 // Mount routes
 app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/vessels', vesselRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/trips/planning', tripPlanningRoutes);

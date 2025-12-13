@@ -175,7 +175,9 @@ yarn-error.log*
 .vscode/
 
 # Project documentation
-#AI_CONTEXT.md
-#TODO.md
-#SYSTEM_OVERVIEW.md
+AI_CONTEXT.md
+TODO.md
+SYSTEM_OVERVIEW.md
+errors.md
 acc.md
+docs/

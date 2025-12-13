@@ -7,8 +7,9 @@ export const assignCaptain = async (req: Request, res: Response, next: NextFunct
     const { vesselId } = req.params;
     const payload = req.body as AssignCaptainBody;
     const assignedBy = req.user?.userId as string;
+    const userRole = req.user?.role as string;
 
-    const assignment = await captainService.assignCaptain(vesselId, payload, assignedBy);
+    const assignment = await captainService.assignCaptain(vesselId, payload, assignedBy, userRole);
     return res.status(201).json({ status: 'success', data: assignment });
   } catch (err) {
     next(err);
@@ -18,7 +19,10 @@ export const assignCaptain = async (req: Request, res: Response, next: NextFunct
 export const getActiveCaptain = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { vesselId } = req.params;
-    const assignment = await captainService.getActiveCaptain(vesselId);
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+
+    const assignment = await captainService.getActiveCaptain(vesselId, userId, userRole);
     return res.json({ status: 'success', data: assignment });
   } catch (err) {
     next(err);
@@ -28,7 +32,10 @@ export const getActiveCaptain = async (req: Request, res: Response, next: NextFu
 export const getAssignmentHistory = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { vesselId } = req.params;
-    const history = await captainService.getAssignmentHistory(vesselId);
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+
+    const history = await captainService.getAssignmentHistory(vesselId, userId, userRole);
     return res.json({ status: 'success', data: history });
   } catch (err) {
     next(err);
@@ -39,7 +46,10 @@ export const deactivateCaptain = async (req: Request, res: Response, next: NextF
   try {
     const { vesselId, assignmentId } = req.params;
     const payload = req.body as DeactivateCaptainBody;
-    const result = await captainService.deactivateCaptain(vesselId, assignmentId, payload);
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+
+    const result = await captainService.deactivateCaptain(vesselId, assignmentId, payload, userId, userRole);
     return res.json({ status: 'success', data: result });
   } catch (err) {
     next(err);

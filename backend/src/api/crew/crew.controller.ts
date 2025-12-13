@@ -12,6 +12,20 @@ export const createCrew = async (req: Request, res: Response, next: NextFunction
     const userRole = req.user?.role!;
     const vesselId = payload.vesselId; // Optional vessel ID for authorization
 
+    console.log('📁 [CREATE CREW] req.files:', req.files);
+    console.log('📝 [CREATE CREW] req.body:', req.body);
+
+    // Handle file uploads
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    if (files?.photoFile?.[0]) {
+      payload.photoUrl = `/uploads/${files.photoFile[0].filename}`;
+      console.log('✅ Photo URL:', payload.photoUrl);
+    }
+    if (files?.idDocumentFile?.[0]) {
+      payload.idDocumentUrl = `/uploads/${files.idDocumentFile[0].filename}`;
+      console.log('✅ ID Document URL:', payload.idDocumentUrl);
+    }
+
     const crew = await crewService.createCrew(payload, userId, userRole, vesselId);
     return res.status(201).json({ status: 'success', data: crew });
   } catch (err) {
@@ -63,6 +77,15 @@ export const updateCrew = async (req: Request, res: Response, next: NextFunction
     const userId = req.user?.userId!;
     const userRole = req.user?.role!;
 
+    // Handle file uploads
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    if (files?.photoFile?.[0]) {
+      payload.photoUrl = `/uploads/${files.photoFile[0].filename}`;
+    }
+    if (files?.idDocumentFile?.[0]) {
+      payload.idDocumentUrl = `/uploads/${files.idDocumentFile[0].filename}`;
+    }
+
     const crew = await crewService.updateCrew(id, payload, userId, userRole);
     return res.json({ status: 'success', data: crew });
   } catch (err) {
@@ -77,8 +100,9 @@ export const deleteCrew = async (req: Request, res: Response, next: NextFunction
   try {
     const { id } = req.params;
     const userRole = req.user?.role!;
+    const userId = req.user?.userId!;
 
-    const result = await crewService.deleteCrew(id, userRole);
+    const result = await crewService.deleteCrew(id, userRole, userId);
     return res.json({ status: 'success', data: result });
   } catch (err) {
     next(err);

@@ -70,7 +70,10 @@ export const updateTrip = async (req: Request, res: Response, next: NextFunction
   try {
     const { id } = req.params;
     const payload = req.body as UpdateTripBody;
-    const trip = await tripService.updateTrip(id, payload);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+
+    const trip = await tripService.updateTrip(id, payload, userId, userRole);
     return res.json({ status: 'success', data: trip });
   } catch (err) {
     next(err);
@@ -85,7 +88,10 @@ export const updateTripStatus = async (req: Request, res: Response, next: NextFu
   try {
     const { id } = req.params;
     const payload = req.body as UpdateTripStatusBody;
-    const trip = await tripService.updateTripStatus(id, payload);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+
+    const trip = await tripService.updateTripStatus(id, payload, userId, userRole);
     return res.json({ status: 'success', data: trip });
   } catch (err) {
     next(err);
@@ -120,7 +126,10 @@ export const approveTrip = async (req: Request, res: Response, next: NextFunctio
 export const deleteTrip = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const result = await tripService.deleteTrip(id);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+
+    const result = await tripService.deleteTrip(id, userId, userRole);
     return res.json({ status: 'success', data: result });
   } catch (err) {
     next(err);
@@ -135,7 +144,10 @@ export const assignCrew = async (req: Request, res: Response, next: NextFunction
   try {
     const { id } = req.params;
     const payload = req.body as AssignCrewBody;
-    const assignment = await tripService.assignCrew(id, payload);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+
+    const assignment = await tripService.assignCrew(id, payload, userId, userRole);
     return res.status(201).json({ status: 'success', data: assignment });
   } catch (err) {
     next(err);
@@ -149,7 +161,10 @@ export const assignCrew = async (req: Request, res: Response, next: NextFunction
 export const removeCrew = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id, crewId } = req.params;
-    const result = await tripService.removeCrew(id, crewId);
+    const userId = req.user?.userId!;
+    const userRole = req.user?.role!;
+
+    const result = await tripService.removeCrew(id, crewId, userId, userRole);
     return res.json({ status: 'success', data: result });
   } catch (err) {
     next(err);

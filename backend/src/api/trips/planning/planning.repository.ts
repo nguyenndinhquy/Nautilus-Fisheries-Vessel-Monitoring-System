@@ -5,6 +5,14 @@ type Tx = Prisma.TransactionClient | PrismaClient;
 
 const client = (tx?: Tx) => tx ?? prisma;
 
+/**
+ * Validate UUID format
+ */
+function isValidUUID(id: string): boolean {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(id);
+}
+
 export function createTripRepository(tx?: Tx) {
   const db = client(tx);
 
@@ -16,6 +24,11 @@ export function createTripRepository(tx?: Tx) {
 
     // Read
     findById(id: string) {
+      // Validate UUID format
+      if (!isValidUUID(id)) {
+        throw new Error(`Invalid trip ID format: "${id}". Expected UUID.`);
+      }
+
       return db.trip.findUnique({
         where: { id },
         include: {

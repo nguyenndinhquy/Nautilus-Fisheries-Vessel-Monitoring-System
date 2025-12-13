@@ -7,7 +7,7 @@ interface UploadDocumentInput {
   tripId?: string;
   documentType: string;
   documentNumber?: string;
-  fileUrl: string;
+  fileUrl?: string;
   fileName?: string;
   fileSizeBytes?: number;
   mimeType?: string;
