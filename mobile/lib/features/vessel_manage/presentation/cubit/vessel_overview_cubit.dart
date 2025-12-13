@@ -7,7 +7,7 @@ class VesselOverviewCubit extends Cubit<VesselOverviewState> {
 
   VesselOverviewCubit({required this.repository}) : super(VesselOverviewInitial());
 
-  Future<void> loadOverview(String vesselId, {bool useMock = true}) async {
+  Future<void> loadOverview(String vesselId, {bool useMock = false}) async {
     emit(VesselOverviewLoading());
     try {
       final overview = useMock

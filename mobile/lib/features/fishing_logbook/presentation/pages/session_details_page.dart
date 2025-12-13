@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import '../../data/models/fishing_session_model.dart';
 import '../../data/models/catch_record_model.dart';
 import '../cubit/logbook_cubit.dart';
@@ -43,9 +42,16 @@ class SessionDetailsPage extends StatelessWidget {
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 20),
+                    Icon(
+                      Icons.delete_outline,
+                      color: Color(0xFFEF4444),
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
-                    Text('Xóa phiên', style: TextStyle(color: Color(0xFFEF4444))),
+                    Text(
+                      'Xóa phiên',
+                      style: TextStyle(color: Color(0xFFEF4444)),
+                    ),
                   ],
                 ),
               ),
@@ -96,7 +102,9 @@ class SessionDetailsPage extends StatelessWidget {
               child: Column(
                 children: [
                   Icon(
-                    session.isActive ? Icons.phishing : Icons.check_circle_outline,
+                    session.isActive
+                        ? Icons.phishing
+                        : Icons.check_circle_outline,
                     size: 48,
                     color: session.isActive
                         ? const Color(0xFF5A8DEE)
@@ -229,10 +237,12 @@ class SessionDetailsPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   const Divider(height: 1, color: Color(0xFFE2E8F0)),
                   const SizedBox(height: 16),
-                  ...session.catches.map((catch_) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildCatchCard(context, catch_),
-                      )),
+                  ...session.catches.map(
+                    (catch_) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildCatchCard(context, catch_),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -283,10 +293,7 @@ class SessionDetailsPage extends StatelessWidget {
       children: [
         Text(
           '$label: ',
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF718096),
-          ),
+          style: const TextStyle(fontSize: 14, color: Color(0xFF718096)),
         ),
         Text(
           value,
@@ -338,11 +345,7 @@ class SessionDetailsPage extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.scale,
-                      size: 14,
-                      color: Color(0xFF718096),
-                    ),
+                    const Icon(Icons.scale, size: 14, color: Color(0xFF718096)),
                     const SizedBox(width: 4),
                     Text(
                       '${catch_.weight} kg',
@@ -352,7 +355,10 @@ class SessionDetailsPage extends StatelessWidget {
                       ),
                     ),
                     if (catch_.quantity != null) ...[
-                      const Text(' • ', style: TextStyle(color: Color(0xFF718096))),
+                      const Text(
+                        ' • ',
+                        style: TextStyle(color: Color(0xFF718096)),
+                      ),
                       const Icon(
                         Icons.numbers,
                         size: 14,
@@ -368,7 +374,10 @@ class SessionDetailsPage extends StatelessWidget {
                       ),
                     ],
                     if (catch_.grade != null) ...[
-                      const Text(' • ', style: TextStyle(color: Color(0xFF718096))),
+                      const Text(
+                        ' • ',
+                        style: TextStyle(color: Color(0xFF718096)),
+                      ),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -404,9 +413,7 @@ class SessionDetailsPage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: const Text('Kết thúc phiên đánh cá'),
-        content: const Text(
-          'Xác nhận kết thúc phiên đánh cá này?',
-        ),
+        content: const Text('Xác nhận kết thúc phiên đánh cá này?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),

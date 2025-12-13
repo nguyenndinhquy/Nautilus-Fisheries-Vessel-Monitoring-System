@@ -6,6 +6,9 @@ import '../presentation/cubit/document_state.dart';
 import '../data/models/document_model.dart';
 import 'widgets/add_document_dialog.dart';
 
+import '../../../core/config/app_config.dart';
+import '../../../core/services/token_service.dart';
+
 class VesselDocumentsPage extends StatelessWidget {
   final String vesselId;
 
@@ -15,7 +18,10 @@ class VesselDocumentsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => DocumentCubit(
-        repository: DocumentRepository(baseUrl: 'http://localhost:3000'),
+        repository: DocumentRepository(
+          baseUrl: AppConfig.baseUrl,
+          tokenService: TokenService(),
+        ),
       )..loadDocuments(vesselId),
       child: _VesselDocumentsView(vesselId: vesselId),
     );

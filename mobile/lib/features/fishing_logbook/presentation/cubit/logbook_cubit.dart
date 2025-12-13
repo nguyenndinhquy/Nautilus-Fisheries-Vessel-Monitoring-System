@@ -13,23 +13,17 @@ class LogbookCubit extends Cubit<LogbookState> {
   LogbookCubit({required this.repository}) : super(LogbookInitial());
 
   /// Load all sessions for a trip
-  Future<void> loadSessions(
-    String tripId, {
-    bool useMock = true,
-  }) async {
+  Future<void> loadSessions(String tripId, {bool useMock = true}) async {
     emit(LogbookLoading());
     try {
       final sessions = useMock
           ? await repository.getMockSessions(tripId)
           : await repository.getSessions(tripId);
-      
+
       _currentSessions = sessions;
       _activeTripId = tripId;
-      
-      emit(LogbookLoaded(
-        sessions: sessions,
-        activeTripId: tripId,
-      ));
+
+      emit(LogbookLoaded(sessions: sessions, activeTripId: tripId));
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
@@ -42,9 +36,11 @@ class LogbookCubit extends Cubit<LogbookState> {
       // Check permissions
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        emit(const LogbookError(
-          message: 'Dịch vụ định vị chưa được bật. Vui lòng bật GPS.',
-        ));
+        emit(
+          const LogbookError(
+            message: 'Dịch vụ định vị chưa được bật. Vui lòng bật GPS.',
+          ),
+        );
         return;
       }
 
@@ -52,33 +48,37 @@ class LogbookCubit extends Cubit<LogbookState> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          emit(const LogbookError(
-            message: 'Quyền truy cập vị trí bị từ chối',
-          ));
+          emit(const LogbookError(message: 'Quyền truy cập vị trí bị từ chối'));
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        emit(const LogbookError(
-          message: 'Quyền truy cập vị trí bị từ chối vĩnh viễn. Vui lòng cấp quyền trong cài đặt.',
-        ));
+        emit(
+          const LogbookError(
+            message:
+                'Quyền truy cập vị trí bị từ chối vĩnh viễn. Vui lòng cấp quyền trong cài đặt.',
+          ),
+        );
         return;
       }
 
-      // Get current position
+      // Get current position with high accuracy settings
       Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 10, // Update every 10 meters
+        ),
       );
 
-      emit(LogbookLocationLoaded(
-        latitude: position.latitude,
-        longitude: position.longitude,
-      ));
+      emit(
+        LogbookLocationLoaded(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
+      );
     } catch (e) {
-      emit(LogbookError(
-        message: 'Lỗi khi lấy vị trí: ${e.toString()}',
-      ));
+      emit(LogbookError(message: 'Lỗi khi lấy vị trí: ${e.toString()}'));
     }
   }
 
@@ -88,9 +88,7 @@ class LogbookCubit extends Cubit<LogbookState> {
     bool useMock = true,
   }) async {
     if (_activeTripId == null) {
-      emit(const LogbookError(
-        message: 'Không có chuyến đi đang hoạt động',
-      ));
+      emit(const LogbookError(message: 'Không có chuyến đi đang hoạt động'));
       return;
     }
 
@@ -102,10 +100,7 @@ class LogbookCubit extends Cubit<LogbookState> {
 
       _currentSessions = [newSession, ..._currentSessions];
 
-      emit(LogbookSaved(
-        session: newSession,
-        sessions: _currentSessions,
-      ));
+      emit(LogbookSaved(session: newSession, sessions: _currentSessions));
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
@@ -126,31 +121,27 @@ class LogbookCubit extends Cubit<LogbookState> {
       // Update session in local list
       _currentSessions = _currentSessions.map((session) {
         if (session.id == sessionId) {
-          return session.copyWith(
-            catches: [...session.catches, newCatch],
-          );
+          return session.copyWith(catches: [...session.catches, newCatch]);
         }
         return session;
       }).toList();
 
-      emit(LogbookLoaded(
-        sessions: _currentSessions,
-        activeTripId: _activeTripId,
-      ));
+      emit(
+        LogbookLoaded(sessions: _currentSessions, activeTripId: _activeTripId),
+      );
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
   }
 
   /// End a fishing session
-  Future<void> endSession(
-    String sessionId, {
-    bool useMock = true,
-  }) async {
+  Future<void> endSession(String sessionId, {bool useMock = true}) async {
     emit(LogbookSaving());
     try {
-      final sessionToEnd = _currentSessions.firstWhere((s) => s.id == sessionId);
-      
+      final sessionToEnd = _currentSessions.firstWhere(
+        (s) => s.id == sessionId,
+      );
+
       final endedSession = useMock
           ? await repository.endMockSession(sessionId, sessionToEnd)
           : await repository.endSession(sessionId);
@@ -159,20 +150,16 @@ class LogbookCubit extends Cubit<LogbookState> {
         return session.id == sessionId ? endedSession : session;
       }).toList();
 
-      emit(LogbookLoaded(
-        sessions: _currentSessions,
-        activeTripId: _activeTripId,
-      ));
+      emit(
+        LogbookLoaded(sessions: _currentSessions, activeTripId: _activeTripId),
+      );
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
   }
 
   /// Delete a session
-  Future<void> deleteSession(
-    String sessionId, {
-    bool useMock = true,
-  }) async {
+  Future<void> deleteSession(String sessionId, {bool useMock = true}) async {
     emit(LogbookSaving());
     try {
       if (useMock) {
@@ -181,12 +168,13 @@ class LogbookCubit extends Cubit<LogbookState> {
         await repository.deleteSession(sessionId);
       }
 
-      _currentSessions = _currentSessions.where((s) => s.id != sessionId).toList();
+      _currentSessions = _currentSessions
+          .where((s) => s.id != sessionId)
+          .toList();
 
-      emit(LogbookLoaded(
-        sessions: _currentSessions,
-        activeTripId: _activeTripId,
-      ));
+      emit(
+        LogbookLoaded(sessions: _currentSessions, activeTripId: _activeTripId),
+      );
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
@@ -213,10 +201,9 @@ class LogbookCubit extends Cubit<LogbookState> {
         return session;
       }).toList();
 
-      emit(LogbookLoaded(
-        sessions: _currentSessions,
-        activeTripId: _activeTripId,
-      ));
+      emit(
+        LogbookLoaded(sessions: _currentSessions, activeTripId: _activeTripId),
+      );
     } catch (e) {
       emit(LogbookError(message: e.toString()));
     }
@@ -225,20 +212,20 @@ class LogbookCubit extends Cubit<LogbookState> {
   /// Group sessions by date for display
   Map<DateTime, List<FishingSessionModel>> groupSessionsByDate() {
     final Map<DateTime, List<FishingSessionModel>> grouped = {};
-    
+
     for (final session in _currentSessions) {
       final date = DateTime(
         session.startTime.year,
         session.startTime.month,
         session.startTime.day,
       );
-      
+
       if (grouped[date] == null) {
         grouped[date] = [];
       }
       grouped[date]!.add(session);
     }
-    
+
     return grouped;
   }
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:quanlytauca/core/network/dio_client.dart';
+import 'package:quanlytauca/features/auth/presentation/cubit/signin_cubit.dart';
 import 'package:quanlytauca/features/drawer/account/cubit/change_password_cubit.dart';
 import 'package:quanlytauca/features/drawer/account/cubit/change_password_state.dart';
+import 'package:quanlytauca/features/drawer/account/data/datasources/account_api.dart';
+import 'package:quanlytauca/features/drawer/account/data/repositories/account_repository_impl.dart';
 
 class ChangePasswordPage extends StatelessWidget {
   const ChangePasswordPage({super.key});
@@ -9,7 +13,12 @@ class ChangePasswordPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ChangePasswordCubit(),
+      create: (context) {
+        final dio = DioClient().dio;
+        final api = AccountApi(dio: dio);
+        final repository = AccountRepositoryImpl(api: api);
+        return ChangePasswordCubit(repository: repository);
+      },
       child: const ChangePasswordView(),
     );
   }
@@ -51,19 +60,45 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
     return Scaffold(
       appBar: AppBar(title: const Text('Đổi mật khẩu')),
       body: BlocListener<ChangePasswordCubit, ChangePasswordState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state is ChangePasswordSuccess) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(content: Text('Đổi mật khẩu thành công!')),
-              );
-            Navigator.pop(context);
+            // Show success dialog
+            await showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Đổi mật khẩu thành công'),
+                content: const Text(
+                  'Mật khẩu của bạn đã được thay đổi. '
+                  'Vui lòng đăng nhập lại với mật khẩu mới.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
+            );
+
+            // Logout and navigate to login screen
+            if (context.mounted) {
+              context.read<SigninCubit>().signOut();
+              // Navigate to auth gate (login screen)
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil('/auth', (route) => false);
+            }
           }
           if (state is ChangePasswordFailure) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error)));
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.error),
+                  backgroundColor: Colors.red,
+                ),
+              );
           }
         },
         child: SingleChildScrollView(

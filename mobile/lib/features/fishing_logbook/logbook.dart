@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../trip_management/data/repositories/trip_repository.dart';
+import '../trip_management/data/datasources/trip_api.dart';
 import '../trip_management/presentation/cubit/trip_cubit.dart';
 import '../trip_management/presentation/cubit/trip_state.dart';
 import 'data/repositories/logbook_repository.dart';
@@ -9,6 +10,7 @@ import 'presentation/cubit/logbook_cubit.dart';
 import 'presentation/cubit/logbook_state.dart';
 import 'presentation/pages/create_session_page.dart';
 import 'presentation/pages/session_details_page.dart';
+import 'package:quanlytauca/core/database/database_helper.dart';
 
 class LogbookPage extends StatelessWidget {
   final String vesselId;
@@ -21,7 +23,10 @@ class LogbookPage extends StatelessWidget {
       providers: [
         BlocProvider(
           create: (context) => TripCubit(
-            repository: TripRepository(baseUrl: 'http://localhost:3000'),
+            repository: TripRepository(
+              tripApi: TripApi(),
+              databaseHelper: DatabaseHelper(),
+            ),
           )..loadTrips(vesselId),
         ),
         BlocProvider(
@@ -55,17 +60,16 @@ class _LogbookView extends StatelessWidget {
       body: BlocBuilder<TripCubit, TripState>(
         builder: (context, tripState) {
           // Check if there's an active trip
-          final hasActiveTrip = tripState is TripLoaded &&
-              tripState.currentTrip != null &&
-              tripState.currentTrip!.isInProgress &&
-              tripState.currentTrip!.logbookEnabled;
+          final hasActiveTrip =
+              tripState is TripLoaded &&
+              tripState.currentTrip?.isInProgress == true;
 
           if (!hasActiveTrip) {
             return _buildLockedState(context);
           }
 
           // Load sessions for active trip
-          final activeTripId = (tripState as TripLoaded).currentTrip!.id;
+          final activeTripId = tripState.currentTrip!.id;
           context.read<LogbookCubit>().loadSessions(activeTripId);
 
           return BlocConsumer<LogbookCubit, LogbookState>(
@@ -180,10 +184,12 @@ class _LogbookView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      ...sessionsForDay.map((session) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _buildSessionCard(context, session),
-                          )),
+                      ...sessionsForDay.map(
+                        (session) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildSessionCard(context, session),
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -194,10 +200,8 @@ class _LogbookView extends StatelessWidget {
       ),
       floatingActionButton: BlocBuilder<TripCubit, TripState>(
         builder: (context, state) {
-          final hasActiveTrip = state is TripLoaded &&
-              state.currentTrip != null &&
-              state.currentTrip!.isInProgress &&
-              state.currentTrip!.logbookEnabled;
+          final hasActiveTrip =
+              state is TripLoaded && state.currentTrip?.isInProgress == true;
 
           if (!hasActiveTrip) {
             return const SizedBox.shrink();
@@ -210,12 +214,8 @@ class _LogbookView extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => MultiBlocProvider(
                     providers: [
-                      BlocProvider.value(
-                        value: context.read<LogbookCubit>(),
-                      ),
-                      BlocProvider.value(
-                        value: context.read<TripCubit>(),
-                      ),
+                      BlocProvider.value(value: context.read<LogbookCubit>()),
+                      BlocProvider.value(value: context.read<TripCubit>()),
                     ],
                     child: const CreateSessionPage(),
                   ),
@@ -240,11 +240,7 @@ class _LogbookView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.lock_outline,
-              size: 64,
-              color: Colors.grey.shade300,
-            ),
+            Icon(Icons.lock_outline, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
             Text(
               'Nhật ký khai thác bị khóa',
@@ -258,10 +254,7 @@ class _LogbookView extends StatelessWidget {
             Text(
               'Cần có chuyến đi đang hoạt động\nđể ghi nhật ký khai thác',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade400,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade400),
             ),
             const SizedBox(height: 24),
             OutlinedButton(
@@ -292,11 +285,7 @@ class _LogbookView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.sailing_outlined,
-              size: 64,
-              color: Colors.grey.shade300,
-            ),
+            Icon(Icons.sailing_outlined, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
             Text(
               'Chưa có phiên đánh cá nào',
@@ -309,10 +298,7 @@ class _LogbookView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Bắt đầu ghi nhận hoạt động khai thác',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade400,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade400),
             ),
           ],
         ),
@@ -343,10 +329,7 @@ class _LogbookView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF718096),
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Color(0xFF718096), fontSize: 14),
             ),
           ],
         ),
@@ -373,9 +356,7 @@ class _LogbookView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isActive
-              ? const Color(0xFFEFF6FF)
-              : Colors.white,
+          color: isActive ? const Color(0xFFEFF6FF) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isActive
@@ -420,9 +401,7 @@ class _LogbookView extends StatelessWidget {
                           if (!isActive) ...[
                             const Text(
                               ' - ',
-                              style: TextStyle(
-                                color: Color(0xFF718096),
-                              ),
+                              style: TextStyle(color: Color(0xFF718096)),
                             ),
                             Text(
                               session.formattedEndTime,

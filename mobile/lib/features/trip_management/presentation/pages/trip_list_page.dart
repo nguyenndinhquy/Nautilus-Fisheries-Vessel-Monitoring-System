@@ -1,22 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/trip_repository.dart';
+import '../../data/datasources/trip_api.dart';
 import '../cubit/trip_cubit.dart';
 import '../cubit/trip_state.dart';
 import '../../data/models/trip_model.dart';
 import 'create_trip_page.dart';
 import 'trip_details_page.dart';
+import 'package:quanlytauca/core/database/database_helper.dart';
 
 class TripListPage extends StatelessWidget {
   final String vesselId;
 
-  const TripListPage({super.key, this.vesselId = 'default_vessel'});
+  const TripListPage({
+    super.key,
+    required this.vesselId,
+  }); 
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => TripCubit(
-        repository: TripRepository(baseUrl: 'http://localhost:3000'),
+        repository: TripRepository(
+          tripApi: TripApi(),
+          databaseHelper: DatabaseHelper(),
+        ),
       )..loadTrips(vesselId),
       child: _TripListView(vesselId: vesselId),
     );
@@ -28,22 +36,7 @@ class _TripListView extends StatelessWidget {
 
   const _TripListView({required this.vesselId});
 
-  Color _getStatusColor(TripModel trip) {
-    switch (trip.status) {
-      case 'PENDING':
-        return const Color(0xFFF59E0B);
-      case 'APPROVED':
-        return const Color(0xFF10B981);
-      case 'IN_PROGRESS':
-        return const Color(0xFF5A8DEE);
-      case 'REJECTED':
-        return const Color(0xFFEF4444);
-      case 'COMPLETED':
-        return const Color(0xFF718096);
-      default:
-        return const Color(0xFF718096);
-    }
-  }
+  // Helper method removed - using trip.statusColor directly
 
   void _navigateToCreateTrip(BuildContext context) async {
     final result = await Navigator.push(
@@ -231,7 +224,7 @@ class _TripListView extends StatelessWidget {
             children: [
               // Active Trip Section
               if (hasActiveTrip) ...[
-                _buildActiveTripSection(context, currentTrip!),
+                _buildActiveTripSection(context, currentTrip),
                 const SizedBox(height: 24),
               ],
 
@@ -256,10 +249,12 @@ class _TripListView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                ...historyTrips.map((trip) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildHistoryTripCard(context, trip),
-                    )),
+                ...historyTrips.map(
+                  (trip) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _buildHistoryTripCard(context, trip),
+                  ),
+                ),
               ],
 
               // Empty history message when no active trip
@@ -314,24 +309,18 @@ class _TripListView extends StatelessWidget {
   }
 
   Widget _buildActiveTripSection(BuildContext context, TripModel trip) {
-    final statusColor = _getStatusColor(trip);
-    
+    final statusColor = trip.statusColor;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            statusColor.withOpacity(0.1),
-            statusColor.withOpacity(0.05),
-          ],
+          colors: [statusColor.withOpacity(0.1), statusColor.withOpacity(0.05)],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: statusColor.withOpacity(0.3),
-          width: 2,
-        ),
+        border: Border.all(color: statusColor.withOpacity(0.3), width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,11 +333,7 @@ class _TripListView extends StatelessWidget {
                   color: statusColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.sailing,
-                  color: Colors.white,
-                  size: 24,
-                ),
+                child: const Icon(Icons.sailing, color: Colors.white, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -366,7 +351,7 @@ class _TripListView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      trip.fishingArea,
+                      trip.vesselName ?? 'Chưa có tên tàu',
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -389,7 +374,7 @@ class _TripListView extends StatelessWidget {
           _buildInfoRow(
             Icons.location_on_outlined,
             'Cảng',
-            trip.departurePort,
+            trip.departurePort ?? 'Chưa xác định',
           ),
           const SizedBox(height: 10),
           _buildInfoRow(
@@ -400,8 +385,8 @@ class _TripListView extends StatelessWidget {
           const SizedBox(height: 10),
           _buildInfoRow(
             Icons.group_outlined,
-            'Thuyền viên',
-            '${trip.crewCount} người',
+            'Thuyền trưởng',
+            trip.captainName ?? 'Chưa cập nhật',
           ),
           if (trip.durationInDays != null) ...[
             const SizedBox(height: 10),
@@ -421,10 +406,7 @@ class _TripListView extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (_) => BlocProvider.value(
                       value: context.read<TripCubit>(),
-                      child: TripDetailsPage(
-                        trip: trip,
-                        vesselId: vesselId,
-                      ),
+                      child: TripDetailsPage(trip: trip, vesselId: vesselId),
                     ),
                   ),
                 );
@@ -440,10 +422,7 @@ class _TripListView extends StatelessWidget {
               ),
               child: const Text(
                 'Xem chi tiết',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -459,10 +438,7 @@ class _TripListView extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: const TextStyle(
-            fontSize: 13,
-            color: Color(0xFF718096),
-          ),
+          style: const TextStyle(fontSize: 13, color: Color(0xFF718096)),
         ),
         Expanded(
           child: Text(
@@ -479,7 +455,7 @@ class _TripListView extends StatelessWidget {
   }
 
   Widget _buildHistoryTripCard(BuildContext context, TripModel trip) {
-    final statusColor = _getStatusColor(trip);
+    final statusColor = trip.statusColor;
 
     return InkWell(
       onTap: () {
@@ -488,10 +464,7 @@ class _TripListView extends StatelessWidget {
           MaterialPageRoute(
             builder: (_) => BlocProvider.value(
               value: context.read<TripCubit>(),
-              child: TripDetailsPage(
-                trip: trip,
-                vesselId: vesselId,
-              ),
+              child: TripDetailsPage(trip: trip, vesselId: vesselId),
             ),
           ),
         );
@@ -511,7 +484,7 @@ class _TripListView extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    trip.fishingArea,
+                    trip.vesselName ?? 'Chưa có tên tàu',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -566,141 +539,6 @@ class _TripListView extends StatelessWidget {
                   trip.displayDates,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTripCard(BuildContext context, TripModel trip, {bool isActive = false}) {
-    final statusColor = _getStatusColor(trip);
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BlocProvider.value(
-              value: context.read<TripCubit>(),
-              child: TripDetailsPage(
-                trip: trip,
-                vesselId: vesselId,
-              ),
-            ),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFEFF6FF) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isActive
-                ? const Color(0xFF5A8DEE).withOpacity(0.3)
-                : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    trip.fishingArea,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A202C),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        trip.statusText,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: statusColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 14,
-                  color: Color(0xFF718096),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  trip.displayDates,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(
-                  Icons.location_on_outlined,
-                  size: 14,
-                  color: Color(0xFF718096),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  trip.departurePort,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                const Icon(
-                  Icons.group_outlined,
-                  size: 14,
-                  color: Color(0xFF718096),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${trip.crewCount} người',
-                  style: const TextStyle(
-                    fontSize: 13,
                     color: Color(0xFF718096),
                   ),
                 ),

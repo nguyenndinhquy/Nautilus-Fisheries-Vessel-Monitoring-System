@@ -10,7 +10,7 @@ class DocumentCubit extends Cubit<DocumentState> {
 
   DocumentCubit({required this.repository}) : super(DocumentInitial());
 
-  Future<void> loadDocuments(String vesselId, {bool useMock = true}) async {
+  Future<void> loadDocuments(String vesselId, {bool useMock = false}) async {
     emit(DocumentLoading());
     try {
       final documents = useMock
@@ -27,7 +27,7 @@ class DocumentCubit extends Cubit<DocumentState> {
     String vesselId,
     DocumentModel document,
     File? file, {
-    bool useMock = true,
+    bool useMock = false,
   }) async {
     emit(DocumentAdding());
     try {

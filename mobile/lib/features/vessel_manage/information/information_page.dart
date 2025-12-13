@@ -4,6 +4,9 @@ import '../data/repositories/vessel_repository.dart';
 import '../presentation/cubit/vessel_cubit.dart';
 import '../presentation/cubit/vessel_state.dart';
 
+import '../../../core/config/app_config.dart';
+import '../../../core/services/token_service.dart';
+
 class VesselInformationPage extends StatelessWidget {
   final String vesselId;
 
@@ -13,7 +16,10 @@ class VesselInformationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => VesselCubit(
-        repository: VesselRepository(baseUrl: 'http://localhost:3000'),
+        repository: VesselRepository(
+          baseUrl: AppConfig.baseUrl,
+          tokenService: TokenService(),
+        ),
       )..loadVesselInfo(vesselId),
       child: _VesselInformationView(vesselId: vesselId),
     );
@@ -133,15 +139,9 @@ class _VesselInformationView extends StatelessWidget {
                         value: vessel.registrationNumber,
                       ),
                       _buildDivider(),
-                      _buildInfoRow(
-                        label: 'Tên tàu',
-                        value: vessel.name,
-                      ),
+                      _buildInfoRow(label: 'Tên tàu', value: vessel.name),
                       _buildDivider(),
-                      _buildInfoRow(
-                        label: 'Chủ tàu',
-                        value: vessel.ownerName,
-                      ),
+                      _buildInfoRow(label: 'Chủ tàu', value: vessel.ownerName),
                     ],
                   ),
                 ),
@@ -194,19 +194,13 @@ class _VesselInformationView extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow({
-    required String label,
-    required String value,
-  }) {
+  Widget _buildInfoRow({required String label, required String value}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF718096),
-          ),
+          style: const TextStyle(fontSize: 14, color: Color(0xFF718096)),
         ),
         Text(
           value,

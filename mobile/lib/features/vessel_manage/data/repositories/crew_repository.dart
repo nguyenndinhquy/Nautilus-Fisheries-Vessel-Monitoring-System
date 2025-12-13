@@ -1,22 +1,42 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:io';
+import 'package:http_parser/http_parser.dart';
+import 'package:path/path.dart' as path;
 import '../models/crew_member_model.dart';
+import '../models/crew_role.dart'; // Import for toApiString extension
+
+import 'package:quanlytauca/core/services/token_service.dart';
 
 class CrewRepository {
   final String baseUrl;
   final http.Client client;
+  final TokenService? tokenService;
 
   CrewRepository({
     required this.baseUrl,
     http.Client? client,
+    this.tokenService,
   }) : client = client ?? http.Client();
 
-  /// Get all crew members for a vessel
+  Future<Map<String, String>> _getHeaders() async {
+    final headers = {'Content-Type': 'application/json'};
+    if (tokenService != null) {
+      final token = await tokenService!.getAccessToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
+  }
+
+  /// Get all crew members for a specific vessel
   Future<List<CrewMemberModel>> getCrewMembers(String vesselId) async {
     try {
+      // Backend uses /api/crew endpoint with vesselId query parameter
       final response = await client.get(
-        Uri.parse('$baseUrl/api/vessels/$vesselId/crew'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$baseUrl/api/crew?vesselId=$vesselId'),
+        headers: await _getHeaders(),
       );
 
       if (response.statusCode == 200) {
@@ -31,6 +51,141 @@ class CrewRepository {
     }
   }
 
+  /// Get assigned captain (User Account) for a vessel
+  Future<Map<String, dynamic>?> getAssignedCaptain(String vesselId) async {
+    try {
+      final response = await client.get(
+        // CHANGED: URL to match Backend Standard /vessels/captain/:vesselId/captain
+        Uri.parse('$baseUrl/api/vessels/captain/$vesselId/captain'),
+        headers: await _getHeaders(),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['data'] ?? data;
+      } else if (response.statusCode == 404) {
+        // No captain assigned yet
+        return null;
+      } else {
+        throw Exception('Failed to load captain: ${response.statusCode}');
+      }
+    } catch (e) {
+      // Return null if endpoint doesn't exist or captain not assigned
+      return null;
+    }
+  }
+
+  /// Delete a crew member
+  Future<void> deleteCrewMember(String crewId) async {
+    try {
+      final response = await client.delete(
+        Uri.parse('$baseUrl/api/crew/$crewId'),
+        headers: await _getHeaders(),
+      );
+
+      if (response.statusCode != 200 && response.statusCode != 204) {
+        throw Exception('Failed to delete crew member: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error deleting crew member: $e');
+    }
+  }
+
+  /// Assign a crew member as the managing captain of the vessel
+  Future<void> assignCaptain({
+    required String vesselId,
+    required String crewMemberId,
+  }) async {
+    try {
+      // CHANGED: Method from PUT to POST to match Backend Standard
+      final response = await client.post(
+        // CHANGED: URL from /vessels/:id/captain to /vessels/captain/:vesselId/captain
+        Uri.parse('$baseUrl/api/vessels/captain/$vesselId/captain'),
+        headers: await _getHeaders(),
+        body: json.encode({
+          // CHANGED: Field name from crewMemberId to captainId to match Backend Standard
+          'captainId': crewMemberId,
+        }),
+      );
+
+      if (response.statusCode != 200 &&
+          response.statusCode != 204 &&
+          response.statusCode != 201) {
+        throw Exception('Failed to assign captain: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error assigning captain: $e');
+    }
+  }
+
+  /// Upload a photo to the server
+  Future<String> uploadPhoto(File photoFile) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      if (tokenService != null) {
+        final token = await tokenService!.getAccessToken();
+        if (token != null) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
+
+      // Get file extension and content type
+      final extension = path.extension(photoFile.path).toLowerCase();
+      MediaType contentType;
+
+      if (extension == '.jpg' || extension == '.jpeg') {
+        contentType = MediaType('image', 'jpeg');
+      } else if (extension == '.png') {
+        contentType = MediaType('image', 'png');
+      } else {
+        throw Exception('Unsupported file type. Only JPG and PNG are allowed.');
+      }
+
+      // Add the file to the request
+      final multipartFile = await http.MultipartFile.fromPath(
+        'file', // Field name expected by the backend
+        photoFile.path,
+        contentType: contentType,
+      );
+      request.files.add(multipartFile);
+
+      // Send the request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      print('📤 Upload Photo Response:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        // Try different possible fields: url, fileUrl, path, data.url
+        final photoUrl =
+            data['url'] ??
+            data['fileUrl'] ??
+            data['path'] ??
+            data['data']?['url'] ??
+            data['data']?['fileUrl'];
+
+        if (photoUrl == null) {
+          throw Exception(
+            'No URL returned from upload. Response: ${response.body}',
+          );
+        }
+        return photoUrl;
+      } else {
+        throw Exception(
+          'Failed to upload photo: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      print('❌ Upload error: $e');
+      throw Exception('Error uploading photo: $e');
+    }
+  }
+
   /// Add a new crew member
   Future<CrewMemberModel> addCrewMember(
     String vesselId,
@@ -38,9 +193,12 @@ class CrewRepository {
   ) async {
     try {
       final response = await client.post(
-        Uri.parse('$baseUrl/api/vessels/$vesselId/crew'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode(member.toJsonForCreate()),
+        Uri.parse('$baseUrl/api/crew'), // Changed from vessel-specific endpoint
+        headers: await _getHeaders(),
+        body: json.encode({
+          ...member.toJsonForCreate(),
+          'vessel_id': vesselId, // Include vesselId in the body
+        }),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -54,12 +212,120 @@ class CrewRepository {
     }
   }
 
-  /// Remove a crew member
+  /// Update an existing crew member
+  Future<CrewMemberModel> updateCrewMember({
+    required String vesselId,
+    required String crewId,
+    required CrewMemberModel member,
+    File? photoFile,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/crew/$crewId');
+      final request = http.MultipartRequest('PUT', uri);
+
+      // Add authorization header
+      if (tokenService != null) {
+        final token = await tokenService!.getAccessToken();
+        if (token != null) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
+
+      // Add text fields
+      request.fields['fullName'] = member.name;
+      request.fields['roleOnVessel'] = member.position;
+      request.fields['phone'] = member.phone;
+      if (member.email != null) {
+        request.fields['email'] = member.email!;
+      }
+      if (member.emergencyContact != null) {
+        request.fields['emergencyContact'] = member.emergencyContact!;
+      }
+      if (member.citizenId != null) {
+        request.fields['citizenId'] = member.citizenId!;
+      }
+      if (member.address != null) {
+        request.fields['address'] = member.address!;
+      }
+      if (member.certificationNumber != null) {
+        request.fields['certificationNumber'] = member.certificationNumber!;
+      }
+      if (member.role != null) {
+        request.fields['role'] = member.role!.toApiString();
+      }
+      request.fields['vessel_id'] = vesselId;
+
+      // DEBUG: Log what we're sending
+      print('🚀 UPDATE REQUEST:');
+      print('   URL: ${request.url}');
+      print('   Fields: ${request.fields}');
+      print('   Has Photo: ${photoFile != null}');
+
+      // Add photo file if provided
+      if (photoFile != null) {
+        final extension = path.extension(photoFile.path).toLowerCase();
+        MediaType contentType;
+
+        if (extension == '.jpg' || extension == '.jpeg') {
+          contentType = MediaType('image', 'jpeg');
+        } else if (extension == '.png') {
+          contentType = MediaType('image', 'png');
+        } else {
+          throw Exception(
+            'Unsupported file type. Only JPG and PNG are allowed.',
+          );
+        }
+
+        final multipartFile = await http.MultipartFile.fromPath(
+          'file',
+          photoFile.path,
+          contentType: contentType,
+        );
+        request.files.add(multipartFile);
+      }
+
+      // Send request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      // DEBUG: Log response details
+      print('🔍 Update Crew Response:');
+      print('   Status: ${response.statusCode}');
+      print('   Body: ${response.body}');
+      print('   Headers: ${response.headers}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        return CrewMemberModel.fromJson(data['data'] ?? data);
+      } else if (response.statusCode == 403) {
+        // Parse error message from backend
+        try {
+          final errorData = json.decode(response.body);
+          final errorMessage =
+              errorData['message'] ?? errorData['error'] ?? 'Access denied';
+          throw Exception('403 Forbidden: $errorMessage');
+        } catch (_) {
+          throw Exception(
+            '403 Forbidden: You do not have permission to update this crew member',
+          );
+        }
+      } else {
+        throw Exception(
+          'Failed to update crew member: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      print('❌ Error updating crew member: $e');
+      throw Exception('Error updating crew member: $e');
+    }
+  }
+
+  /// Remove a crew member (legacy method - use deleteCrewMember instead)
   Future<void> removeCrewMember(String vesselId, String memberId) async {
     try {
       final response = await client.delete(
-        Uri.parse('$baseUrl/api/vessels/$vesselId/crew/$memberId'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$baseUrl/api/crew/$memberId'),
+        headers: await _getHeaders(),
       );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
@@ -74,7 +340,7 @@ class CrewRepository {
   Future<List<CrewMemberModel>> getMockCrewMembers(String vesselId) async {
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     return [
       CrewMemberModel(
         id: '1',
@@ -110,7 +376,7 @@ class CrewRepository {
   ) async {
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     // Return the member with a generated ID
     return CrewMemberModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -119,6 +385,7 @@ class CrewRepository {
       phone: member.phone,
       email: member.email,
       emergencyContact: member.emergencyContact,
+      photoUrl: member.photoUrl, // Include photoUrl
     );
   }
 }

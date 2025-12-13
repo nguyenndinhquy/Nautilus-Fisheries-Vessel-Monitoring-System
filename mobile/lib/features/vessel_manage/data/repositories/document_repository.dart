@@ -5,21 +5,36 @@ import 'package:path/path.dart' as path;
 import 'dart:convert';
 import '../models/document_model.dart';
 
+import 'package:quanlytauca/core/services/token_service.dart';
+
 class DocumentRepository {
   final String baseUrl;
   final http.Client client;
+  final TokenService? tokenService;
 
   DocumentRepository({
     required this.baseUrl,
     http.Client? client,
+    this.tokenService,
   }) : client = client ?? http.Client();
+
+  Future<Map<String, String>> _getHeaders() async {
+    final headers = {'Content-Type': 'application/json'};
+    if (tokenService != null) {
+      final token = await tokenService!.getAccessToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
+  }
 
   /// Get all documents for a vessel
   Future<List<DocumentModel>> getDocuments(String vesselId) async {
     try {
       final response = await client.get(
         Uri.parse('$baseUrl/api/vessels/$vesselId/documents'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await _getHeaders(),
       );
 
       if (response.statusCode == 200) {
@@ -46,6 +61,13 @@ class DocumentRepository {
         Uri.parse('$baseUrl/api/vessels/$vesselId/documents'),
       );
 
+      if (tokenService != null) {
+        final token = await tokenService!.getAccessToken();
+        if (token != null) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
+
       // Add document metadata as fields
       request.fields['name'] = document.name;
       request.fields['type'] = document.type;
@@ -55,7 +77,7 @@ class DocumentRepository {
       if (file != null) {
         final fileName = path.basename(file.path);
         final extension = path.extension(file.path).toLowerCase();
-        
+
         // Determine content type based on file extension
         MediaType contentType;
         if (extension == '.pdf') {
@@ -96,7 +118,7 @@ class DocumentRepository {
   Future<List<DocumentModel>> getMockDocuments(String vesselId) async {
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     return [
       DocumentModel(
         id: '1',
@@ -146,9 +168,13 @@ class DocumentRepository {
       type: document.type,
       expiryDate: document.expiryDate,
       status: 'pending',
-      fileUrl: file != null ? 'mock://uploaded/${path.basename(file.path)}' : null,
-      fileType: file != null 
-          ? (path.extension(file.path).toLowerCase() == '.pdf' ? 'pdf' : 'image')
+      fileUrl: file != null
+          ? 'mock://uploaded/${path.basename(file.path)}'
+          : null,
+      fileType: file != null
+          ? (path.extension(file.path).toLowerCase() == '.pdf'
+                ? 'pdf'
+                : 'image')
           : null,
       submittedAt: DateTime.now(),
     );

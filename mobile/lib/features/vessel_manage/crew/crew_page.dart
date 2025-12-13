@@ -3,7 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../data/repositories/crew_repository.dart';
 import '../presentation/cubit/crew_cubit.dart';
 import '../presentation/cubit/crew_state.dart';
-import 'widgets/add_crew_member_dialog.dart';
+import 'pages/add_edit_crew_page.dart';
+import 'widgets/captain_header_widget.dart';
+import 'widgets/crew_list_item_widget.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/services/token_service.dart';
 
 class CrewManagementPage extends StatelessWidget {
   final String vesselId;
@@ -14,8 +19,11 @@ class CrewManagementPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => CrewCubit(
-        repository: CrewRepository(baseUrl: 'http://localhost:3000'),
-      )..loadCrewMembers(vesselId),
+        repository: CrewRepository(
+          baseUrl: AppConfig.baseUrl,
+          tokenService: TokenService(),
+        ),
+      )..loadCrewData(vesselId), // Use new loadCrewData method
       child: _CrewManagementView(vesselId: vesselId),
     );
   }
@@ -27,13 +35,19 @@ class _CrewManagementView extends StatelessWidget {
   const _CrewManagementView({required this.vesselId});
 
   void _showAddCrewDialog(BuildContext context) async {
-    final result = await showDialog(
-      context: context,
-      builder: (dialogContext) => const AddCrewMemberDialog(),
+    final crewCubit = context.read<CrewCubit>();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: crewCubit,
+          child: AddEditCrewPage(vesselId: vesselId), // Use AddEditCrewPage
+        ),
+      ),
     );
-
-    if (result != null && context.mounted) {
-      context.read<CrewCubit>().addCrewMember(vesselId, result);
+    // Reload crew list after returning
+    if (context.mounted) {
+      context.read<CrewCubit>().loadCrewData(vesselId);
     }
   }
 
@@ -64,6 +78,28 @@ class _CrewManagementView extends StatelessWidget {
                 ),
               ),
             );
+          } else if (state is CrewUpdated) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Đã cập nhật thuyền viên'),
+                backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            );
+          } else if (state is CrewDeleted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Đã xóa thuyền viên'),
+                backgroundColor: const Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            );
           } else if (state is CrewError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -75,10 +111,23 @@ class _CrewManagementView extends StatelessWidget {
                 ),
               ),
             );
+          } else if (state is CaptainAssigned) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Đã gán thuyền trưởng quản lý thành công'),
+                backgroundColor: Color(0xFF10B981),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+              ),
+            );
           }
         },
         builder: (context, state) {
-          if (state is CrewLoading || state is CrewAdding) {
+          if (state is CrewLoading ||
+              state is CrewAdding ||
+              state is CrewDeleting) {
             return const Center(
               child: CircularProgressIndicator(
                 color: Color(0xFF5A8DEE),
@@ -96,8 +145,8 @@ class _CrewManagementView extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFEF2F2),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -118,7 +167,7 @@ class _CrewManagementView extends StatelessWidget {
                     const SizedBox(height: 24),
                     OutlinedButton(
                       onPressed: () {
-                        context.read<CrewCubit>().loadCrewMembers(vesselId);
+                        context.read<CrewCubit>().loadCrewData(vesselId);
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF5A8DEE),
@@ -141,105 +190,70 @@ class _CrewManagementView extends StatelessWidget {
 
           if (state is CrewLoaded) {
             final crewMembers = state.crewMembers;
+            final captain = state.assignedCaptain;
 
-            if (crewMembers.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.people_outline,
-                      size: 64,
-                      color: Colors.grey.shade300,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Chưa có thuyền viên',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade400,
-                      ),
-                    ),
-                  ],
+            return CustomScrollView(
+              slivers: [
+                // Captain Header Section
+                SliverToBoxAdapter(
+                  child: CaptainHeaderWidget(
+                    captain: captain,
+                    crewMembers: crewMembers,
+                    vesselId: vesselId,
+                  ),
                 ),
-              );
-            }
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(20.0),
-              itemCount: crewMembers.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final member = crewMembers[index];
-                return Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 8.0,
-                    ),
-                    leading: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8F9FA),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: const Icon(
-                        Icons.person_outline,
-                        color: Color(0xFF5A8DEE),
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(
-                      member.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: Color(0xFF1A202C),
-                      ),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        member.position,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF718096),
-                        ),
-                      ),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.phone_outlined,
-                        color: Color(0xFF10B981),
-                        size: 18,
-                      ),
-                    ),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Gọi cho ${member.name}'),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                // Crew List Section
+                if (crewMembers.isEmpty)
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.people_outline,
+                            size: 64,
+                            color: Colors.grey.shade300,
                           ),
-                        ),
-                      );
-                    },
+                          const SizedBox(height: 16),
+                          Text(
+                            'Chưa có thuyền viên',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.grey.shade400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final member = crewMembers[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CrewListItemWidget(
+                            member: member,
+                            baseUrl: AppConfig.baseUrl,
+                            vesselId:
+                                vesselId, // Pass vesselId for edit navigation
+                            onDelete: () {
+                              context.read<CrewCubit>().deleteCrewMember(
+                                member.id,
+                              );
+                            },
+                          ),
+                        );
+                      }, childCount: crewMembers.length),
+                    ),
                   ),
-                );
-              },
+              ],
             );
           }
 

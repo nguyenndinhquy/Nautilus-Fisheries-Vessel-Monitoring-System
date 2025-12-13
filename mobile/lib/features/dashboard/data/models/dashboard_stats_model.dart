@@ -3,6 +3,7 @@ class DashboardStatsModel {
   final int totalTrips;
   final int unreadNotifications;
   final int expiringDocuments;
+  final String? currentTripId;
   final String? currentTripName;
   final String? currentTripStatus;
   final DateTime? tripStartDate;
@@ -15,6 +16,7 @@ class DashboardStatsModel {
     required this.totalTrips,
     required this.unreadNotifications,
     required this.expiringDocuments,
+    this.currentTripId,
     this.currentTripName,
     this.currentTripStatus,
     this.tripStartDate,
@@ -41,38 +43,51 @@ class DashboardStatsModel {
     return progress.clamp(0.0, 1.0);
   }
 
+  /// Parse from backend API response (camelCase format)
   factory DashboardStatsModel.fromJson(Map<String, dynamic> json) {
+    // Extract currentTrip nested object
+    final currentTrip = json['currentTrip'] as Map<String, dynamic>?;
+
     return DashboardStatsModel(
-      activeTripCount: json['active_trip_count'] ?? 0,
-      totalTrips: json['total_trips'] ?? 0,
-      unreadNotifications: json['unread_notifications'] ?? 0,
-      expiringDocuments: json['expiring_documents'] ?? 0,
-      currentTripName: json['current_trip_name'],
-      currentTripStatus: json['current_trip_status'],
-      tripStartDate: json['trip_start_date'] != null
-          ? DateTime.parse(json['trip_start_date'])
+      // Root level stats (camelCase)
+      activeTripCount: json['activeTripCount'] ?? 0,
+      totalTrips: json['totalTrips'] ?? 0,
+      unreadNotifications: json['unreadNotifications'] ?? 0,
+      expiringDocuments: json['expiringDocuments'] ?? 0,
+
+      // Nested currentTrip data (null-safe)
+      currentTripId: currentTrip?['tripId'],
+      currentTripName: currentTrip?['tripName'],
+      currentTripStatus: currentTrip?['tripStatus'],
+      tripStartDate: currentTrip?['tripStartDate'] != null
+          ? DateTime.parse(currentTrip!['tripStartDate'])
           : null,
-      tripEndDate: json['trip_end_date'] != null
-          ? DateTime.parse(json['trip_end_date'])
+      tripEndDate: currentTrip?['tripEndDate'] != null
+          ? DateTime.parse(currentTrip!['tripEndDate'])
           : null,
-      activeFishingSessions: json['active_fishing_sessions'] ?? 0,
-      totalCatchWeight: (json['total_catch_weight'] ?? 0).toDouble(),
+      activeFishingSessions: currentTrip?['activeFishingSessions'] ?? 0,
+      totalCatchWeight: (currentTrip?['totalCatchWeight'] ?? 0).toDouble(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'active_trip_count': activeTripCount,
-      'total_trips': totalTrips,
-      'unread_notifications': unreadNotifications,
-      'expiring_documents': expiringDocuments,
-      if (currentTripName != null) 'current_trip_name': currentTripName,
-      if (currentTripStatus != null) 'current_trip_status': currentTripStatus,
-      if (tripStartDate != null)
-        'trip_start_date': tripStartDate!.toIso8601String(),
-      if (tripEndDate != null) 'trip_end_date': tripEndDate!.toIso8601String(),
-      'active_fishing_sessions': activeFishingSessions,
-      'total_catch_weight': totalCatchWeight,
+      'activeTripCount': activeTripCount,
+      'totalTrips': totalTrips,
+      'unreadNotifications': unreadNotifications,
+      'expiringDocuments': expiringDocuments,
+      if (currentTripId != null || currentTripName != null)
+        'currentTrip': {
+          if (currentTripId != null) 'tripId': currentTripId,
+          if (currentTripName != null) 'tripName': currentTripName,
+          if (currentTripStatus != null) 'tripStatus': currentTripStatus,
+          if (tripStartDate != null)
+            'tripStartDate': tripStartDate!.toIso8601String(),
+          if (tripEndDate != null)
+            'tripEndDate': tripEndDate!.toIso8601String(),
+          'activeFishingSessions': activeFishingSessions,
+          'totalCatchWeight': totalCatchWeight,
+        },
     };
   }
 }

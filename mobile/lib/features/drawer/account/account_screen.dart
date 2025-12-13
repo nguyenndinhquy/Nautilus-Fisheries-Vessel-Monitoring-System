@@ -24,8 +24,8 @@ class AccountScreen extends StatelessWidget {
           String email = 'user@example.com';
 
           if (state is SigninSuccess && state.user != null) {
-            fullName = state.user!.fullName;
-            email = state.user!.email;
+            fullName = state.user!.fullName ?? 'Người dùng';
+            email = state.user!.email ?? 'user@example.com';
           }
 
           return SingleChildScrollView(
@@ -38,7 +38,11 @@ class AccountScreen extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 50,
                     backgroundColor: Colors.blue.shade100,
-                    child: Icon(Icons.person, size: 60, color: Colors.blue.shade600),
+                    child: Icon(
+                      Icons.person,
+                      size: 60,
+                      color: Colors.blue.shade600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -46,16 +50,16 @@ class AccountScreen extends StatelessWidget {
                   child: Text(
                     fullName,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 Center(
                   child: Text(
                     email,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -102,10 +106,7 @@ class AccountScreen extends StatelessWidget {
   }) {
     return ListTile(
       leading: Icon(icon, color: Colors.blue.shade600),
-      title: Text(
-        title,
-        style: const TextStyle(fontWeight: FontWeight.w500),
-      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
       trailing: const Icon(Icons.chevron_right, color: Colors.grey),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
