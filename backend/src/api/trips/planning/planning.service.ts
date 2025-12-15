@@ -8,6 +8,7 @@ import {
   AssignCrewBody,
 } from './planning.validation';
 import AppError from '../../../core/errors/AppError';
+import CrewConflictError from '../../../core/errors/CrewConflictError';
 import prisma from '../../../core/config/db.config';
 import { TripStatus, ApprovalStatus } from '@prisma/client';
 import { isCaptainOfVessel } from '../../../core/middlewares/captain-auth.middleware';
@@ -57,7 +58,7 @@ function validateStatusTransition(currentStatus: TripStatus, newStatus: TripStat
 }
 
 /**
- * Create trip
+ * Create trip with atomic crew assignment
  */
 export async function createTrip(data: CreateTripBody, createdBy: string, userRole: string) {
   const repo = createTripRepository();
@@ -94,14 +95,65 @@ export async function createTrip(data: CreateTripBody, createdBy: string, userRo
     }
   }
 
-  const trip = await repo.create({
-    vesselId: data.vesselId,
-    tripCode,
-    departurePort: data.departurePort,
-    departureTime: new Date(data.departureTime),
-    expectedReturnTime: data.expectedReturnTime ? new Date(data.expectedReturnTime) : undefined,
-    tripStatus: TripStatus.planned,
-    approvalStatus: ApprovalStatus.pending,
+  // === NEW: ATOMIC TRANSACTION for Trip + Crew Assignment ===
+  const trip = await prisma.$transaction(async (tx) => {
+    const txRepo = createTripRepository(tx);
+
+    // Step 1: Validate crew availability if crewIds provided
+    if (data.crewIds && data.crewIds.length > 0) {
+      // Check for conflicts using repository method
+      const conflicts = await txRepo.checkCrewConflicts(data.crewIds);
+
+      // If conflicts found, throw CrewConflictError
+      if (conflicts.length > 0) {
+        throw new CrewConflictError(
+          'Một số thuyền viên đang bận trên chuyến đi khác',
+          conflicts
+        );
+      }
+
+      // Verify all crew members exist
+      const crewMembers = await tx.crew.findMany({
+        where: { id: { in: data.crewIds } },
+      });
+
+      if (crewMembers.length !== data.crewIds.length) {
+        throw new AppError('Một số thuyền viên không tồn tại', 404);
+      }
+    }
+
+    // Step 2: Create trip
+    const createdTrip = await tx.trip.create({
+      data: {
+        vesselId: data.vesselId,
+        tripCode,
+        departurePort: data.departurePort,
+        departureTime: new Date(data.departureTime),
+        expectedReturnTime: data.expectedReturnTime ? new Date(data.expectedReturnTime) : undefined,
+        tripStatus: TripStatus.planned,
+        approvalStatus: ApprovalStatus.pending,
+      },
+    });
+
+    // Step 3: Assign crew members (if provided)
+    if (data.crewIds && data.crewIds.length > 0) {
+      // Extract date portion only (YYYY-MM-DD) to match @db.Date type
+      // This avoids timezone issues with DateTime conversion
+      const departureDateOnly = new Date(data.departureTime);
+      departureDateOnly.setHours(0, 0, 0, 0); // Reset time to midnight UTC
+      
+      const crewData = data.crewIds.map((crewId) => ({
+        crewId,
+        role: undefined,
+        joinDate: departureDateOnly, // Date only, no time component
+        leaveDate: undefined,
+      }));
+
+      await txRepo.assignMultipleCrew(createdTrip.id, crewData);
+    }
+
+    // Return full trip with crew assignments
+    return txRepo.findById(createdTrip.id);
   });
 
   return trip;
@@ -265,7 +317,7 @@ export async function assignCrew(tripId: string, data: AssignCrewBody, userId: s
     throw new AppError('Không tìm thấy thuyền viên', 404);
   }
 
-  // Check if crew is already assigned
+  // Check if crew is already assigned to this trip
   const existingAssignment = await prisma.crewAssignment.findFirst({
     where: {
       tripId,
@@ -277,12 +329,30 @@ export async function assignCrew(tripId: string, data: AssignCrewBody, userId: s
     throw new AppError('Thuyền viên đã được phân công cho chuyến đi này', 409);
   }
 
+  // Check for conflicts with other in-progress trips
+  const conflicts = await repo.checkCrewConflicts([data.crewId]);
+  if (conflicts.length > 0) {
+    throw new CrewConflictError(
+      'Thuyền viên đang bận trên chuyến đi khác',
+      conflicts
+    );
+  }
+
+  // Prepare dates (convert to Date-only format to match schema @db.Date)
+  const joinDateOnly = new Date(data.joinDate);
+  joinDateOnly.setHours(0, 0, 0, 0);
+  
+  const leaveDateOnly = data.leaveDate ? new Date(data.leaveDate) : undefined;
+  if (leaveDateOnly) {
+    leaveDateOnly.setHours(0, 0, 0, 0);
+  }
+
   const assignment = await repo.assignCrew({
     tripId,
     crewId: data.crewId,
     role: data.role,
-    joinDate: new Date(data.joinDate),
-    leaveDate: data.leaveDate ? new Date(data.leaveDate) : undefined,
+    joinDate: joinDateOnly,
+    leaveDate: leaveDateOnly,
   });
 
   return assignment;

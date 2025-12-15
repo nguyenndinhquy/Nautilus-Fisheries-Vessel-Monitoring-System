@@ -210,5 +210,69 @@ export function createTripRepository(tx?: Tx) {
         },
       });
     },
+
+    /**
+     * Check for crew assignment conflicts
+     * Returns crew members who are already assigned to in-progress trips
+     * IMPORTANT: Only checks active (non-soft-deleted) trips
+     */
+    async checkCrewConflicts(crewIds: string[]) {
+      if (!crewIds || crewIds.length === 0) {
+        return [];
+      }
+
+      const conflicts = await db.crewAssignment.findMany({
+        where: {
+          crewId: { in: crewIds },
+          trip: {
+            tripStatus: 'in_progress',
+            deletedAt: null, // CRITICAL: Exclude soft-deleted trips from conflict check
+          },
+          // Note: CrewAssignment doesn't have deletedAt (uses cascade delete)
+        },
+        include: {
+          crew: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+          trip: {
+            select: {
+              id: true,
+              tripCode: true,
+              tripStatus: true,
+            },
+          },
+        },
+      });
+
+      return conflicts.map((conflict) => ({
+        crewId: conflict.crew.id,
+        crewName: conflict.crew.fullName,
+        conflictTrip: conflict.trip.tripCode || conflict.trip.id,
+      }));
+    },
+
+    /**
+     * Assign multiple crew members to a trip atomically
+     */
+    async assignMultipleCrew(tripId: string, crewData: Array<{ crewId: string; role?: string; joinDate: Date; leaveDate?: Date }>) {
+      if (!crewData || crewData.length === 0) {
+        return [];
+      }
+
+      const assignments = await db.crewAssignment.createMany({
+        data: crewData.map((crew) => ({
+          tripId,
+          crewId: crew.crewId,
+          role: crew.role,
+          joinDate: crew.joinDate,
+          leaveDate: crew.leaveDate,
+        })),
+      });
+
+      return assignments;
+    },
   };
 }

@@ -56,7 +56,7 @@ export function createFishingLogRepository(tx?: Tx) {
       const result: any = await db.$queryRaw`
         SELECT 
           fl.id, fl.trip_id, fl.log_time, fl.latitude, fl.longitude,
-          ST_AsText(fl.geom) as geom_wkt,
+          fl.geom as geom_wkt,
           fl.gps_accuracy_meters, fl.species_code, fl.catch_weight_kg,
           fl.fishing_method, fl.depth_meters, fl.water_temperature_c,
           fl.photo_url, fl.notes, fl.sync_status,
@@ -122,7 +122,7 @@ export function createFishingLogRepository(tx?: Tx) {
       const query = `
         SELECT 
           fl.id, fl.trip_id, fl.log_time, fl.latitude, fl.longitude,
-          ST_AsText(fl.geom) as geom_wkt,
+          fl.geom as geom_wkt,
           fl.gps_accuracy_meters, fl.species_code, fl.catch_weight_kg,
           fl.fishing_method, fl.depth_meters, fl.water_temperature_c,
           fl.photo_url, fl.notes, fl.sync_status,

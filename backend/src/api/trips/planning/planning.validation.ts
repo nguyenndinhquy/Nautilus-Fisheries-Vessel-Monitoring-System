@@ -17,6 +17,7 @@ const createTripBodySchema = z.object({
   departurePort: z.string().max(100, 'Cảng khởi hành không được vượt quá 100 ký tự').optional(),
   departureTime: z.string().datetime('Thời gian khởi hành không hợp lệ'),
   expectedReturnTime: z.string().datetime('Thời gian dự kiến về không hợp lệ').optional(),
+  crewIds: z.array(z.string().uuid('Crew ID không hợp lệ')).optional(), // NEW: For atomic crew assignment
 });
 
 // Update trip body schema

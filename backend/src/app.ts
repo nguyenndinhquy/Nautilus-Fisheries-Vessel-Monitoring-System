@@ -19,6 +19,7 @@ import violationRoutes from './api/violations/violation.route';
 import syncRoutes from './api/sync/sync.route';
 import complianceRoutes from './api/reports/compliance.route';
 import dashboardRoutes from './api/dashboard/dashboard.route';
+import speciesRoutes from './api/master-data/species/species.route';
 import * as violationController from './api/violations/violation.controller';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './swagger';
@@ -57,6 +58,7 @@ app.use('/api/geofence', geofenceRoutes);
 app.use('/api/violations', violationRoutes);
 app.use('/api/sync', syncRoutes);
 app.use('/api/reports/compliance', complianceRoutes);
+app.use('/api/species', speciesRoutes); // Master data for species dropdown
 
 // Nested routes for vessel and trip violations
 app.get('/api/vessels/:vesselId/violations', violationController.getViolationsByVessel);

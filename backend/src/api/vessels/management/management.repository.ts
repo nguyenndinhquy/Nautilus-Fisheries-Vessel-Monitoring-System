@@ -92,8 +92,17 @@ export function createVesselRepository(tx?: Tx) {
       });
     },
 
+    findByVmsDeviceId(deviceId: string) {
+      return db.vessel.findFirst({
+        where: { 
+          vmsDeviceId: deviceId,
+          deletedAt: null  // Ignore soft-deleted vessels
+        },
+      });
+    },
+
     findAll(filter?: {
-      keyword?: string;
+      search?: string;
       ownerId?: string;
       status?: string;
       vesselIds?: string[];
@@ -104,11 +113,17 @@ export function createVesselRepository(tx?: Tx) {
         deletedAt: null, // Soft delete check
       };
 
-      if (filter?.keyword) {
+      if (filter?.search) {
         where.OR = [
-          { vesselName: { contains: filter.keyword, mode: 'insensitive' } },
-          { vesselCode: { contains: filter.keyword, mode: 'insensitive' } },
-          { registrationPort: { contains: filter.keyword, mode: 'insensitive' } },
+          { vesselName: { contains: filter.search, mode: 'insensitive' } },
+          { vesselCode: { contains: filter.search, mode: 'insensitive' } },
+          { registrationPort: { contains: filter.search, mode: 'insensitive' } },
+          // Search by owner's full name (JOIN with User table)
+          {
+            owner: {
+              fullName: { contains: filter.search, mode: 'insensitive' }
+            }
+          },
         ];
       }
 
@@ -145,16 +160,22 @@ export function createVesselRepository(tx?: Tx) {
       });
     },
 
-    count(filter?: { keyword?: string; ownerId?: string; status?: string; vesselIds?: string[] }) {
+    count(filter?: { search?: string; ownerId?: string; status?: string; vesselIds?: string[] }) {
       const where: Prisma.VesselWhereInput = {
         deletedAt: null,
       };
 
-      if (filter?.keyword) {
+      if (filter?.search) {
         where.OR = [
-          { vesselName: { contains: filter.keyword, mode: 'insensitive' } },
-          { vesselCode: { contains: filter.keyword, mode: 'insensitive' } },
-          { registrationPort: { contains: filter.keyword, mode: 'insensitive' } },
+          { vesselName: { contains: filter.search, mode: 'insensitive' } },
+          { vesselCode: { contains: filter.search, mode: 'insensitive' } },
+          { registrationPort: { contains: filter.search, mode: 'insensitive' } },
+          // Search by owner's full name (JOIN with User table)
+          {
+            owner: {
+              fullName: { contains: filter.search, mode: 'insensitive' }
+            }
+          },
         ];
       }
 

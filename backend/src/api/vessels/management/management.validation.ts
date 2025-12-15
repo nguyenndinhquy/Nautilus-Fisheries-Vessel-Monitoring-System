@@ -30,7 +30,7 @@ const createVesselBodySchema = z.object({
 const updateVesselBodySchema = createVesselBodySchema.partial().omit({ vesselCode: true });
 
 const getVesselQuerySchema = z.object({
-  keyword: z.string().optional(),
+  search: z.string().optional(),
   ownerId: z.string().uuid().optional(),
   status: vesselStatusSchema.optional(),
   limit: z.coerce.number().min(1).max(100).optional().default(20),

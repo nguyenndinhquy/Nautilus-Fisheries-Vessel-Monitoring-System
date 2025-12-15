@@ -30,6 +30,17 @@ export async function createFishingLog(data: CreateFishingLogBody, createdBy: st
     throw new AppError('Chỉ có thể ghi nhật ký cho chuyến đi đang diễn ra', 400);
   }
 
+  // Validate logTime is not before trip departure
+  const logTime = new Date(data.logTime);
+  const departureTime = new Date(trip.departureTime);
+  
+  if (logTime < departureTime) {
+    throw new AppError(
+      `Thời gian ghi nhật ký (${logTime.toISOString()}) không thể trước thời gian xuất bến (${departureTime.toISOString()})`,
+      400
+    );
+  }
+
   // Captain authorization check (Admin/Government bypass)
   if (!['admin', 'government'].includes(userRole)) {
     const isCaptain = await isCaptainOfVessel(createdBy, trip.vesselId);
@@ -38,15 +49,17 @@ export async function createFishingLog(data: CreateFishingLogBody, createdBy: st
     }
   }
 
-  // Verify species exists if provided
-  if (data.speciesCode) {
-    const species = await prisma.species.findUnique({
-      where: { code: data.speciesCode },
-    });
+  // Verify species exists (REQUIRED field)
+  if (!data.speciesCode) {
+    throw new AppError('Mã loài cá là bắt buộc', 400);
+  }
 
-    if (!species) {
-      throw new AppError(`Không tìm thấy loài cá với mã ${data.speciesCode}`, 404);
-    }
+  const species = await prisma.species.findUnique({
+    where: { code: data.speciesCode },
+  });
+
+  if (!species) {
+    throw new AppError(`Không tìm thấy loài cá với mã "${data.speciesCode}"`, 404);
   }
 
   const fishingLog = await repo.create({

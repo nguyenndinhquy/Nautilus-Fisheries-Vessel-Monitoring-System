@@ -13,19 +13,48 @@ const requestSchema = <T extends z.ZodTypeAny>(body: T) =>
 // Create fishing log body schema
 const createFishingLogBodySchema = z.object({
   tripId: z.string().uuid('Trip ID không hợp lệ'),
-  logTime: z.string().datetime('Thời gian ghi nhật ký không hợp lệ'),
+  
+  // Validation thời gian chặt chẽ hơn
+  logTime: z.string().datetime('Thời gian ghi nhật ký không hợp lệ')
+    .refine((date) => new Date(date) <= new Date(), {
+      message: 'Thời gian ghi không được ở tương lai',
+    }),
+  
   latitude: z.number().min(-90).max(90, 'Vĩ độ phải từ -90 đến 90'),
   longitude: z.number().min(-180).max(180, 'Kinh độ phải từ -180 đến 180'),
   gpsAccuracyMeters: z.number().positive('Độ chính xác GPS phải là số dương').optional(),
-  speciesCode: z.string().max(10, 'Mã loài không được vượt quá 10 ký tự').optional(),
-  catchWeightKg: z.number().positive('Trọng lượng đánh bắt phải là số dương'),
+  
+  // BẮT BUỘC phải chọn loài (business rule)
+  speciesCode: z.string()
+    .min(1, 'Vui lòng chọn loài cá')
+    .max(10, 'Mã loài không được vượt quá 10 ký tự'),
+  
+  // Sanity check cho cân nặng (max 10 tấn = 10000 kg)
+  catchWeightKg: z.number()
+    .positive('Trọng lượng đánh bắt phải là số dương')
+    .max(10000, 'Sản lượng quá lớn, vui lòng kiểm tra lại (Max 10 tấn)'),
+  
   fishingMethod: z.string().max(50, 'Phương pháp đánh bắt không được vượt quá 50 ký tự').optional(),
   depthMeters: z.number().int().positive('Độ sâu phải là số nguyên dương').optional(),
   waterTemperatureC: z.number('Nhiệt độ nước phải là số').optional(),
   photoUrl: z.string().url('URL ảnh không hợp lệ').optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(500, 'Ghi chú không được vượt quá 500 ký tự').optional(),
   clientTimestamp: z.string().datetime().optional(),
-});
+})
+.refine(
+  (data) => {
+    // Special validation: If speciesCode is "OTH" (Other/Unidentified), 
+    // notes field MUST contain the custom species name
+    if (data.speciesCode === 'OTH') {
+      return data.notes && data.notes.trim().length > 0;
+    }
+    return true;
+  }, 
+  {
+    message: 'Khi chọn "Loài khác", vui lòng nhập tên loài cá vào trường Ghi chú (ví dụ: "Loài: Cá chẽm vàng")',
+    path: ['notes'],
+  }
+);
 
 // Update fishing log body schema
 const updateFishingLogBodySchema = z.object({

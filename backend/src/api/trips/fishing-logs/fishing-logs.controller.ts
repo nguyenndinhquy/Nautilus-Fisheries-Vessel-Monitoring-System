@@ -49,9 +49,34 @@ export const getFishingLogById = async (req: Request, res: Response, next: NextF
 export const getAllFishingLogs = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = req.query as unknown as GetFishingLogsQuery;
+    
+    // Debug logging
+    console.log('📋 Fishing logs query:', {
+      tripId: query.tripId,
+      speciesCode: query.speciesCode,
+      limit: query.limit,
+      offset: query.offset,
+      userId: req.user?.userId,
+      role: req.user?.role,
+    });
+    
+    // Validate tripId if provided
+    if (query.tripId) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(query.tripId)) {
+        console.error('❌ Invalid tripId format:', query.tripId);
+        return res.status(400).json({
+          status: 'error',
+          message: 'Invalid tripId format. Must be a valid UUID.',
+        });
+      }
+    }
+    
     const result = await fishingLogService.getAllFishingLogs(query);
+    console.log('✅ Fishing logs fetched:', { count: result.total });
     return res.json({ status: 'success', data: result });
   } catch (err) {
+    console.error('❌ Error in getAllFishingLogs:', err);
     next(err);
   }
 };

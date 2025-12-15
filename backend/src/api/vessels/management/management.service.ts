@@ -13,6 +13,17 @@ export const createVessel = async (payload: CreateVesselBody) => {
     throw new AppError(`Tàu với mã ${payload.vesselCode} đã tồn tại`, 409);
   }
 
+  // Check if VMS device ID exists (if provided)
+  if (payload.vmsDeviceId) {
+    const existingDevice = await repo.findByVmsDeviceId(payload.vmsDeviceId);
+    if (existingDevice) {
+      throw new AppError(
+        `Thiết bị VMS với mã ${payload.vmsDeviceId} đã được sử dụng cho tàu ${existingDevice.vesselCode}`,
+        400
+      );
+    }
+  }
+
   // Create vessel
   const vessel = await repo.create(payload as Prisma.VesselUncheckedCreateInput);
   return vessel;
@@ -100,6 +111,17 @@ export const updateVessel = async (
   const existingVessel = await repo.findById(id);
   if (!existingVessel) {
     throw new AppError('Không tìm thấy tàu', 404);
+  }
+
+  // Check vmsDeviceId uniqueness if being updated
+  if (payload.vmsDeviceId) {
+    const existingDevice = await repo.findByVmsDeviceId(payload.vmsDeviceId);
+    if (existingDevice && existingDevice.id !== id) {
+      throw new AppError(
+        `Thiết bị VMS với mã ${payload.vmsDeviceId} đã được sử dụng cho tàu ${existingDevice.vesselCode}`,
+        400
+      );
+    }
   }
 
   // FL1: Fleet Owner restrictions

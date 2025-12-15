@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import AppError from '../errors/AppError';
+import CrewConflictError from '../errors/CrewConflictError';
 import { ZodError } from 'zod';
 import { logError } from '../utils/logger.util';
 
@@ -9,6 +10,10 @@ const isZodError = (e: unknown): e is ZodError => {
 
 const isAppError = (e: unknown): e is AppError => {
 	return e instanceof AppError;
+};
+
+const isCrewConflictError = (e: unknown): e is CrewConflictError => {
+	return e instanceof CrewConflictError;
 };
 
 // Middleware xử lý lỗi chung
@@ -32,6 +37,16 @@ export const errorMiddleware = (err: unknown, req: Request, res: Response, next:
 			status: 'fail',
 			message,
 			errors,
+		});
+	}
+
+	// Handle CrewConflictError with structured conflict data
+	if (isCrewConflictError(err)) {
+		return res.status(err.statusCode).json({
+			status: 'error',
+			code: err.statusCode,
+			message: err.message,
+			conflicts: err.conflicts,
 		});
 	}
 
