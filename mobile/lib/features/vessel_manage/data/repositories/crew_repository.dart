@@ -7,6 +7,8 @@ import '../models/crew_member_model.dart';
 import '../models/crew_role.dart'; // Import for toApiString extension
 
 import 'package:quanlytauca/core/services/token_service.dart';
+import 'package:quanlytauca/core/database/database_helper.dart';
+import 'package:flutter/foundation.dart';
 
 class CrewRepository {
   final String baseUrl;
@@ -30,25 +32,147 @@ class CrewRepository {
     return headers;
   }
 
-  /// Get all crew members for a specific vessel
+  /// Get all crew members for a specific vessel (OFFLINE-FIRST)
   Future<List<CrewMemberModel>> getCrewMembers(String vesselId) async {
     try {
-      // Backend uses /api/crew endpoint with vesselId query parameter
-      final response = await client.get(
-        Uri.parse('$baseUrl/api/crew?vesselId=$vesselId'),
-        headers: await _getHeaders(),
+      debugPrint(
+        '📖 [CrewRepo] Fetching crew (offline-first) for vessel: $vesselId',
       );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final List<dynamic> crewList = data['data'] ?? data;
-        return crewList.map((json) => CrewMemberModel.fromJson(json)).toList();
-      } else {
-        throw Exception('Failed to load crew members: ${response.statusCode}');
+      // Step 1: Try local database first
+      final localCrew = await _getLocalCrew(vesselId);
+
+      // Step 2: Check if data is stale (>24h)
+      final needsSync = await _isCrewDataStale(vesselId);
+
+      // Step 3: Background sync if needed (don't block UI)
+      if (needsSync) {
+        debugPrint('🔄 [CrewRepo] Data is stale, triggering background sync');
+        _syncCrewInBackground(vesselId);
       }
+
+      // Return local data immediately (offline-first)
+      debugPrint(
+        '✅ [CrewRepo] Returning ${localCrew.length} crew from local DB',
+      );
+      return localCrew;
     } catch (e) {
+      debugPrint('❌ [CrewRepo] Error in offline-first getCrewMembers: $e');
       throw Exception('Error fetching crew members: $e');
     }
+  }
+
+  /// Force refresh crew data (bypass cache)
+  Future<void> forceRefreshCrew(String vesselId) async {
+    try {
+      debugPrint('🔄 [CrewRepo] Force refreshing crew for vessel: $vesselId');
+      final apiCrew = await _fetchCrewFromAPI(vesselId);
+      await _saveCrewToLocal(apiCrew, vesselId);
+      debugPrint('✅ [CrewRepo] Force refresh completed');
+    } catch (e) {
+      debugPrint('❌ [CrewRepo] Force refresh failed: $e');
+      rethrow;
+    }
+  }
+
+  // ========== PRIVATE HELPER METHODS ==========
+
+  /// Get crew from local database
+  Future<List<CrewMemberModel>> _getLocalCrew(String vesselId) async {
+    try {
+      final db = DatabaseHelper();
+      final result = await db.getCrewByVessel(vesselId);
+      return result.map((json) => CrewMemberModel.fromJson(json)).toList();
+    } catch (e) {
+      debugPrint('⚠️ [CrewRepo] Error fetching from local DB: $e');
+      return []; // Return empty list if local DB fails
+    }
+  }
+
+  /// Check if crew data is stale (>24h since last sync)
+  Future<bool> _isCrewDataStale(String vesselId) async {
+    try {
+      final db = DatabaseHelper();
+      final crew = await db.getCrewByVessel(vesselId);
+
+      if (crew.isEmpty) {
+        return true; // No data = stale
+      }
+
+      final lastSyncTimeStr = crew.first['lastSyncTime'] as String?;
+      if (lastSyncTimeStr == null) {
+        return true;
+      }
+
+      final lastSyncTime = DateTime.parse(lastSyncTimeStr);
+      final hoursSinceSync = DateTime.now().difference(lastSyncTime).inHours;
+
+      return hoursSinceSync > 24; // Stale if >24h
+    } catch (e) {
+      debugPrint('⚠️ [CrewRepo] Error checking stale data: $e');
+      return true; // Assume stale if error
+    }
+  }
+
+  /// Background sync (non-blocking)
+  Future<void> _syncCrewInBackground(String vesselId) async {
+    try {
+      final apiCrew = await _fetchCrewFromAPI(vesselId);
+      await _saveCrewToLocal(apiCrew, vesselId);
+      debugPrint('✅ [CrewRepo] Background sync completed');
+    } catch (e) {
+      debugPrint('⚠️ [CrewRepo] Background sync failed (silent): $e');
+      // Don't throw - this is background operation
+    }
+  }
+
+  /// Fetch crew from API
+  Future<List<CrewMemberModel>> _fetchCrewFromAPI(String vesselId) async {
+    final response = await client.get(
+      Uri.parse('$baseUrl/api/crew?vesselId=$vesselId'),
+      headers: await _getHeaders(),
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      final List<dynamic> crewList = data['data'] ?? data;
+      return crewList.map((json) => CrewMemberModel.fromJson(json)).toList();
+    } else {
+      throw Exception('Failed to load crew members: ${response.statusCode}');
+    }
+  }
+
+  /// Save crew to local database
+  Future<void> _saveCrewToLocal(
+    List<CrewMemberModel> crewMembers,
+    String vesselId,
+  ) async {
+    final db = DatabaseHelper();
+    final now = DateTime.now().toIso8601String();
+
+    // Clear old data
+    await db.clearCrewByVessel(vesselId);
+
+    // Insert new data
+    for (var crew in crewMembers) {
+      await db.upsertCrewMember({
+        'id': crew.id,
+        'vesselId': vesselId,
+        'fullName': crew.name,
+        'roleOnVessel': crew.position,
+        'phone': crew.phone,
+        'email': crew.email,
+        'photoUrl': crew.photoUrl,
+        'citizenId': crew.citizenId,
+        'dateOfBirth': crew.dateOfBirth?.toIso8601String(),
+        'address': crew.address,
+        'certificationNumber': crew.certificationNumber,
+        'lastSyncTime': now,
+        'syncStatus': 1, // 1 = synced
+      });
+    }
+
+    debugPrint('💾 [CrewRepo] Saved ${crewMembers.length} crew to local DB');
   }
 
   /// Get assigned captain (User Account) for a vessel

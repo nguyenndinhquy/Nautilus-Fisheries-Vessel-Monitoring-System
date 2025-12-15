@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/trip_model.dart';
 import '../cubit/trip_cubit.dart';
 import '../cubit/trip_state.dart';
+import '../widgets/trip_crew_section.dart'; // NEW: Crew section
 
 class TripDetailsPage extends StatelessWidget {
   final TripModel trip;

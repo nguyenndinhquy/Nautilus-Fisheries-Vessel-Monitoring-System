@@ -1,11 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../features/trip_management/data/repositories/trip_repository.dart';
 import '../../features/fishing_log/data/repositories/fishing_log_repository.dart';
-import '../../features/trip_management/data/models/trip_model.dart';
-import '../../features/fishing_log/data/models/fishing_log_model.dart';
-import 'dart:io';
 
 /// Centralized background sync service
 /// Handles automatic synchronization when network is restored
@@ -14,8 +13,9 @@ class SyncService {
   factory SyncService() => _instance;
   SyncService._internal();
 
-  final TripRepository? _tripRepository = null;
-  final FishingLogRepository? _fishingLogRepository = null;
+  // Repositories (stored via init())
+  TripRepository? _tripRepo;
+  FishingLogRepository? _logRepo;
 
   // State management
   final _isSyncingController = StreamController<bool>.broadcast();
@@ -33,7 +33,7 @@ class SyncService {
     required FishingLogRepository fishingLogRepository,
   }) {
     if (_isInitialized) {
-      print('! SyncService already initialized');
+      debugPrint('⚠️ SyncService already initialized');
       return;
     }
 
@@ -50,12 +50,8 @@ class SyncService {
     });
 
     _isInitialized = true;
-    print('✅ SyncService initialized');
+    debugPrint('✅ SyncService initialized');
   }
-
-  // Workaround for storing repositories
-  TripRepository? _tripRepo;
-  FishingLogRepository? _logRepo;
 
   /// Handle connectivity changes
   void _onConnectivityChanged(List<ConnectivityResult> results) {
@@ -67,13 +63,13 @@ class SyncService {
     );
 
     if (hasConnection) {
-      print('📡 Network connected! Triggering auto-sync...');
+      debugPrint('📡 Network connected! Triggering auto-sync...');
       // Trigger sync with a small delay to ensure connection is stable
       Future.delayed(const Duration(seconds: 2), () {
         syncData();
       });
     } else {
-      print('📴 Network disconnected');
+      debugPrint('📴 Network disconnected');
     }
   }
 
@@ -81,7 +77,7 @@ class SyncService {
   /// Call this from UI sync buttons
   Future<SyncResult> syncData() async {
     if (_isSyncing) {
-      print('⚠️ Sync already in progress, skipping...');
+      debugPrint('⚠️ Sync already in progress, skipping...');
       return SyncResult(
         tripsSynced: 0,
         logsSynced: 0,
@@ -90,7 +86,7 @@ class SyncService {
     }
 
     if (_tripRepo == null || _logRepo == null) {
-      print('❌ SyncService not initialized. Call init() first.');
+      debugPrint('❌ SyncService not initialized. Call init() first.');
       return SyncResult(
         tripsSynced: 0,
         logsSynced: 0,
@@ -106,13 +102,13 @@ class SyncService {
     List<String> errors = [];
 
     try {
-      print('🔄 Starting sync...');
+      debugPrint('🔄 Starting sync...');
 
       // STEP A: Sync Trips
       try {
         final unsyncedTrips = await _tripRepo!.getUnsyncedTrips();
         if (unsyncedTrips.isNotEmpty) {
-          print('📤 Syncing ${unsyncedTrips.length} trips...');
+          debugPrint('📤 Syncing ${unsyncedTrips.length} trips...');
         }
 
         for (var trip in unsyncedTrips) {
@@ -128,17 +124,17 @@ class SyncService {
               errors.add('Trip ${trip.id}: ${result['message']}');
             }
           } catch (e) {
-            print('❌ Error syncing trip ${trip.id}: $e');
+            debugPrint('❌ Error syncing trip ${trip.id}: $e');
             errors.add('Trip ${trip.id}: $e');
             // Stop sync on network error
             if (e is DioException && _isNetworkError(e)) {
-              print('⚠️ Network error detected, stopping sync');
+              debugPrint('⚠️ Network error detected, stopping sync');
               break;
             }
           }
         }
       } catch (e) {
-        print('❌ Error in trip sync phase: $e');
+        debugPrint('❌ Error in trip sync phase: $e');
         errors.add('Trip sync: $e');
       }
 
@@ -146,7 +142,7 @@ class SyncService {
       try {
         final unsyncedLogs = await _logRepo!.getUnsyncedLogs();
         if (unsyncedLogs.isNotEmpty) {
-          print('📤 Syncing ${unsyncedLogs.length} fishing logs...');
+          debugPrint('📤 Syncing ${unsyncedLogs.length} fishing logs...');
         }
 
         for (var log in unsyncedLogs) {
@@ -174,25 +170,25 @@ class SyncService {
               errors.add('Log ${log.id}: ${result['message']}');
             }
           } catch (e) {
-            print('❌ Error syncing log ${log.id}: $e');
+            debugPrint('❌ Error syncing log ${log.id}: $e');
             errors.add('Log ${log.id}: $e');
             // Stop sync on network error
             if (e is DioException && _isNetworkError(e)) {
-              print('⚠️ Network error detected, stopping sync');
+              debugPrint('⚠️ Network error detected, stopping sync');
               break;
             }
           }
         }
       } catch (e) {
-        print('❌ Error in log sync phase: $e');
+        debugPrint('❌ Error in log sync phase: $e');
         errors.add('Log sync: $e');
       }
 
       if (tripsSynced > 0 || logsSynced > 0) {
-        print('✅ Sync completed: $tripsSynced trips, $logsSynced logs');
+        debugPrint('✅ Sync completed: $tripsSynced trips, $logsSynced logs');
       }
     } catch (e) {
-      print('❌ Fatal error during sync: $e');
+      debugPrint('❌ Fatal error during sync: $e');
       errors.add('Fatal: $e');
     } finally {
       _isSyncing = false;
@@ -219,7 +215,7 @@ class SyncService {
     _connectivitySubscription?.cancel();
     _isSyncingController.close();
     _isInitialized = false;
-    print('🔒 SyncService disposed');
+    debugPrint('🔒 SyncService disposed');
   }
 }
 

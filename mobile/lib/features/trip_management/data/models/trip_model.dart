@@ -26,6 +26,9 @@ class TripModel {
   final String? vesselCode; // Cached from vessel relation
   final String? captainName; // Cached from vessel.owner relation
 
+  // NEW: For create trip with crew assignment
+  final List<String>? crewIds; // Only used when creating trip
+
   const TripModel({
     required this.id,
     required this.vesselId,
@@ -45,6 +48,7 @@ class TripModel {
     this.vesselName,
     this.vesselCode,
     this.captainName,
+    this.crewIds, // NEW
   });
 
   // ========== JSON SERIALIZATION ==========
@@ -139,7 +143,8 @@ class TripModel {
       'departureTime': departureTime.toUtc().toIso8601String(),
       if (expectedReturnTime != null)
         'expectedReturnTime': expectedReturnTime!.toUtc().toIso8601String(),
-      // Only send fields needed for creation
+      // NEW: Include crewIds if provided
+      if (crewIds != null && crewIds!.isNotEmpty) 'crewIds': crewIds,
     };
 
     print('DEBUG: Trip Create JSON: $data');

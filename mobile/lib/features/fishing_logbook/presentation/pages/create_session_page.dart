@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/catch_record_model.dart';
+import '../../data/models/catch_result.dart';
 import '../../data/models/fishing_session_model.dart';
 import '../../data/models/species_model.dart';
 import '../../data/services/species_service.dart';
@@ -25,12 +26,17 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   DateTime _startTime = DateTime.now();
   final List<CatchRecord> _catches = [];
 
+  // Cache species list (load once, reuse for all catches)
+  List<SpeciesModel> _speciesList = [];
+  bool _isLoadingSpecies = true;
+
   bool _isLoadingLocation = false;
   bool _hasAutoFetchedLocation = false;
 
   @override
   void initState() {
     super.initState();
+    _loadSpeciesOnce(); // Load species list ONCE
     _autoFetchLocation();
   }
 
@@ -58,6 +64,32 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
     }
 
     setState(() => _isLoadingLocation = false);
+  }
+
+  /// Load species list ONCE (cached for entire session)
+  Future<void> _loadSpeciesOnce() async {
+    try {
+      print('🐟 [CreateSession] Loading species list...');
+      final species = await SpeciesService().getAllSpecies();
+      if (mounted) {
+        setState(() {
+          _speciesList = species;
+          _isLoadingSpecies = false;
+        });
+        print('✅ [CreateSession] Cached ${species.length} species');
+      }
+    } catch (e) {
+      print('❌ [CreateSession] Error loading species: $e');
+      if (mounted) {
+        setState(() => _isLoadingSpecies = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Lỗi tải danh sách loài cá: $e'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _selectStartTime() async {
@@ -89,22 +121,19 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   }
 
   Future<void> _addCatch() async {
-    final result = await showDialog<Map<String, dynamic>>(
+    // Pass pre-loaded species list to dialog
+    final result = await showDialog<CatchResult>(
       context: context,
-      builder: (context) => const _AddCatchDialog(),
+      builder: (context) => _AddCatchDialog(
+        speciesList: _speciesList,
+        isLoadingSpecies: _isLoadingSpecies,
+      ),
     );
 
     if (result != null) {
       setState(() {
         _catches.add(
-          CatchRecord(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            sessionId: '',
-            speciesName: result['species'],
-            weight: result['weight'],
-            quantity: result['quantity'],
-            grade: result['grade'],
-          ),
+          result.toCatchRecord(''), // sessionId filled later
         );
       });
     }
@@ -471,7 +500,13 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
 }
 
 class _AddCatchDialog extends StatefulWidget {
-  const _AddCatchDialog();
+  final List<SpeciesModel> speciesList;
+  final bool isLoadingSpecies;
+
+  const _AddCatchDialog({
+    required this.speciesList,
+    required this.isLoadingSpecies,
+  });
 
   @override
   State<_AddCatchDialog> createState() => _AddCatchDialogState();
@@ -483,33 +518,17 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
   final _quantityController = TextEditingController();
   final _notesController = TextEditingController(); // For OTH species
 
-  List<SpeciesModel> _species = [];
+  // Use parent's cached species list (no more API call)
+  List<SpeciesModel> get _species => widget.speciesList;
+  bool get _isLoadingSpecies => widget.isLoadingSpecies;
+
   String? _selectedSpeciesCode;
   String? _selectedGrade;
-  bool _isLoadingSpecies = true;
   bool _showNotesField = false;
 
   @override
   void initState() {
     super.initState();
-    _loadSpecies();
-  }
-
-  Future<void> _loadSpecies() async {
-    try {
-      final species = await SpeciesService().getAllSpecies();
-      setState(() {
-        _species = species;
-        _isLoadingSpecies = false;
-      });
-    } catch (e) {
-      setState(() => _isLoadingSpecies = false);
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Lỗi tải loài cá: $e')));
-      }
-    }
   }
 
   @override
@@ -675,18 +694,22 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
                           SpeciesModel(code: 'UNK', speciesName: 'Unknown'),
                     );
 
-                    Navigator.pop(context, {
-                      'species': _selectedSpeciesCode, // Send code, not name
-                      'speciesName': selectedSpecies.speciesName,
-                      'weight': double.parse(_weightController.text),
-                      'quantity': _quantityController.text.isEmpty
-                          ? null
-                          : int.parse(_quantityController.text),
-                      'grade': _selectedGrade,
-                      'notes': _showNotesField
-                          ? _notesController.text.trim()
-                          : null,
-                    });
+                    // Return CatchResult object (type-safe!)
+                    Navigator.pop(
+                      context,
+                      CatchResult(
+                        speciesCode: _selectedSpeciesCode!,
+                        speciesName: selectedSpecies.speciesName,
+                        weight: double.parse(_weightController.text),
+                        quantity: _quantityController.text.isEmpty
+                            ? null
+                            : int.parse(_quantityController.text),
+                        grade: _selectedGrade,
+                        notes: _showNotesField
+                            ? _notesController.text.trim()
+                            : null,
+                      ),
+                    );
                   }
                 },
           style: ElevatedButton.styleFrom(

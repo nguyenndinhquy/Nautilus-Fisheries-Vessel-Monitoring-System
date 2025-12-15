@@ -7,6 +7,10 @@ import '../../data/datasources/trip_api.dart';
 import '../cubit/trip_cubit.dart';
 import '../cubit/trip_state.dart';
 import 'package:quanlytauca/core/database/database_helper.dart';
+// NEW: Crew selection imports
+import '../widgets/crew_selection_bottom_sheet.dart';
+import '../widgets/selected_crew_list_widget.dart';
+import '../../../vessel_manage/data/models/crew_member_model.dart';
 
 class CreateTripPage extends StatelessWidget {
   final String vesselId;
@@ -40,7 +44,8 @@ class _CreateTripFormState extends State<_CreateTripForm> {
   final _formKey = GlobalKey<FormState>();
   final _fishingAreaController = TextEditingController();
   final _departurePortController = TextEditingController();
-  final _crewCountController = TextEditingController();
+  // REMOVED: _crewCountController - replaced with crew selection
+  List<CrewMemberModel> _selectedCrew = []; // NEW: Track selected crew
   DateTime _plannedDepartureDate = DateTime.now().add(const Duration(days: 1));
   DateTime? _plannedReturnDate;
 
@@ -48,7 +53,7 @@ class _CreateTripFormState extends State<_CreateTripForm> {
   void dispose() {
     _fishingAreaController.dispose();
     _departurePortController.dispose();
-    _crewCountController.dispose();
+    // REMOVED: _crewCountController.dispose();
     super.dispose();
   }
 
@@ -105,6 +110,25 @@ class _CreateTripFormState extends State<_CreateTripForm> {
     }
   }
 
+  // NEW: Show crew selection bottom sheet
+  Future<void> _showCrewSelection() async {
+    final result = await showModalBottomSheet<List<CrewMemberModel>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CrewSelectionBottomSheet(
+        vesselId: widget.vesselId,
+        initialSelectedIds: _selectedCrew.map((c) => c.id).toList(),
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        _selectedCrew = result;
+      });
+    }
+  }
+
   void _submit() {
     if (_formKey.currentState!.validate()) {
       final now = DateTime.now();
@@ -118,8 +142,8 @@ class _CreateTripFormState extends State<_CreateTripForm> {
         approvalStatus: ApprovalStatus.pending,
         createdAt: now,
         updatedAt: now,
-        // Note: fishingArea, crewCount removed - managed via relations in backend
-        // vesselName, captainName will be populated from API response
+        // NEW: Include selected crew IDs
+        crewIds: _selectedCrew.map((c) => c.id).toList(),
       );
 
       context.read<TripCubit>().createTripRequest(trip);
@@ -318,38 +342,15 @@ class _CreateTripFormState extends State<_CreateTripForm> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Crew Count
-                  TextFormField(
-                    controller: _crewCountController,
-                    decoration: InputDecoration(
-                      labelText: 'Số lượng thuyền viên *',
-                      labelStyle: const TextStyle(color: Color(0xFF718096)),
-                      hintText: 'VD: 10',
-                      hintStyle: const TextStyle(color: Color(0xFFCBD5E0)),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF5A8DEE)),
-                      ),
-                    ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập số lượng thuyền viên';
-                      }
-                      final count = int.tryParse(value.trim());
-                      if (count == null || count <= 0) {
-                        return 'Số lượng phải là số dương';
-                      }
-                      return null;
+                  // NEW: Crew Selection Section
+                  SelectedCrewListWidget(
+                    selectedCrew: _selectedCrew,
+                    onRemove: (crew) {
+                      setState(() {
+                        _selectedCrew.remove(crew);
+                      });
                     },
+                    onAddMore: _showCrewSelection,
                   ),
                   const SizedBox(height: 32),
 

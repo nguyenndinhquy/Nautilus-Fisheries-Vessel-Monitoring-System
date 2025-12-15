@@ -28,7 +28,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 2, // Updated for new trip schema
+        version: 3, // Updated for crew_members table
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -87,6 +87,27 @@ class DatabaseHelper {
     ''');
 
     print('✅ Fishing logs table created');
+
+    // Crew members table (for offline-first crew selection)
+    await db.execute('''
+      CREATE TABLE crew_members (
+        id TEXT PRIMARY KEY,
+        vesselId TEXT NOT NULL,
+        fullName TEXT NOT NULL,
+        roleOnVessel TEXT,
+        phone TEXT,
+        email TEXT,
+        photoUrl TEXT,
+        citizenId TEXT,
+        dateOfBirth TEXT,
+        address TEXT,
+        certificationNumber TEXT,
+        lastSyncTime TEXT NOT NULL,
+        syncStatus INTEGER DEFAULT 1
+      )
+    ''');
+
+    print('✅ Crew members table created');
   }
 
   /// Handle database upgrades
@@ -125,6 +146,29 @@ class DatabaseHelper {
         )
       ''');
       print('✅ Created new trips table with v2 schema');
+    }
+
+    // Add crew_members table in v3
+    if (oldVersion < 3) {
+      print('🔄 Adding crew_members table...');
+      await db.execute('''
+        CREATE TABLE crew_members (
+          id TEXT PRIMARY KEY,
+          vesselId TEXT NOT NULL,
+          fullName TEXT NOT NULL,
+          roleOnVessel TEXT,
+          phone TEXT,
+          email TEXT,
+          photoUrl TEXT,
+          citizenId TEXT,
+          dateOfBirth TEXT,
+          address TEXT,
+          certificationNumber TEXT,
+          lastSyncTime TEXT NOT NULL,
+          syncStatus INTEGER DEFAULT 1
+        )
+      ''');
+      print('✅ Crew members table created');
     }
   }
 
@@ -455,5 +499,101 @@ class DatabaseHelper {
     await db.close();
     _database = null;
     print('🔒 Database closed');
+  }
+
+  // ========== CREW CRUD OPERATIONS ==========
+
+  /// Insert or update crew member
+  Future<int> upsertCrewMember(Map<String, dynamic> crew) async {
+    try {
+      final db = await database;
+      print('💾 Upserting crew member: ${crew['id']}');
+
+      final result = await db.insert(
+        'crew_members',
+        crew,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+      print('✅ Crew member upserted successfully');
+      return result;
+    } catch (e) {
+      print('❌ Error upserting crew member: $e');
+      rethrow;
+    }
+  }
+
+  /// Get all crew members for a vessel
+  Future<List<Map<String, dynamic>>> getCrewByVessel(String vesselId) async {
+    try {
+      final db = await database;
+      print('📖 Fetching crew for vessel: $vesselId');
+
+      final crew = await db.query(
+        'crew_members',
+        where: 'vesselId = ?',
+        whereArgs: [vesselId],
+        orderBy: 'fullName ASC',
+      );
+
+      print('✅ Found ${crew.length} crew members');
+      return crew;
+    } catch (e) {
+      print('❌ Error fetching crew: $e');
+      rethrow;
+    }
+  }
+
+  /// Get crew member by ID
+  Future<Map<String, dynamic>?> getCrewById(String id) async {
+    try {
+      final db = await database;
+      final result = await db.query(
+        'crew_members',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+      return result.isNotEmpty ? result.first : null;
+    } catch (e) {
+      print('❌ Error fetching crew by ID: $e');
+      rethrow;
+    }
+  }
+
+  /// Clear all crew members for a vessel
+  Future<void> clearCrewByVessel(String vesselId) async {
+    try {
+      final db = await database;
+      print('🗑️ Clearing crew for vessel: $vesselId');
+
+      await db.delete(
+        'crew_members',
+        where: 'vesselId = ?',
+        whereArgs: [vesselId],
+      );
+
+      print('✅ Crew cleared for vessel');
+    } catch (e) {
+      print('❌ Error clearing crew: $e');
+      rethrow;
+    }
+  }
+
+  /// Update last sync time for crew
+  Future<void> updateCrewSyncTime(String vesselId, DateTime syncTime) async {
+    try {
+      final db = await database;
+      await db.update(
+        'crew_members',
+        {'lastSyncTime': syncTime.toIso8601String()},
+        where: 'vesselId = ?',
+        whereArgs: [vesselId],
+      );
+      print('✅ Updated sync time for vessel crew');
+    } catch (e) {
+      print('❌ Error updating crew sync time: $e');
+      rethrow;
+    }
   }
 }
