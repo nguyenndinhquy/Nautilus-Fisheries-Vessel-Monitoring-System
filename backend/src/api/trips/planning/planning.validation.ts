@@ -38,6 +38,11 @@ const approveTripBodySchema = z.object({
   approvalNotes: z.string().optional(),
 });
 
+// Reject trip body schema
+const rejectTripBodySchema = z.object({
+  rejectionReason: z.string().min(1, 'Lý do từ chối là bắt buộc'),
+});
+
 // Get trips query schema
 const getTripsQuerySchema = z.object({
   vesselId: z.string().uuid().optional(),
@@ -61,6 +66,7 @@ export const createTripSchema = requestSchema(createTripBodySchema);
 export const updateTripSchema = requestSchema(updateTripBodySchema);
 export const updateTripStatusSchema = requestSchema(updateTripStatusBodySchema);
 export const approveTripSchema = requestSchema(approveTripBodySchema);
+export const rejectTripSchema = requestSchema(rejectTripBodySchema);
 export const getTripsSchema = z.object({
   query: getTripsQuerySchema,
   params: passthroughObject,
@@ -72,5 +78,6 @@ export type CreateTripBody = z.infer<typeof createTripBodySchema>;
 export type UpdateTripBody = z.infer<typeof updateTripBodySchema>;
 export type UpdateTripStatusBody = z.infer<typeof updateTripStatusBodySchema>;
 export type ApproveTripBody = z.infer<typeof approveTripBodySchema>;
+export type RejectTripBody = z.infer<typeof rejectTripBodySchema>;
 export type GetTripsQuery = z.infer<typeof getTripsQuerySchema>;
 export type AssignCrewBody = z.infer<typeof assignCrewBodySchema>;

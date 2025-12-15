@@ -180,6 +180,17 @@ export function createTripRepository(tx?: Tx) {
       });
     },
 
+    reject(id: string, rejectedBy: string, rejectionReason: string) {
+      return db.trip.update({
+        where: { id },
+        data: {
+          approvalStatus: 'rejected',
+          approvedBy: rejectedBy, // Reuse approvedBy field for rejector
+          approvalNotes: rejectionReason, // Store reason in approvalNotes
+        },
+      });
+    },
+
     // Delete (Soft delete)
     softDelete(id: string) {
       return db.trip.update({

@@ -20,7 +20,6 @@ enum UserRole {
   admin
   government
   fleet_owner
-  fisherman
   captain
 }
 

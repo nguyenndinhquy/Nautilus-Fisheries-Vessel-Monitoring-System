@@ -4,6 +4,7 @@ import {
   UpdateTripBody,
   UpdateTripStatusBody,
   ApproveTripBody,
+  RejectTripBody,
   GetTripsQuery,
   AssignCrewBody,
 } from './planning.validation';
@@ -113,6 +114,27 @@ export const approveTrip = async (req: Request, res: Response, next: NextFunctio
     }
 
     const trip = await tripService.approveTrip(id, approvedBy, payload);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Reject trip
+ * PATCH /trips/planning/:id/reject
+ */
+export const rejectTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body as RejectTripBody;
+    const rejectedBy = req.user?.userId;
+
+    if (!rejectedBy) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const trip = await tripService.rejectTrip(id, rejectedBy, payload);
     return res.json({ status: 'success', data: trip });
   } catch (err) {
     next(err);

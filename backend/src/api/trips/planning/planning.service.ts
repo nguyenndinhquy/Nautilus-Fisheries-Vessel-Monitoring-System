@@ -4,6 +4,7 @@ import {
   UpdateTripBody,
   UpdateTripStatusBody,
   ApproveTripBody,
+  RejectTripBody,
   GetTripsQuery,
   AssignCrewBody,
 } from './planning.validation';
@@ -263,6 +264,25 @@ export async function approveTrip(id: string, approvedBy: string, data: ApproveT
 
   const approvedTrip = await repo.approve(id, approvedBy, data.approvalNotes);
   return approvedTrip;
+}
+
+/**
+ * Reject trip
+ */
+export async function rejectTrip(id: string, rejectedBy: string, data: RejectTripBody) {
+  const repo = createTripRepository();
+
+  const existingTrip = await repo.findById(id);
+  if (!existingTrip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  if (existingTrip.approvalStatus !== 'pending') {
+    throw new AppError('Chuyến đi đã được phê duyệt hoặc từ chối', 400);
+  }
+
+  const rejectedTrip = await repo.reject(id, rejectedBy, data.rejectionReason);
+  return rejectedTrip;
 }
 
 /**

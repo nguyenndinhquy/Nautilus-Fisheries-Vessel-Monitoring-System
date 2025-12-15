@@ -5,6 +5,7 @@ import {
   updateTripSchema,
   updateTripStatusSchema,
   approveTripSchema,
+  rejectTripSchema,
   getTripsSchema,
   assignCrewSchema,
 } from './planning.validation';
@@ -326,6 +327,15 @@ router.patch(
   authorize(['admin', 'government']),
   validate(approveTripSchema),
   tripController.approveTrip,
+);
+
+// PATCH /trips/planning/:id/reject - Reject trip
+// Allowed: Admin, Government
+router.patch(
+  '/:id/reject',
+  authorize(['admin', 'government']),
+  validate(rejectTripSchema),
+  tripController.rejectTrip,
 );
 
 // PATCH /trips/planning/:id/submit - Submit for approval (FL2)
