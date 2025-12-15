@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/catch_record_model.dart';
 import '../../data/models/fishing_session_model.dart';
+import '../../data/models/species_model.dart';
+import '../../data/services/species_service.dart';
 import '../cubit/logbook_cubit.dart';
 import '../cubit/logbook_state.dart';
 import '../../../trip_management/presentation/cubit/trip_cubit.dart';
@@ -477,16 +479,44 @@ class _AddCatchDialog extends StatefulWidget {
 
 class _AddCatchDialogState extends State<_AddCatchDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _speciesController = TextEditingController();
   final _weightController = TextEditingController();
   final _quantityController = TextEditingController();
+  final _notesController = TextEditingController(); // For OTH species
+
+  List<SpeciesModel> _species = [];
+  String? _selectedSpeciesCode;
   String? _selectedGrade;
+  bool _isLoadingSpecies = true;
+  bool _showNotesField = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSpecies();
+  }
+
+  Future<void> _loadSpecies() async {
+    try {
+      final species = await SpeciesService().getAllSpecies();
+      setState(() {
+        _species = species;
+        _isLoadingSpecies = false;
+      });
+    } catch (e) {
+      setState(() => _isLoadingSpecies = false);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Lỗi tải loài cá: $e')));
+      }
+    }
+  }
 
   @override
   void dispose() {
-    _speciesController.dispose();
     _weightController.dispose();
     _quantityController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -495,88 +525,170 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: const Text('Thêm loài thủy sản'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _speciesController,
-              decoration: InputDecoration(
-                labelText: 'Tên loài *',
-                hintText: 'VD: Cá ngừ',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+      content: _isLoadingSpecies
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          : Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Species Dropdown
+                    DropdownButtonFormField<String>(
+                      value: _selectedSpeciesCode,
+                      decoration: InputDecoration(
+                        labelText: 'Loài cá *',
+                        hintText: 'Chọn loài cá',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                      ),
+                      items: _species.map((s) {
+                        return DropdownMenuItem(
+                          value: s.code,
+                          child: Text(s.speciesName),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedSpeciesCode = value;
+                          _showNotesField = (value == 'OTH');
+                          if (!_showNotesField) {
+                            _notesController.clear();
+                          }
+                        });
+                      },
+                      validator: (v) =>
+                          v == null ? 'Vui lòng chọn loài cá' : null,
+                    ),
+
+                    // Conditional Notes field for "Other" species
+                    if (_showNotesField) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _notesController,
+                        decoration: InputDecoration(
+                          labelText: 'Tên loài cá *',
+                          hintText: 'VD: Cá chim vây vàng',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[50],
+                          helperText:
+                              'Nhập tên loài cá chưa có trong danh sách',
+                          helperMaxLines: 2,
+                        ),
+                        validator: (v) {
+                          if (_selectedSpeciesCode == 'OTH' &&
+                              (v?.isEmpty ?? true)) {
+                            return 'Vui lòng nhập tên loài cá';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+
+                    const SizedBox(height: 12),
+
+                    // Weight field
+                    TextFormField(
+                      controller: _weightController,
+                      decoration: InputDecoration(
+                        labelText: 'Khối lượng (kg) *',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (v) {
+                        if (v?.isEmpty ?? true) return 'Bắt buộc';
+                        final weight = double.tryParse(v!);
+                        if (weight == null) return 'Số không hợp lệ';
+                        if (weight <= 0) return 'Phải lớn hơn 0';
+                        if (weight > 10000)
+                          return 'Vượt quá 10 tấn (kiểm tra lại)';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Quantity field
+                    TextFormField(
+                      controller: _quantityController,
+                      decoration: InputDecoration(
+                        labelText: 'Số lượng (con)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Grade dropdown
+                    DropdownButtonFormField<String>(
+                      value: _selectedGrade,
+                      decoration: InputDecoration(
+                        labelText: 'Phân loại',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      items: ['A', 'B', 'C']
+                          .map(
+                            (g) => DropdownMenuItem(
+                              value: g,
+                              child: Text('Loại $g'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => _selectedGrade = v),
+                    ),
+                  ],
                 ),
               ),
-              validator: (v) => v?.isEmpty ?? true ? 'Bắt buộc' : null,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _weightController,
-              decoration: InputDecoration(
-                labelText: 'Khối lượng (kg) *',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              validator: (v) {
-                if (v?.isEmpty ?? true) return 'Bắt buộc';
-                if (double.tryParse(v!) == null) return 'Số không hợp lệ';
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _quantityController,
-              decoration: InputDecoration(
-                labelText: 'Số lượng (con)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedGrade,
-              decoration: InputDecoration(
-                labelText: 'Phân loại',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              items: ['A', 'B', 'C']
-                  .map(
-                    (g) => DropdownMenuItem(value: g, child: Text('Loại $g')),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedGrade = v),
-            ),
-          ],
-        ),
-      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Hủy'),
         ),
         ElevatedButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.pop(context, {
-                'species': _speciesController.text.trim(),
-                'weight': double.parse(_weightController.text),
-                'quantity': _quantityController.text.isEmpty
-                    ? null
-                    : int.parse(_quantityController.text),
-                'grade': _selectedGrade,
-              });
-            }
-          },
+          onPressed: _isLoadingSpecies
+              ? null
+              : () {
+                  if (_formKey.currentState!.validate()) {
+                    // Get species name
+                    final selectedSpecies = _species.firstWhere(
+                      (s) => s.code == _selectedSpeciesCode,
+                      orElse: () =>
+                          SpeciesModel(code: 'UNK', speciesName: 'Unknown'),
+                    );
+
+                    Navigator.pop(context, {
+                      'species': _selectedSpeciesCode, // Send code, not name
+                      'speciesName': selectedSpecies.speciesName,
+                      'weight': double.parse(_weightController.text),
+                      'quantity': _quantityController.text.isEmpty
+                          ? null
+                          : int.parse(_quantityController.text),
+                      'grade': _selectedGrade,
+                      'notes': _showNotesField
+                          ? _notesController.text.trim()
+                          : null,
+                    });
+                  }
+                },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF10B981),
             foregroundColor: Colors.white,

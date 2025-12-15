@@ -13,7 +13,10 @@ class LogbookCubit extends Cubit<LogbookState> {
   LogbookCubit({required this.repository}) : super(LogbookInitial());
 
   /// Load all sessions for a trip
-  Future<void> loadSessions(String tripId, {bool useMock = true}) async {
+  Future<void> loadSessions(String tripId, {bool useMock = false}) async {
+    print(
+      '📊 [LogbookCubit] loadSessions called with tripId: $tripId, useMock: $useMock',
+    );
     emit(LogbookLoading());
     try {
       final sessions = useMock
@@ -23,8 +26,10 @@ class LogbookCubit extends Cubit<LogbookState> {
       _currentSessions = sessions;
       _activeTripId = tripId;
 
+      print('✅ [LogbookCubit] Loaded ${sessions.length} sessions');
       emit(LogbookLoaded(sessions: sessions, activeTripId: tripId));
     } catch (e) {
+      print('❌ [LogbookCubit] Error loading sessions: $e');
       emit(LogbookError(message: e.toString()));
     }
   }
@@ -85,7 +90,7 @@ class LogbookCubit extends Cubit<LogbookState> {
   /// Create a new fishing session
   Future<void> createSession(
     FishingSessionModel session, {
-    bool useMock = true,
+    bool useMock = false,
   }) async {
     if (_activeTripId == null) {
       emit(const LogbookError(message: 'Không có chuyến đi đang hoạt động'));
@@ -110,7 +115,7 @@ class LogbookCubit extends Cubit<LogbookState> {
   Future<void> addCatchToSession(
     String sessionId,
     CatchRecord catch_, {
-    bool useMock = true,
+    bool useMock = false,
   }) async {
     emit(LogbookSaving());
     try {
@@ -135,7 +140,7 @@ class LogbookCubit extends Cubit<LogbookState> {
   }
 
   /// End a fishing session
-  Future<void> endSession(String sessionId, {bool useMock = true}) async {
+  Future<void> endSession(String sessionId, {bool useMock = false}) async {
     emit(LogbookSaving());
     try {
       final sessionToEnd = _currentSessions.firstWhere(
@@ -159,7 +164,7 @@ class LogbookCubit extends Cubit<LogbookState> {
   }
 
   /// Delete a session
-  Future<void> deleteSession(String sessionId, {bool useMock = true}) async {
+  Future<void> deleteSession(String sessionId, {bool useMock = false}) async {
     emit(LogbookSaving());
     try {
       if (useMock) {
@@ -184,7 +189,7 @@ class LogbookCubit extends Cubit<LogbookState> {
   Future<void> deleteCatch(
     String sessionId,
     String catchId, {
-    bool useMock = true,
+    bool useMock = false,
   }) async {
     emit(LogbookSaving());
     try {

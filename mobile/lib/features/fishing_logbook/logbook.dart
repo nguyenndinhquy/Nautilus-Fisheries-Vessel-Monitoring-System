@@ -30,9 +30,7 @@ class LogbookPage extends StatelessWidget {
           )..loadTrips(vesselId),
         ),
         BlocProvider(
-          create: (context) => LogbookCubit(
-            repository: LogbookRepository(baseUrl: 'http://localhost:3000'),
-          ),
+          create: (context) => LogbookCubit(repository: LogbookRepository()),
         ),
       ],
       child: const _LogbookView(),
@@ -70,6 +68,10 @@ class _LogbookView extends StatelessWidget {
 
           // Load sessions for active trip
           final activeTripId = tripState.currentTrip!.id;
+          print('🔍 [Logbook] Loading sessions for trip: $activeTripId');
+          print(
+            '🔍 [Logbook] Trip status: ${tripState.currentTrip!.tripStatus}',
+          );
           context.read<LogbookCubit>().loadSessions(activeTripId);
 
           return BlocConsumer<LogbookCubit, LogbookState>(
