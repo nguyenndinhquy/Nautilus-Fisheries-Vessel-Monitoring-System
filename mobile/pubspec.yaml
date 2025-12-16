@@ -13,7 +13,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   flutter_secure_storage: ^9.2.4
   http: ^1.2.2
-  dio: ^5.4.0
+  dio: ^5.9.0
   sqflite: ^2.3.0
   path_provider: ^2.1.1
   intl: ^0.20.2
@@ -21,7 +21,7 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^14.0.2
   cached_network_image: ^3.3.0
-  image_picker: ^1.0.4
+  image_picker: ^1.2.1
   file_picker: ^8.0.0
   http_parser: ^4.0.2
   path: ^1.8.3
@@ -31,6 +31,7 @@ dependencies:
   shared_preferences: ^2.5.3
   connectivity_plus: ^6.1.0
   internet_connection_checker: ^1.0.0+1
+  permission_handler: ^12.0.1
 
 dev_dependencies:
   flutter_test:

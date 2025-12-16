@@ -181,15 +181,26 @@ class LogbookRepository {
           'tripId': session.tripId,
           'latitude': session.latitude,
           'longitude': session.longitude,
-          'speciesCode':
-              catch_.speciesName, // TODO: Convert name to code if needed
+          'speciesCode': catch_.speciesName,
           'catchWeightKg': catch_.weight,
           'notes': session.notes,
           'logTime': session.startTime.toIso8601String(),
-          if (session.notes != null) 'fishingMethod': null, // Optional
+          if (session.notes != null) 'fishingMethod': null,
         };
 
-        final response = await _dio.post('/trips/fishing-logs', data: logData);
+        dynamic payload;
+        if (catch_.localPhotoPath != null) {
+          // Convert to FormData for upload
+          final map = logData.map((k, v) => MapEntry(k, v.toString()));
+          payload = FormData.fromMap({
+            ...map,
+            'image': await MultipartFile.fromFile(catch_.localPhotoPath!),
+          });
+        } else {
+          payload = logData;
+        }
+
+        final response = await _dio.post('/trips/fishing-logs', data: payload);
 
         final created = response.data['data'];
         createdCatches.add(
@@ -200,6 +211,8 @@ class LogbookRepository {
             weight: (created['catchWeightKg'] as num).toDouble(),
             quantity: catch_.quantity,
             grade: catch_.grade,
+            localPhotoPath: null, // Clear local path after upload
+            photoUrl: created['photoUrl'],
           ),
         );
       }
@@ -301,7 +314,18 @@ class LogbookRepository {
         'logTime': DateTime.now().toIso8601String(),
       };
 
-      final response = await _dio.post('/trips/fishing-logs', data: logData);
+      dynamic payload;
+      if (catch_.localPhotoPath != null) {
+        final map = logData.map((k, v) => MapEntry(k, v.toString()));
+        payload = FormData.fromMap({
+          ...map,
+          'image': await MultipartFile.fromFile(catch_.localPhotoPath!),
+        });
+      } else {
+        payload = logData;
+      }
+
+      final response = await _dio.post('/trips/fishing-logs', data: payload);
 
       final created = response.data['data'];
       return CatchRecord(

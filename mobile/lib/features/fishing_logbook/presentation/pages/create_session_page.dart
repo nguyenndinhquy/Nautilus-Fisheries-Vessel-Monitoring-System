@@ -5,6 +5,8 @@ import '../../data/models/catch_result.dart';
 import '../../data/models/fishing_session_model.dart';
 import '../../data/models/species_model.dart';
 import '../../data/services/species_service.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 import '../cubit/logbook_cubit.dart';
 import '../cubit/logbook_state.dart';
 import '../../../trip_management/presentation/cubit/trip_cubit.dart';
@@ -36,7 +38,7 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   @override
   void initState() {
     super.initState();
-    _loadSpeciesOnce(); // Load species list ONCE
+    _loadSpeciesOnce();
     _autoFetchLocation();
   }
 
@@ -69,17 +71,17 @@ class _CreateSessionPageState extends State<CreateSessionPage> {
   /// Load species list ONCE (cached for entire session)
   Future<void> _loadSpeciesOnce() async {
     try {
-      print('🐟 [CreateSession] Loading species list...');
+      print('[CreateSession] Loading species list...');
       final species = await SpeciesService().getAllSpecies();
       if (mounted) {
         setState(() {
           _speciesList = species;
           _isLoadingSpecies = false;
         });
-        print('✅ [CreateSession] Cached ${species.length} species');
+        print('✅[CreateSession] Cached ${species.length} species');
       }
     } catch (e) {
-      print('❌ [CreateSession] Error loading species: $e');
+      print('❌[CreateSession] Error loading species: $e');
       if (mounted) {
         setState(() => _isLoadingSpecies = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -515,15 +517,15 @@ class _AddCatchDialog extends StatefulWidget {
 class _AddCatchDialogState extends State<_AddCatchDialog> {
   final _formKey = GlobalKey<FormState>();
   final _weightController = TextEditingController();
-  final _quantityController = TextEditingController();
   final _notesController = TextEditingController(); // For OTH species
+  File? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
 
   // Use parent's cached species list (no more API call)
   List<SpeciesModel> get _species => widget.speciesList;
   bool get _isLoadingSpecies => widget.isLoadingSpecies;
 
   String? _selectedSpeciesCode;
-  String? _selectedGrade;
   bool _showNotesField = false;
 
   @override
@@ -534,9 +536,29 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
   @override
   void dispose() {
     _weightController.dispose();
-    _quantityController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? photo = await _picker.pickImage(
+        source: source,
+        maxWidth: 800, // Resize for faster upload
+        imageQuality: 70, // Compress to save bandwidth
+      );
+
+      if (photo != null) {
+        setState(() {
+          _selectedImage = File(photo.path);
+        });
+      }
+    } catch (e) {
+      debugPrint("Error picking image: $e");
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Lỗi chọn ảnh: $e')));
+    }
   }
 
   @override
@@ -557,35 +579,91 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Species Dropdown
-                    DropdownButtonFormField<String>(
-                      value: _selectedSpeciesCode,
-                      decoration: InputDecoration(
-                        labelText: 'Loài cá *',
-                        hintText: 'Chọn loài cá',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                      ),
-                      items: _species.map((s) {
-                        return DropdownMenuItem(
-                          value: s.code,
-                          child: Text(s.speciesName),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
+                    // Species Autocomplete
+                    Autocomplete<SpeciesModel>(
+                      optionsBuilder: (TextEditingValue textEditingValue) {
+                        if (textEditingValue.text.isEmpty) {
+                          return _species; // Show all if empty
+                        }
+                        return _species.where((SpeciesModel option) {
+                          return option.speciesName.toLowerCase().contains(
+                            textEditingValue.text.toLowerCase(),
+                          );
+                        });
+                      },
+                      displayStringForOption: (SpeciesModel option) =>
+                          option.speciesName,
+                      onSelected: (SpeciesModel selection) {
                         setState(() {
-                          _selectedSpeciesCode = value;
-                          _showNotesField = (value == 'OTH');
+                          _selectedSpeciesCode = selection.code;
+                          _showNotesField = (selection.code == 'OTH');
                           if (!_showNotesField) {
                             _notesController.clear();
                           }
                         });
                       },
-                      validator: (v) =>
-                          v == null ? 'Vui lòng chọn loài cá' : null,
+                      fieldViewBuilder:
+                          (
+                            context,
+                            textEditingController,
+                            focusNode,
+                            onFieldSubmitted,
+                          ) {
+                            return TextFormField(
+                              controller: textEditingController,
+                              focusNode: focusNode,
+                              onFieldSubmitted: (String value) {
+                                onFieldSubmitted();
+                              },
+                              decoration: InputDecoration(
+                                labelText: 'Loài cá *',
+                                hintText: 'Nhập tên để tìm kiếm...',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                suffixIcon: const Icon(Icons.search),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                              validator: (v) {
+                                if (_selectedSpeciesCode == null) {
+                                  return 'Vui lòng chọn loài cá từ danh sách';
+                                }
+                                return null;
+                              },
+                            );
+                          },
+                      // Customize dropdown view
+                      optionsViewBuilder: (context, onSelected, options) {
+                        return Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: 300, // Fixed width or constrain to parent
+                              constraints: const BoxConstraints(maxHeight: 250),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: options.length,
+                                itemBuilder: (BuildContext context, int index) {
+                                  final SpeciesModel option = options.elementAt(
+                                    index,
+                                  );
+                                  return InkWell(
+                                    onTap: () => onSelected(option),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16.0),
+                                      child: Text(option.speciesName),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
 
                     // Conditional Notes field for "Other" species
@@ -641,38 +719,97 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Quantity field
-                    TextFormField(
-                      controller: _quantityController,
-                      decoration: InputDecoration(
-                        labelText: 'Số lượng (con)',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                    // Photo Picker Section
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Hình ảnh đính kèm:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
                         ),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Grade dropdown
-                    DropdownButtonFormField<String>(
-                      value: _selectedGrade,
-                      decoration: InputDecoration(
-                        labelText: 'Phân loại',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      items: ['A', 'B', 'C']
-                          .map(
-                            (g) => DropdownMenuItem(
-                              value: g,
-                              child: Text('Loại $g'),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            // Image Preview
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Colors.grey.shade300,
+                                  width: 1,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                color: Colors.grey.shade50,
+                              ),
+                              child: _selectedImage != null
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Image.file(
+                                        _selectedImage!,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.image_outlined,
+                                      color: Colors.grey.shade400,
+                                      size: 40,
+                                    ),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (v) => setState(() => _selectedGrade = v),
+                            const SizedBox(width: 16),
+                            // Action Buttons
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      icon: const Icon(
+                                        Icons.camera_alt,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Chụp ảnh'),
+                                      onPressed: () =>
+                                          _pickImage(ImageSource.camera),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      icon: const Icon(
+                                        Icons.photo_library,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Thư viện'),
+                                      onPressed: () =>
+                                          _pickImage(ImageSource.gallery),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
@@ -701,13 +838,12 @@ class _AddCatchDialogState extends State<_AddCatchDialog> {
                         speciesCode: _selectedSpeciesCode!,
                         speciesName: selectedSpecies.speciesName,
                         weight: double.parse(_weightController.text),
-                        quantity: _quantityController.text.isEmpty
-                            ? null
-                            : int.parse(_quantityController.text),
-                        grade: _selectedGrade,
+                        quantity: null, // Removed per user request
+                        grade: null, // Removed per user request
                         notes: _showNotesField
                             ? _notesController.text.trim()
                             : null,
+                        localPhotoPath: _selectedImage?.path,
                       ),
                     );
                   }

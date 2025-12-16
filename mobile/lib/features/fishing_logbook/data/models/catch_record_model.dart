@@ -6,6 +6,8 @@ class CatchRecord {
   final int? quantity; // Optional number of fish
   final String? grade; // Optional: A, B, C
   final String? notes;
+  final String? localPhotoPath; // For UI preview before upload
+  final String? photoUrl; // From backend
 
   CatchRecord({
     required this.id,
@@ -15,6 +17,8 @@ class CatchRecord {
     this.quantity,
     this.grade,
     this.notes,
+    this.localPhotoPath,
+    this.photoUrl,
   });
 
   factory CatchRecord.fromJson(Map<String, dynamic> json) {
@@ -26,6 +30,7 @@ class CatchRecord {
       quantity: json['quantity'],
       grade: json['grade'],
       notes: json['notes'],
+      photoUrl: json['photoUrl'] ?? json['photo_url'],
     );
   }
 
@@ -38,6 +43,7 @@ class CatchRecord {
       if (quantity != null) 'quantity': quantity,
       if (grade != null) 'grade': grade,
       if (notes != null) 'notes': notes,
+      if (photoUrl != null) 'photoUrl': photoUrl,
     };
   }
 
@@ -49,6 +55,8 @@ class CatchRecord {
     int? quantity,
     String? grade,
     String? notes,
+    String? localPhotoPath,
+    String? photoUrl,
   }) {
     return CatchRecord(
       id: id ?? this.id,
@@ -58,6 +66,8 @@ class CatchRecord {
       quantity: quantity ?? this.quantity,
       grade: grade ?? this.grade,
       notes: notes ?? this.notes,
+      localPhotoPath: localPhotoPath ?? this.localPhotoPath,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 }

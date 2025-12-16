@@ -8,6 +8,7 @@ class CatchResult {
   final int? quantity;
   final String? grade;
   final String? notes; // Required if speciesCode == 'OTH'
+  final String? localPhotoPath;
 
   CatchResult({
     required this.speciesCode,
@@ -16,6 +17,7 @@ class CatchResult {
     this.quantity,
     this.grade,
     this.notes,
+    this.localPhotoPath,
   });
 
   /// Convert to CatchRecord for session
@@ -27,6 +29,8 @@ class CatchResult {
       weight: weight,
       quantity: quantity,
       grade: grade,
+      notes: notes,
+      localPhotoPath: localPhotoPath,
     );
   }
 
