@@ -22,9 +22,11 @@ namespace QuanLyTauCa.Application.DTOs
         public string? VesselType { get; set; }
 
         [JsonPropertyName("lengthMeters")]
+        [JsonConverter(typeof(StringToDecimalConverter))]
         public decimal? LengthMeters { get; set; }
 
         [JsonPropertyName("grossTonnage")]
+        [JsonConverter(typeof(StringToDecimalConverter))]
         public decimal? GrossTonnage { get; set; }
 
         [JsonPropertyName("enginePowerHp")]

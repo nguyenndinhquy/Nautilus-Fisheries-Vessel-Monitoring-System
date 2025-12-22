@@ -49,7 +49,7 @@ public partial class App : Avalonia.Application
 
             // Handle login completed event
             EventHandler<bool> loginCompletedHandler = null!;
-            loginCompletedHandler = (sender, success) =>
+            loginCompletedHandler = async (sender, success) =>
             {
                 if (success)
                 {
@@ -73,6 +73,10 @@ public partial class App : Avalonia.Application
                      {
                          dashboardViewModel.SetUserInfo(loginViewModel.Username ?? "Người dùng", string.Empty, string.Empty);
                      }
+                    
+                    // CRITICAL: Safety buffer to ensure token propagates to ApiClient
+                    // This prevents race condition where views load before token is ready
+                    await System.Threading.Tasks.Task.Delay(100);
                     
                     // Handle logout request
                     dashboardViewModel.LogoutRequested += (s, e) =>

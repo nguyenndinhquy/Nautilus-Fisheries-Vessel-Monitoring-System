@@ -6,4 +6,5 @@ public interface INavigationService
     void NavigateToRegister();
     void NavigateToForgotPassword();
     void NavigateToMain();
+    void NavigateToVesselDetail(string? vesselId);
 }

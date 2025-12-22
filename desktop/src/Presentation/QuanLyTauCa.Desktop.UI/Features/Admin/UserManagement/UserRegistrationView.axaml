@@ -42,13 +42,13 @@
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="18">
                 <!-- Alerts -->
                 <StackPanel Spacing="8">
-                    <Border Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="8" Padding="14" IsVisible="{Binding HasNotification}">
+                    <Border Background="{DynamicResource BgAlertSuccess}" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="8" Padding="14" IsVisible="{Binding HasNotification}">
                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <Path Width="18" Height="18" Fill="#047857" Data="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                             <TextBlock Text="{Binding NotificationMessage}" Foreground="#065F46" FontSize="13" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="14" IsVisible="{Binding HasError}">
+                    <Border Background="{DynamicResource BgAlertError}" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="14" IsVisible="{Binding HasError}">
                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <Path Width="18" Height="18" Fill="#B91C1C" Data="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
                             <TextBlock Text="{Binding ErrorMessage}" Foreground="#991B1B" FontSize="13" TextWrapping="Wrap" />
@@ -59,7 +59,7 @@
                 <!-- Filters -->
                 <StackPanel Grid.Row="1" Orientation="Vertical" Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <Border Grid.Column="0" Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="6,0">
+                        <Border Grid.Column="0" Background="{DynamicResource BgBadgeLight}" BorderBrush="{DynamicResource BorderBadge}" BorderThickness="1" CornerRadius="8" Padding="6,0">
                             <TextBox Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
                                      Watermark="Tìm theo mã tàu, email hoặc số điện thoại"
                                      BorderThickness="0"
@@ -100,7 +100,7 @@
                                 Content="Làm mới"
                                 Command="{Binding RefreshCommand}"
                                 Padding="12,6"
-                                Background="#F3F4F6"
+                                Background="{DynamicResource BgTertiary}"
                                 BorderBrush="#E5E7EB"
                                 Foreground="#1F2937" />
                     </Grid>
@@ -127,28 +127,28 @@
                                              <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="6">
                                                  <Button Content="Sửa"
                                                          Padding="10,6"
-                                                         Background="#2563EB"
+                                                         Background="{DynamicResource BgBadgeAdmin}"
                                                          BorderBrush="#2563EB"
                                                          Foreground="White"
                                                          Command="{Binding $parent[controls:UserControl].DataContext.EditUserCommand}"
                                                          CommandParameter="{Binding}" />
                                                  <Button Content="Đặt mật khẩu"
                                                          Padding="10,6"
-                                                         Background="#10B981"
+                                                         Background="{DynamicResource BgBadgeCaptain}"
                                                          BorderBrush="#10B981"
                                                          Foreground="White"
                                                          Command="{Binding $parent[controls:UserControl].DataContext.ResetPasswordCommand}"
                                                          CommandParameter="{Binding}" />
                                                  <Button Content="Trạng thái"
                                                          Padding="10,6"
-                                                         Background="#F59E0B"
+                                                         Background="{DynamicResource BgBadgeOwner}"
                                                          BorderBrush="#F59E0B"
                                                          Foreground="White"
                                                          Command="{Binding $parent[controls:UserControl].DataContext.ToggleStatusCommand}"
                                                          CommandParameter="{Binding}" />
                                                  <Button Content="Xóa"
                                                          Padding="10,6"
-                                                         Background="#EF4444"
+                                                         Background="{DynamicResource BgBadgeGovernment}"
                                                          BorderBrush="#EF4444"
                                                          Foreground="White"
                                                          Command="{Binding $parent[controls:UserControl].DataContext.DeleteUserCommand}"

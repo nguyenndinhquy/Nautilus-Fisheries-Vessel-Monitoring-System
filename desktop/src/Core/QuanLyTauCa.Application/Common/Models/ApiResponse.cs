@@ -4,8 +4,8 @@ namespace QuanLyTauCa.Application.Common.Models
 {
     public class ApiResponse<T>
     {
-        [JsonPropertyName("success")]
-        public bool Success { get; set; }
+        [JsonPropertyName("status")]
+        public string Status { get; set; } = string.Empty;
 
         [JsonPropertyName("data")]
         public T? Data { get; set; }
@@ -15,5 +15,7 @@ namespace QuanLyTauCa.Application.Common.Models
 
         [JsonPropertyName("pagination")]
         public PaginationMetadata? Pagination { get; set; }
+
+        public bool IsSuccess => Status == "success";
     }
 }

@@ -17,10 +17,7 @@
         <!-- Left Panel - Branding -->
         <Border Grid.Column="0">
             <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Color="{DynamicResource GradientStart}" Offset="0"/>
-                    <GradientStop Color="{DynamicResource GradientEnd}" Offset="1"/>
-                </LinearGradientBrush>
+                <SolidColorBrush Color="{DynamicResource PaletteBlue600}"/>
             </Border.Background>
             
             <StackPanel VerticalAlignment="Center"
@@ -227,7 +224,7 @@
                 </Grid>
                 
                 <!-- Error Message -->
-                <Border Background="#FFEBEE"
+                <Border Background="{DynamicResource BgAlertError}"
                        BorderBrush="#EF5350"
                        BorderThickness="1"
                        CornerRadius="8"
@@ -249,7 +246,7 @@
                 </Border>
 
                 <!-- Remaining Attempts Notice -->
-                <Border Background="#FFF8E1"
+                <Border Background="{DynamicResource BgAlertWarningLight}"
                        BorderBrush="#FFB300"
                        BorderThickness="1"
                        CornerRadius="8"
@@ -269,7 +266,7 @@
                 </Border>
                 
                 <!-- Countdown Timer -->
-                <Border Background="#FFF3E0"
+                <Border Background="{DynamicResource BgAlertWarning}"
                        BorderBrush="#FF9800"
                        BorderThickness="1"
                        CornerRadius="8"

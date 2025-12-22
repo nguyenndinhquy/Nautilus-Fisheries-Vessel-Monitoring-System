@@ -13,18 +13,15 @@
             
             <!-- Header -->
             <StackPanel Spacing="8">
-                <TextBlock Text="Bảng Điều Khiển"
+                <TextBlock Text="Dashboard"
                            FontSize="28"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimary}"/>
-                <TextBlock Text="Tổng quan tình hình hoạt động hệ thống"
-                           FontSize="14"
-                           Foreground="{DynamicResource TextSecondary}"/>
             </StackPanel>
 
             <!-- KPI Cards Section -->
             <StackPanel Spacing="12">
-                <TextBlock Text="📊 Chỉ số Quan trọng (KPIs)"
+                <TextBlock Text="Tổng quan (KPIs)"
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimary}"/>
@@ -67,7 +64,7 @@
 
             <!-- Task Queues Section -->
             <StackPanel Spacing="16">
-                <TextBlock Text="⚡ Tác vụ Chờ xử lý"
+                <TextBlock Text="Hàng chờ xử lý"
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimary}"/>
@@ -84,12 +81,13 @@
                                 <Button Command="{Binding NavigateToApprovalsCommand}"
                                         HorizontalAlignment="Stretch"
                                         Background="{DynamicResource BgHover}"
+                                        Foreground="{DynamicResource TextPrimary}"
                                         BorderThickness="0"
                                         CornerRadius="6"
                                         Padding="12,8"
                                         Cursor="Hand">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="📋"  FontSize="16"/>
+                                        <TextBlock Text="🗋️" FontSize="16" VerticalAlignment="Center"/>
                                         <TextBlock Text="Xem danh sách yêu cầu"
                                                    Foreground="{DynamicResource TextPrimary}"
                                                    VerticalAlignment="Center"/>
@@ -110,12 +108,13 @@
                                 <Button Command="{Binding NavigateToAlertsCommand}"
                                         HorizontalAlignment="Stretch"
                                         Background="{DynamicResource BgHover}"
+                                        Foreground="{DynamicResource TextPrimary}"
                                         BorderThickness="0"
                                         CornerRadius="6"
                                         Padding="12,8"
                                         Cursor="Hand">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="⚠️" FontSize="16"/>
+                                        <TextBlock Text="❗" FontSize="16"/>
                                         <TextBlock Text="Xem cảnh báo"
                                                    Foreground="{DynamicResource TextPrimary}"
                                                    VerticalAlignment="Center"/>
@@ -129,7 +128,7 @@
 
             <!-- Quick Actions -->
             <StackPanel Spacing="12">
-                <TextBlock Text="🚀 Truy cập Nhanh"
+                <TextBlock Text="Truy cập Nhanh"
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimary}"/>
@@ -206,7 +205,7 @@
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="📊" FontSize="24" HorizontalAlignment="Center"/>
+                            <TextBlock Text="📈" FontSize="16" VerticalAlignment="Center"/>
                             <TextBlock Text="Báo cáo thống kê"
                                        FontSize="13"
                                        FontWeight="Medium"

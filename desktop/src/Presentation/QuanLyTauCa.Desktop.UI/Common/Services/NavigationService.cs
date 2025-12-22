@@ -114,7 +114,7 @@ public class NavigationService : INavigationService
 
     public void NavigateToMain()
     {
-        Dispatcher.UIThread.Post(() =>
+        Dispatcher.UIThread.Post(async () =>
         {
             try
             {
@@ -122,7 +122,42 @@ public class NavigationService : INavigationService
                 if (mainWindow == null) return;
 
                 var dashboardViewModel = _serviceProvider.GetRequiredService<DashboardViewModel>();
+                
+                // Get user info from the LoginViewModel that just completed login
+                // We need to find it through the current window's content
+                var loginView = mainWindow.Content as LoginView;
+                var loginViewModel = loginView?.DataContext as LoginViewModel;
+                
+                if (loginViewModel?.CurrentUser != null)
+                {
+                    var user = loginViewModel.CurrentUser;
+                    _logger.LogInformation("Setting user info from login: {Username}, Role: {Role}", 
+                        user.Username, user.Role);
+                    
+                    dashboardViewModel.SetUserInfo(
+                        user.Username ?? "User",
+                        user.Email ?? "",
+                        user.Role ?? "",
+                        user.AvatarUrl,
+                        user.FullName,
+                        user.Phone
+                    );
+                }
+                else
+                {
+                    _logger.LogWarning("Could not retrieve user info from LoginViewModel, using defaults");
+                    dashboardViewModel.SetUserInfo("Người dùng", string.Empty, string.Empty);
+                }
+                
+                // Create vessel list view and initialize it
                 var vesselListViewModel = _serviceProvider.GetRequiredService<VesselListViewModel>();
+                
+                // Set the user role for permissions
+                vesselListViewModel.SetCurrentUserRole(dashboardViewModel.CurrentUserRoleCode);
+                
+                // Initialize to load vessels from API
+                await vesselListViewModel.InitializeAsync();
+                
                 var vesselListView = new VesselListView
                 {
                     DataContext = vesselListViewModel
@@ -130,11 +165,6 @@ public class NavigationService : INavigationService
 
                 // Set initial view
                 dashboardViewModel.CurrentView = vesselListView;
-
-                // Get current user from login
-                var apiClient = _serviceProvider.GetRequiredService<IApiClient>();
-                // You may need to fetch user info or pass it through another way
-                dashboardViewModel.SetUserInfo("Người dùng", string.Empty, string.Empty);
 
                 // Handle logout
                 dashboardViewModel.LogoutRequested += (s, e) =>
@@ -148,11 +178,65 @@ public class NavigationService : INavigationService
                 };
 
                 mainWindow.Content = dashboardView;
-                _logger.LogInformation("Navigated to Dashboard view");
+                _logger.LogInformation("Navigated to Dashboard view with user role: {Role}", 
+                    dashboardViewModel.CurrentUserRoleCode);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error navigating to main");
+            }
+        });
+    }
+
+    public void NavigateToVesselDetail(string? vesselId)
+    {
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                _logger.LogInformation("Navigating to Vessel Detail: {VesselId}", vesselId ?? "NEW");
+                
+                // Get DashboardViewModel from main window
+                var mainWindow = GetMainWindow();
+                if (mainWindow?.Content is DashboardView dashboardView && 
+                    dashboardView.DataContext is DashboardViewModel dashboardViewModel)
+                {
+                    // Create vessel detail view model with go back callback
+                    var viewModel = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<VesselDetailViewModel>(
+                        _serviceProvider,
+                        (Action)(() =>
+                        {
+                            // Navigate back to vessel list
+                            _logger.LogInformation("Navigating back to vessel list");
+                            var vesselListViewModel = _serviceProvider.GetRequiredService<VesselListViewModel>();
+                            vesselListViewModel.SetCurrentUserRole(dashboardViewModel.CurrentUserRoleCode);
+                            var vesselListView = new VesselListView { DataContext = vesselListViewModel };
+                            dashboardViewModel.CurrentView = vesselListView;
+                            _ = vesselListViewModel.InitializeAsync();
+                        })
+                    );
+
+                    // Set user role for permissions
+                    viewModel.SetCurrentUserRole(dashboardViewModel.CurrentUserRoleCode);
+
+                    // Initialize with vessel ID (null for new vessel)
+                    await viewModel.InitializeAsync(vesselId);
+
+                    var view = new VesselDetailView
+                    {
+                        DataContext = viewModel
+                    };
+
+                    dashboardViewModel.CurrentView = view;
+                }
+                else
+                {
+                    _logger.LogWarning("Could not navigate to vessel detail - DashboardViewModel not found");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error navigating to vessel detail");
             }
         });
     }

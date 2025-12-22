@@ -6,6 +6,7 @@ using System.Linq;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Application.Features.Vessels;
 using QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap.Models;
 using Mapsui;
@@ -50,9 +51,13 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
         [ObservableProperty]
         private string _searchText = string.Empty;
 
-        public MonitoringAndMapViewModel()
+        [ObservableProperty]
+        private DateTime _lastUpdateTime = DateTime.Now;
+
+        public MonitoringAndMapViewModel(IApiClient apiClient)
         {
-            _queryHandler = new GetVesselPositionsQueryHandler();
+            // Initialize query handler with API client
+            _queryHandler = new GetVesselPositionsQueryHandler(apiClient);
             
             // Setup auto-refresh timer (30 seconds)
             _refreshTimer = new System.Timers.Timer(30000);
@@ -73,7 +78,7 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
         }
 
         /// <summary>
-        /// Initialize Mapsui map
+        /// Initialize Mapsui map centered on Hà Tiên, Kiên Giang
         /// </summary>
         private void InitializeMap()
         {
@@ -89,19 +94,20 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
                 // Add OpenStreetMap layer
                 Map.Layers.Add(OpenStreetMap.CreateTileLayer());
 
-                // Set initial view to Kien Giang - Ca Mau area (Southwest Vietnam)
-                // Bounding box: Lat 8.5-10.0, Lon 104.0-105.5
-                var centerLat = 9.25; // Center of Kien Giang - Ca Mau
-                var centerLng = 104.75;
+                // Set initial view to Hà Tiên, Kiên Giang area
+                // Hà Tiên coordinates: 10.383°N, 104.483°E
+                // Coverage area: Hà Tiên - Phú Quốc - Gulf of Thailand
+                var centerLat = 10.383;  // Hà Tiên city center
+                var centerLng = 104.483; // Hà Tiên longitude
                 var (centerX, centerY) = SphericalMercator.FromLonLat(centerLng, centerLat);
                 
-                Console.WriteLine($"Centering map at: Lat={centerLat}, Lon={centerLng}");
+                Console.WriteLine($"Centering map at Hà Tiên: Lat={centerLat}, Lon={centerLng}");
                 Map.Navigator.CenterOnAndZoomTo(
                     new Mapsui.MPoint(centerX, centerY),
-                    Map.Navigator.Resolutions[8] // Zoom level 8 for better detail
+                    Map.Navigator.Resolutions[9] // Zoom level 9 for coastal fishing area
                 );
                 
-                Console.WriteLine("Map initialized successfully!");
+                Console.WriteLine("Map initialized successfully at Hà Tiên, Kiên Giang!");
             }
             catch (Exception ex)
             {
@@ -111,31 +117,54 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
         }
 
         /// <summary>
-        /// Load vessel positions
+        /// Load vessel positions from backend API
         /// </summary>
         private async Task LoadVesselsAsync()
         {
             IsLoading = true;
             try
             {
-                Console.WriteLine("LoadVesselsAsync started...");
-                // TODO: Replace with real API call
-                // For now, use mock data in Kien Giang - Ca Mau area
-                await Task.Delay(500); // Simulate API delay
-
-                var mockVessels = GenerateMockVessels();
-                Console.WriteLine($"Generated {mockVessels.Count} mock vessels");
+                Console.WriteLine("LoadVesselsAsync started - calling backend API...");
+                
+                // Call real backend API through query handler
+                var query = new GetVesselPositionsQuery();
+                var vesselPositions = await _queryHandler.Handle(query);
+                
+                Console.WriteLine($"Received {vesselPositions.Count} vessel positions from API");
                 
                 Vessels.Clear();
-                foreach (var vessel in mockVessels)
+                foreach (var position in vesselPositions)
                 {
-                    Vessels.Add(vessel);
+                    // Determine marker color based on device status
+                    var markerColor = position.DeviceStatus switch
+                    {
+                        VmsDeviceStatus.Online => "#059669", // Green
+                        VmsDeviceStatus.Offline => "#DC2626", // Red
+                        VmsDeviceStatus.LostGPS => "#EAB308", // Yellow
+                        VmsDeviceStatus.LowBattery => "#F97316", // Orange
+                        _ => "#6B7280" // Gray
+                    };
+
+                    Vessels.Add(new VesselMarkerModel
+                    {
+                        VesselId = position.VesselId,
+                        VesselCode = position.VesselCode,
+                        VesselName = position.VesselName ?? "N/A",
+                        Latitude = position.Latitude,
+                        Longitude = position.Longitude,
+                        SpeedKnots = position.SpeedKnots ?? 0,
+                        HeadingDegrees = position.HeadingDegrees ?? 0,
+                        DeviceStatus = position.DeviceStatus,
+                        Timestamp = position.Timestamp,
+                        MarkerColor = markerColor
+                    });
                 }
 
                 // Update statistics
                 TotalCount = Vessels.Count;
                 OnlineCount = Vessels.Count(v => v.DeviceStatus == VmsDeviceStatus.Online);
                 OfflineCount = Vessels.Count(v => v.DeviceStatus == VmsDeviceStatus.Offline);
+                LastUpdateTime = DateTime.Now;
 
                 Console.WriteLine($"Stats - Total: {TotalCount}, Online: {OnlineCount}, Offline: {OfflineCount}");
 
@@ -153,59 +182,6 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
             {
                 IsLoading = false;
             }
-        }
-
-        /// <summary>
-        /// Generate mock vessel data in Kien Giang - Ca Mau area
-        /// </summary>
-        private List<VesselMarkerModel> GenerateMockVessels()
-        {
-            var random = new Random();
-            var vessels = new List<VesselMarkerModel>();
-
-            // Kien Giang - Ca Mau bounding box
-            const double latMin = 8.5;
-            const double latMax = 10.0;
-            const double lonMin = 104.0;
-            const double lonMax = 105.5;
-
-            // Generate 15 mock vessels
-            for (int i = 0; i < 15; i++)
-            {
-                var lat = latMin + (random.NextDouble() * (latMax - latMin));
-                var lon = lonMin + (random.NextDouble() * (lonMax - lonMin));
-                var isOnline = random.Next(100) > 20; // 80% online, 20% offline
-
-                vessels.Add(new VesselMarkerModel
-                {
-                    VesselId = $"VSL{i + 1:D3}",
-                    VesselCode = $"KG-{random.Next(1000, 9999)}",
-                    VesselName = $"Tàu {GetVietnameseVesselName(i)}",
-                    Latitude = lat,
-                    Longitude = lon,
-                    SpeedKnots = (decimal)(random.Next(0, 20) + random.NextDouble()),
-                    HeadingDegrees = random.Next(0, 360),
-                    DeviceStatus = isOnline ? VmsDeviceStatus.Online : VmsDeviceStatus.Offline,
-                    Timestamp = DateTime.Now.AddMinutes(-random.Next(0, 30)),
-                    MarkerColor = isOnline ? "#059669" : "#DC2626" // Green or Red
-                });
-            }
-
-            return vessels;
-        }
-
-        /// <summary>
-        /// Get Vietnamese vessel names
-        /// </summary>
-        private string GetVietnameseVesselName(int index)
-        {
-            var names = new[] {
-                "Thành Công", "Phát Tài", "Hải Long", "Thanh Bình",
-                "An Phát", "Hoàng Gia", "Đại Dương", "Minh Phát",
-                "Tân Phát", "Hòa Bình", "Thịnh Vượng", "Phú Quý",
-                "Long An", "Bình An", "Tài Lộc"
-            };
-            return index < names.Length ? names[index] : $"Số {index + 1}";
         }
 
         /// <summary>

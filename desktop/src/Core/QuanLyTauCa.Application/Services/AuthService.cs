@@ -11,6 +11,7 @@ namespace QuanLyTauCa.Application.Services
     {
         private readonly IApiClient _apiClient;
         private readonly ILoggingService _logger;
+        private string? _token;
 
         public AuthService(IApiClient apiClient, ILoggingService logger)
         {
@@ -79,7 +80,19 @@ namespace QuanLyTauCa.Application.Services
 
         public void SetAccessToken(string? token)
         {
-            _apiClient.SetAccessToken(token);
+            _token = token;
+            if (!string.IsNullOrEmpty(token))
+            {
+                _logger.LogInformation($"✅ AuthService: Token stored (length: {token.Length})");
+            }
+            else
+            {
+                _logger.LogWarning("⚠️ AuthService: Token is null or empty!");
+            }
+            // We don't set it on ApiClient anymore since ApiClient will pull it from here
+            // _apiClient.SetAccessToken(token); 
         }
+
+        public string? AccessToken => _token;
     }
 }

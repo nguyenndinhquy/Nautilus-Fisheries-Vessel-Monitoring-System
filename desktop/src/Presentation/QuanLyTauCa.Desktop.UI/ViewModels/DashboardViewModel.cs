@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using QuanLyTauCa.Application.Common.Interfaces;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
 using QuanLyTauCa.Desktop.UI.Common;
 using QuanLyTauCa.Desktop.UI.Features.Admin.UserManagement;
 using QuanLyTauCa.Desktop.UI.Features.Profile;
@@ -54,7 +55,9 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty]
     private NavigationItemViewModel? _selectedNavigationItem;
 
+    [ObservableProperty]
     private string _currentUserRoleCode = "";
+    
     private string? _currentUserFullName;
     private string? _currentUserPhone;
 
@@ -90,7 +93,7 @@ public partial class DashboardViewModel : ObservableObject
         NavigationItems = new ObservableCollection<NavigationItemViewModel>
         {
             new("Trang chủ", IconProvider.Home, new AsyncRelayCommand(NavigateToHomeAsync)),
-            new("Giám sát và bản đồ", IconProvider.Location, new AsyncRelayCommand(NavigateToMonitoringAndMapAsync)),
+            new("Giám sát hành trình", IconProvider.Location, new AsyncRelayCommand(NavigateToMonitoringAndMapAsync)),
             new("Quản lý chuyến đi", IconProvider.FishingLog, new AsyncRelayCommand(NavigateToTripManagementAsync)),
             new("Quản lý tàu cá", IconProvider.Vessel, new AsyncRelayCommand(NavigateToVesselManagementAsync)),
             new("Báo cáo và thống kê", IconProvider.Reports, new AsyncRelayCommand(NavigateToReportsAndStatisticsAsync))
@@ -98,7 +101,6 @@ public partial class DashboardViewModel : ObservableObject
 
         FooterNavigationItems = new ObservableCollection<NavigationItemViewModel>
         {
-            new("Quản trị hệ thống", IconProvider.Settings, new AsyncRelayCommand(NavigateToSystemAdminAsync)),
             new("Cài Đặt", IconProvider.Settings, new AsyncRelayCommand(NavigateToSettingsAsync))
         };
         
@@ -124,7 +126,7 @@ public partial class DashboardViewModel : ObservableObject
         AvatarUrl = avatarUrl;
         _currentUserFullName = fullName ?? username;
         _currentUserPhone = phone ?? "";
-        _currentUserRoleCode = role;
+        CurrentUserRoleCode = role;
         CanManageManagedUsers = role is "admin" or "government";
 
         CurrentUserRole = role switch
@@ -141,17 +143,25 @@ public partial class DashboardViewModel : ObservableObject
 
     private async Task NavigateToHomeAsync()
     {
+        Console.WriteLine("🔵 NavigateToHomeAsync STARTED");
         _logger.LogInformation("Navigating to Home");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             try
             {
+                Console.WriteLine("🔵 Creating HomeViewModel...");
                 ErrorMessage = null;
                 var viewModel = _serviceProvider.GetRequiredService<HomeViewModel>();
+                
+                Console.WriteLine("🔵 Creating HomeView...");
                 CurrentView = new HomeView { DataContext = viewModel };
+                
+                Console.WriteLine("✅ HomeView loaded successfully");
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"❌ NAVIGATION FAILED: {ex.Message}");
+                Console.WriteLine($"   Stack: {ex.StackTrace}");
                 _logger.LogError(ex, "Failed to navigate to Home view");
                 ErrorMessage = $"Không thể mở trang Trang chủ: {ex.Message}";
             }
@@ -167,7 +177,7 @@ public partial class DashboardViewModel : ObservableObject
             {
                 ErrorMessage = null;
                 var viewModel = _serviceProvider.GetRequiredService<MonitoringAndMapViewModel>();
-                CurrentView = new MonitoringAndMapView { DataContext = viewModel };
+                CurrentView = new MonitoringAndMapView(viewModel);
             }
             catch (Exception ex)
             {
@@ -214,7 +224,10 @@ public partial class DashboardViewModel : ObservableObject
             try
             {
                 ErrorMessage = null;
-                var viewModel = new TripDetailViewModel(() => _ = NavigateToTripManagementAsync());
+                // Use ActivatorUtilities to inject services + manual navigation callback
+                var viewModel = ActivatorUtilities.CreateInstance<TripDetailViewModel>(_serviceProvider, 
+                    (Action)(() => _ = NavigateToTripManagementAsync()));
+                
                 await viewModel.LoadTripAsync(tripId);
 
                 var view = new TripDetailView
@@ -234,33 +247,55 @@ public partial class DashboardViewModel : ObservableObject
 
     private void NavigateToCreateTrip()
     {
-        // Placeholder for Create Trip navigation
-        _logger.LogInformation("Navigating to Create Trip (Placeholder)");
-    }
-
-    private async Task NavigateToVesselManagementAsync()
-    {
-        _logger.LogInformation("Navigating to Vessel Management");
-        await Dispatcher.UIThread.InvokeAsync(async () =>
+        _logger.LogInformation("Navigating to Create Trip");
+        Dispatcher.UIThread.Post(async () =>
         {
             try
             {
                 ErrorMessage = null;
+                // Get IVesselService from DI
+                var vesselService = _serviceProvider.GetRequiredService<IVesselService>();
+                
                 // Use ActivatorUtilities to inject services + manual navigation callback
-                var viewModel = ActivatorUtilities.CreateInstance<VesselListViewModel>(_serviceProvider, 
-                    (Action<string>)NavigateToVesselDetail);
+                var viewModel = ActivatorUtilities.CreateInstance<CreateTripViewModel>(_serviceProvider, 
+                    vesselService,
+                    (Action)(() => _ = NavigateToTripManagementAsync()));
                 
-                viewModel.SetCurrentUserRole(_currentUserRoleCode);
-                
-                // Initialize the view model to load data
                 await viewModel.InitializeAsync();
 
-                var view = new VesselListView
+                var view = new CreateTripView
                 {
                     DataContext = viewModel
                 };
 
                 CurrentView = view;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to navigate to create trip view");
+                ErrorMessage = $"Không thể mở trang tạo chuyến đi: {ex.Message}";
+            }
+        });
+    }
+
+    private async Task NavigateToVesselManagementAsync()
+    {
+        _logger.LogInformation("Navigating to Vessel Management");
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                ErrorMessage = null;
+                var viewModel = _serviceProvider.GetRequiredService<VesselListViewModel>();
+                viewModel.SetCurrentUserRole(CurrentUserRoleCode);
+                
+                var view = new VesselListView { DataContext = viewModel };
+                
+                // Set view immediately
+                CurrentView = view;
+                
+                // Load data in background
+                _ = viewModel.InitializeAsync();
             }
             catch (Exception ex)
             {
@@ -271,6 +306,7 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     private void NavigateToVesselDetail(string vesselId)
+
     {
         _logger.LogInformation($"Navigating to Vessel Detail: {vesselId}");
         Dispatcher.UIThread.Post(async () =>
@@ -278,7 +314,10 @@ public partial class DashboardViewModel : ObservableObject
             try
             {
                 ErrorMessage = null;
-                var viewModel = new VesselDetailViewModel(() => _ = NavigateToVesselManagementAsync());
+                // Use ActivatorUtilities to inject services + manual navigation callback
+                var viewModel = ActivatorUtilities.CreateInstance<VesselDetailViewModel>(_serviceProvider, 
+                    (Action)(() => _ = NavigateToVesselManagementAsync()));
+                
                 await viewModel.LoadVesselAsync(vesselId);
 
                 var view = new VesselDetailView
@@ -399,7 +438,7 @@ public partial class DashboardViewModel : ObservableObject
                     CurrentUserEmail,
                     _currentUserFullName ?? CurrentUsername,
                     _currentUserPhone ?? "",
-                    _currentUserRoleCode,
+                    CurrentUserRoleCode,
                     AvatarUrl
                 );
 

@@ -1,0 +1,90 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:QuanLyTauCa.Desktop.UI.Common.Dialogs"
+        mc:Ignorable="d"
+        x:Class="QuanLyTauCa.Desktop.UI.Common.Dialogs.InputDialog"
+        x:DataType="vm:InputDialogViewModel"
+        Width="500"
+        Height="320"
+        MinWidth="420"
+        MinHeight="280"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        SystemDecorations="BorderOnly"
+        Background="White">
+    <Border Padding="24" Background="White">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="20">
+            <!-- Header -->
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Width="40" Height="40" CornerRadius="20" Background="#E3F2FD">
+                    <Path Width="20"
+                          Height="20"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Fill="#1976D2"
+                          Data="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+                </Border>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Foreground="#1A1A1A" />
+                    <TextBlock Text="{Binding Message}" FontSize="13" Foreground="#5F6A74" TextWrapping="Wrap"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Input Section -->
+            <StackPanel Grid.Row="1" Spacing="8">
+                <TextBox x:Name="InputTextBox"
+                         Text="{Binding InputText}"
+                         Watermark="{Binding Placeholder}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         Height="120"
+                         MaxLength="{Binding MaxLength}"
+                         FontSize="14"
+                         Padding="12"
+                         BorderBrush="#D1D5DB"
+                         BorderThickness="1"
+                         CornerRadius="6"/>
+
+                <!-- Character Count -->
+                <TextBlock HorizontalAlignment="Right"
+                           FontSize="12"
+                           Foreground="#9CA3AF">
+                    <Run Text="{Binding InputText.Length}"/><Run Text="/"/><Run Text="{Binding MaxLength}"/> ký tự
+                </TextBlock>
+
+                <!-- Validation Error -->
+                <TextBlock Text="{Binding ValidationError}"
+                           IsVisible="{Binding ValidationError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           Foreground="#EF4444"
+                           FontSize="13"
+                           FontWeight="Medium"/>
+            </StackPanel>
+
+            <!-- Buttons -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button x:Name="CancelButton"
+                        Width="110"
+                        Height="36"
+                        Content="Hủy"
+                        Padding="12,6"
+                        Background="#F3F4F6"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="1"
+                        Foreground="#374151"
+                        Click="OnCancelClicked" />
+                <Button x:Name="ConfirmButton"
+                        Width="140"
+                        Height="36"
+                        Content="Xác nhận"
+                        Padding="12,6"
+                        Background="#1976D2"
+                        BorderBrush="#1976D2"
+                        Foreground="White"
+                        Click="OnConfirmClicked" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

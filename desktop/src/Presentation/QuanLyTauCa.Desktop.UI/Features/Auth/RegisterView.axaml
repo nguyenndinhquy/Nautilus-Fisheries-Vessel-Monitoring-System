@@ -87,10 +87,7 @@
         <!-- Left Panel - Branding -->
         <Border Grid.Column="0">
             <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Color="#00A8E8" Offset="0"/>
-                    <GradientStop Color="#007EA7" Offset="1"/>
-                </LinearGradientBrush>
+                <SolidColorBrush Color="{DynamicResource PaletteBlue600}"/>
             </Border.Background>
 
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="35">
@@ -169,7 +166,7 @@
                         <Border BorderBrush="#DEE2E6"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Background="#F8F9FA">
+                                Background="{DynamicResource BgSecondary}">
                             <Border.Styles>
                                 <Style Selector="Border:pointerover">
                                     <Setter Property="BorderBrush" Value="#00A8E8"/>
@@ -240,7 +237,7 @@
                         <Border BorderBrush="#DEE2E6"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Background="#F8F9FA">
+                                Background="{DynamicResource BgSecondary}">
                             <Border.Styles>
                                 <Style Selector="Border:pointerover">
                                     <Setter Property="BorderBrush" Value="#00A8E8"/>
@@ -378,7 +375,7 @@
                     </StackPanel>
 
                     <!-- Error Message -->
-                    <Border Background="#FFEBEE"
+                    <Border Background="{DynamicResource BgAlertError}"
                             BorderBrush="#EF5350"
                             BorderThickness="1"
                             CornerRadius="8"
@@ -400,7 +397,7 @@
                     </Border>
 
                     <!-- Success Message -->
-                    <Border Background="#E8F5E9"
+                    <Border Background="{DynamicResource BgAlertSuccess}"
                             BorderBrush="#4CAF50"
                             BorderThickness="1"
                             CornerRadius="8"

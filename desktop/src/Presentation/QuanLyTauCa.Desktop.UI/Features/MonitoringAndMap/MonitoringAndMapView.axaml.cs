@@ -4,23 +4,33 @@ namespace QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap
 {
     public partial class MonitoringAndMapView : UserControl
     {
-        public MonitoringAndMapView()
+        // Parameterless constructor for XAML
+        public MonitoringAndMapView() : this(null!)
+        {
+        }
+
+        public MonitoringAndMapView(MonitoringAndMapViewModel? viewModel)
         {
             InitializeComponent();
             
-            // Initialize ViewModel
-            var viewModel = new MonitoringAndMapViewModel();
-            DataContext = viewModel;
+            // Set ViewModel from DI
+            if (viewModel != null)
+            {
+                DataContext = viewModel;
+            }
             
             // Wire up map click event
-            MapControl.Info += (sender, args) =>
+            if (MapControl != null)
             {
-                if (DataContext is MonitoringAndMapViewModel vm)
+                MapControl.Info += (sender, args) =>
                 {
-                    var mapInfo = args.GetMapInfo(MapControl.Map.Layers);
-                    vm.OnMapClicked(mapInfo);
-                }
-            };
+                    if (DataContext is MonitoringAndMapViewModel vm)
+                    {
+                        var mapInfo = args.GetMapInfo(MapControl.Map.Layers);
+                        vm.OnMapClicked(mapInfo);
+                    }
+                };
+            }
         }
     }
 }

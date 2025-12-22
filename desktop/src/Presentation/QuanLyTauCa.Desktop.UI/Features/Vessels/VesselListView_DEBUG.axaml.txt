@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Vessels"
+             xmlns:conv="using:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Vessels.VesselListView"
+             x:DataType="vm:VesselListViewModel">
+
+    <UserControl.Resources>
+        <conv:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmptyConverter"/>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="24">
+
+        <!-- DEBUG INFO PANEL (TEMPORARY - Remove after debugging) -->
+        <Border Grid.Row="0" 
+                Background="#FFF3CD" 
+                BorderBrush="#FFC107"
+                BorderThickness="2"
+                CornerRadius="6"
+                Padding="16"
+                Margin="0,0,0,16">
+            <StackPanel Spacing="8">
+                <TextBlock Text="🔍 DEBUG INFORMATION" FontWeight="Bold" FontSize="16" Foreground="#856404"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="IsLoading:" FontWeight="Medium" Foreground="#856404"/>
+                    <TextBlock Text="{Binding IsLoading}" FontWeight="Bold" Foreground="#856404"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Vessels.Count:" FontWeight="Medium" Foreground="#856404"/>
+                    <TextBlock Text="{Binding Vessels.Count}" FontWeight="Bold" FontSize="18" Foreground="#D32F2F"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="ErrorMessage:" FontWeight="Medium" Foreground="#856404"/>
+                    <TextBlock Text="{Binding ErrorMessage}" FontWeight="Bold" Foreground="#D32F2F" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="CanManageVessels:" FontWeight="Medium" Foreground="#856404"/>
+                    <TextBlock Text="{Binding CanManageVessels}" FontWeight="Bold" Foreground="#856404"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="UserRole:" FontWeight="Medium" Foreground="#856404"/>
+                    <TextBlock Text="{Binding UserRole}" FontWeight="Bold" Foreground="#856404"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 1. Page Title -->
+        <TextBlock Grid.Row="1" 
+                   Text="Danh sách Tàu cá"
+                   FontSize="18" 
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,16"/>

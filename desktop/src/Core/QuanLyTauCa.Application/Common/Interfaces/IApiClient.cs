@@ -149,4 +149,82 @@ public interface IApiClient
     Task DeleteManagedUserAsync(
         string userId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy vị trí hiện tại của một tàu cá từ VMS tracking
+    /// </summary>
+    /// <param name="vesselId">ID của tàu cá</param>
+    /// <param name="cancellationToken">Token để hủy request</param>
+    /// <returns>Vị trí hiện tại của tàu</returns>
+    Task<T> GetVesselTrackingCurrentAsync<T>(string vesselId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy vị trí hiện tại của tất cả tàu cá đang hoạt động
+    /// </summary>
+    /// <param name="cancellationToken">Token để hủy request</param>
+    /// <returns>Danh sách vị trí tàu</returns>
+    Task<T> GetAllVesselsTrackingAsync<T>(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy danh sách các vùng geofence (ranh giới)
+    /// </summary>
+    /// <param name="isActive">Lọc theo trạng thái active</param>
+    /// <param name="cancellationToken">Token để hủy request</param>
+    /// <returns>Danh sách geofence zones</returns>
+    Task<T> GetGeofenceZonesAsync<T>(bool? isActive = true, CancellationToken cancellationToken = default);
+
+    // Trip Management
+    /// <summary>
+    /// Lấy danh sách chuyến đi với filtering và pagination
+    /// GET /api/trips/planning
+    /// </summary>
+    Task<T> GetTripsAsync<T>(object queryParams, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy thông tin chi tiết một chuyến đi
+    /// GET /api/trips/planning/:id
+    /// </summary>
+    Task<T> GetTripByIdAsync<T>(string tripId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Phê duyệt chuyến đi (Government role only)
+    /// PATCH /api/trips/planning/:id/approve
+    /// </summary>
+    Task<T> ApproveTripAsync<T>(string tripId, object payload, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Từ chối chuyến đi (Government role only)
+    /// PATCH /api/trips/planning/:id/reject
+    /// </summary>
+    Task<T> RejectTripAsync<T>(string tripId, object payload, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy danh sách fishing logs của một chuyến đi
+    /// GET /api/trips/fishing-logs/trip/:tripId
+    /// </summary>
+    Task<T> GetTripFishingLogsAsync<T>(string tripId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Nộp chuyến đi để chờ phê duyệt (Captain role only)
+    /// PATCH /api/trips/planning/:id/submit
+    /// </summary>
+    Task<T> SubmitTripForApprovalAsync<T>(string tripId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Bắt đầu chuyến đi (Captain role only)
+    /// PATCH /api/trips/planning/:id/start
+    /// </summary>
+    Task<T> StartTripAsync<T>(string tripId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Hoàn thành chuyến đi (Captain role only)
+    /// PATCH /api/trips/planning/:id/complete
+    /// </summary>
+    Task<T> CompleteTripAsync<T>(string tripId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lấy danh sách crew members của một chuyến đi
+    /// GET /api/trips/planning/:id/crew
+    /// </summary>
+    Task<T> GetTripCrewAsync<T>(string tripId, CancellationToken cancellationToken = default);
 }

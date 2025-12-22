@@ -1,106 +1,60 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.TripManagement"
-             xmlns:models="using:QuanLyTauCa.Desktop.UI.Models"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
-             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripManagementView"
-             x:DataType="vm:TripManagementViewModel">
-
-    <Grid RowDefinitions="Auto,Auto,*" Margin="24">
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripManagementView">
+    
+    <Grid RowDefinitions="Auto,*" Margin="20">
         <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,24">
-            <StackPanel>
-                <TextBlock Text="Quản lý chuyến đi" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                <TextBlock Text="Theo dõi xuất/nhập bến và nhật ký khai thác" FontSize="14" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
-            </StackPanel>
-            
-            <Button Grid.Column="1" 
-                    Command="{Binding CreateTripCommand}"
-                    Classes="Primary"
-                    Content="+ Đăng ký xuất bến"
-                    Background="{DynamicResource PrimaryBlue}"
-                    Foreground="White"
-                    CornerRadius="6"
-                    Padding="16,8"/>
-        </Grid>
-
-        <!-- Filters -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
-            <RadioButton GroupName="StatusFilter" Content="Tất cả" 
-                         IsChecked="{Binding SelectedFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=All}"
-                         Command="{Binding SetFilterCommand}" CommandParameter="All"/>
-            
-            <RadioButton GroupName="StatusFilter" Content="Đang biển" 
-                         IsChecked="{Binding SelectedFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=OnSea}"
-                         Command="{Binding SetFilterCommand}" CommandParameter="OnSea"/>
-            
-            <RadioButton GroupName="StatusFilter" Content="Chờ xuất bến" 
-                         IsChecked="{Binding SelectedFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Pending}"
-                         Command="{Binding SetFilterCommand}" CommandParameter="Pending"/>
-            
-            <RadioButton GroupName="StatusFilter" Content="Đã về bến" 
-                         IsChecked="{Binding SelectedFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Completed}"
-                         Command="{Binding SetFilterCommand}" CommandParameter="Completed"/>
+        <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,20">
+            <TextBlock Text="Quản lý chuyến đi" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="{Binding FilteredTrips.Count, StringFormat='Tổng số: {0} chuyến đi'}" 
+                       FontSize="14" Foreground="#0066CC"/>
         </StackPanel>
 
         <!-- Trip List -->
-        <Border Grid.Row="2" Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1">
-            <DataGrid ItemsSource="{Binding FilteredTrips}" 
-                      AutoGenerateColumns="False" 
-                      IsReadOnly="True"
-                      GridLinesVisibility="Horizontal"
-                      HeadersVisibility="Column"
-                      RowBackground="Transparent">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Mã chuyến" Binding="{Binding TripCode}" Width="150"/>
-                    <DataGridTextColumn Header="Tàu cá" Binding="{Binding VesselNumber}" Width="150"/>
-                    <DataGridTextColumn Header="Thuyền trưởng" Binding="{Binding CaptainName}" Width="150"/>
-                    <DataGridTextColumn Header="Ngày xuất bến" Binding="{Binding DepartureDate, StringFormat='{}{0:dd/MM/yyyy}'}" Width="120"/>
-                    <DataGridTextColumn Header="Dự kiến về" Binding="{Binding ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}" Width="120"/>
-                    
-                    <DataGridTemplateColumn Header="Trạng thái" Width="120">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Border CornerRadius="4" Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border.Styles>
-                                        <Style Selector="Border[Tag=OnSea]">
-                                            <Setter Property="Background" Value="{DynamicResource StatusProcessingBg}"/>
-                                        </Style>
-                                        <Style Selector="Border[Tag=Pending]">
-                                            <Setter Property="Background" Value="{DynamicResource StatusWarningBg}"/>
-                                        </Style>
-                                        <Style Selector="Border[Tag=Completed]">
-                                            <Setter Property="Background" Value="{DynamicResource StatusSuccessBg}"/>
-                                        </Style>
-                                    </Border.Styles>
-                                    <Border.Tag>
-                                        <Binding Path="Status"/>
-                                    </Border.Tag>
-                                    <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold"/>
-                                </Border>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    
-                    <DataGridTemplateColumn Header="Thao tác" Width="*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="Chi tiết" 
-                                            Command="{Binding $parent[UserControl].DataContext.NavigateToDetailCommand}"
-                                            CommandParameter="{Binding Id}"
-                                            Classes="Outline" FontSize="12"/>
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding FilteredTrips}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="#E0E0E0" BorderThickness="1" 
+                                CornerRadius="4" Padding="15" Margin="0,0,0,10"
+                                Background="White">
+                            <Grid ColumnDefinitions="200,150,150,*,100">
+                                <!-- Trip Code & Vessel -->
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="{Binding TripCode}" FontWeight="Bold" FontSize="14"/>
+                                    <TextBlock Text="{Binding VesselName}" FontSize="12" Foreground="#666"/>
                                 </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
-        
-        <!-- Loading Indicator -->
-        <ProgressBar Grid.Row="2" IsIndeterminate="True" IsVisible="{Binding IsLoading}" VerticalAlignment="Top" Margin="0,0,0,0"/>
+                                
+                                <!-- Captain -->
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Thuyền trưởng" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding CaptainName}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Departure Date -->
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="Ngày xuất bến" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding DepartureDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Expected Return -->
+                                <StackPanel Grid.Column="3" Spacing="4">
+                                    <TextBlock Text="Dự kiến về" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Status -->
+                                <Border Grid.Column="4" CornerRadius="12" Padding="12,6" 
+                                        Background="#4CAF50" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Status}" FontSize="11" 
+                                               FontWeight="SemiBold" Foreground="White"
+                                               HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
     </Grid>
 </UserControl>

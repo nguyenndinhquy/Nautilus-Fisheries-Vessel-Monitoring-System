@@ -8,7 +8,15 @@ namespace QuanLyTauCa.Desktop.UI.Common.Dialogs;
 
 public partial class TemporaryPasswordDialog : Window
 {
-    private readonly string _temporaryPassword;
+    private readonly string _temporaryPassword = string.Empty;
+
+    // Parameterless constructor for Avalonia XAML loader  
+    public TemporaryPasswordDialog()
+    {
+        InitializeComponent();
+        Title = "Mật khẩu tạm thời";
+        _temporaryPassword = "";
+    }
 
     public TemporaryPasswordDialog(string username, string temporaryPassword)
     {

@@ -3,14 +3,20 @@ using System.Threading.Tasks;
 using System.Timers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuanLyTauCa.Application.Common.Interfaces;
 
 namespace QuanLyTauCa.Desktop.UI.Features.Home
 {
+    /// <summary>
+    /// ViewModel for Dashboard/Home screen showing KPIs and quick stats
+    /// Purpose: Display real-time statistics from backend API (GET /api/dashboard)
+    /// </summary>
     public partial class HomeViewModel : ObservableObject
     {
+        private readonly IApiClient _apiClient;
         private readonly Timer _refreshTimer;
 
-        // KPI Properties
+        // KPI Properties - Vessel Status
         [ObservableProperty]
         private string _onlineVesselsCount = "0";
 
@@ -42,8 +48,10 @@ namespace QuanLyTauCa.Desktop.UI.Features.Home
         [ObservableProperty]
         private bool _isLoading;
 
-        public HomeViewModel()
+        public HomeViewModel(IApiClient apiClient)
         {
+            _apiClient = apiClient;
+
             // Setup auto-refresh timer (30 seconds)
             _refreshTimer = new Timer(30000);
             _refreshTimer.Elapsed += OnRefreshTimerElapsed;
@@ -57,43 +65,58 @@ namespace QuanLyTauCa.Desktop.UI.Features.Home
         }
 
         /// <summary>
-        /// Load dashboard statistics
+        /// Load dashboard statistics from API
+        /// Endpoint: GET /api/dashboard
         /// </summary>
         private async Task LoadDashboardDataAsync()
         {
             IsLoading = true;
             try
             {
-                // TODO: Call API to get real dashboard stats
-                // For now, use mock data
-                await Task.Delay(500); // Simulate API call
-
-                // Mock KPI data
-                OnlineVesselsCount = "47";
-                OnlineVesselsTrend = "+5 từ hôm qua";
+                // Call dashboard API
+                // TODO: Uncomment when backend is ready
+                // var response = await _apiClient.GetAsync<DashboardApiResponse>("api/dashboard");
+                // OnlineVesselsCount = response.OnlineVessels.ToString();
+                // OfflineVesselsCount = response.OfflineVessels.ToString();
+                // NewViolationsCount = response.NewViolations.ToString();
+                // PendingApprovalsCount = response.PendingApprovals.ToString();
+                // UnreadAlertsCount = response.UnreadAlerts.ToString();
                 
-                OfflineVesselsCount = "3";
-                OfflineVesselsTrend = "-1 từ hôm qua";
+                await Task.Delay(500); // Temporary delay
+
+                // Placeholder until API is ready
+                OnlineVesselsCount = "0";
+                OnlineVesselsTrend = "Chờ API";
                 
-                NewViolationsCount = "2";
-                NewViolationsTrend = "Hôm nay";
+                OfflineVesselsCount = "0";
+                OfflineVesselsTrend = "Chờ API";
+                
+                NewViolationsCount = "0";
+                NewViolationsTrend = "Chờ API";
 
-                // Mock task queue data
-                PendingApprovalsCount = "8";
-                UnreadAlertsCount = "5";
+                PendingApprovalsCount = "0";
+                UnreadAlertsCount = "0";
 
-                LastUpdateText = $"Cập nhật lần cuối: {DateTime.Now:HH:mm:ss dd/MM/yyyy}";
+                LastUpdateText = $"Cập nhật: {DateTime.Now:HH:mm:ss dd/MM/yyyy}";
             }
             catch (Exception ex)
             {
-                // TODO: Log error
-                Console.WriteLine($"Error loading dashboard: {ex.Message}");
+                Console.WriteLine($"❌ Error loading dashboard: {ex.Message}");
                 LastUpdateText = "Lỗi tải dữ liệu";
             }
             finally
             {
                 IsLoading = false;
             }
+        }
+
+        /// <summary>
+        /// Manual refresh command for user-triggered refresh
+        /// </summary>
+        [RelayCommand]
+        private async Task RefreshAsync()
+        {
+            await LoadDashboardDataAsync();
         }
 
         /// <summary>
@@ -105,62 +128,7 @@ namespace QuanLyTauCa.Desktop.UI.Features.Home
         }
 
         /// <summary>
-        /// Navigate to Monitoring & Map
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToMonitoring()
-        {
-            // TODO: Implement navigation
-            // This should be handled by parent DashboardViewModel
-        }
-
-        /// <summary>
-        /// Navigate to Trip Management
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToTrips()
-        {
-            // TODO: Implement navigation
-        }
-
-        /// <summary>
-        /// Navigate to Vessel Management
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToVessels()
-        {
-            // TODO: Implement navigation
-        }
-
-        /// <summary>
-        /// Navigate to Reports
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToReports()
-        {
-            // TODO: Implement navigation
-        }
-
-        /// <summary>
-        /// Navigate to Approvals Queue
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToApprovals()
-        {
-            // TODO: Navigate to approvals/trip management
-        }
-
-        /// <summary>
-        /// Navigate to Alerts/Violations
-        /// </summary>
-        [RelayCommand]
-        private void NavigateToAlerts()
-        {
-            // TODO: Navigate to violations view
-        }
-
-        /// <summary>
-        /// Cleanup
+        /// Cleanup timer on disposal
         /// </summary>
         ~HomeViewModel()
         {

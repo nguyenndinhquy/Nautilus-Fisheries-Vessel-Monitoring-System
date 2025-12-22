@@ -90,6 +90,44 @@ public class DialogService : IDialogService
         }
     }
 
+    public async Task<string?> ShowInputDialogAsync(
+        string title,
+        string message,
+        string placeholder = "",
+        bool isRequired = false,
+        int maxLength = 500)
+    {
+        var owner = GetMainWindow();
+        if (owner == null)
+        {
+            _logger.LogWarning("Input dialog requested but MainWindow is not available");
+            return null;
+        }
+
+        var viewModel = new InputDialogViewModel
+        {
+            Title = title,
+            Message = message,
+            Placeholder = placeholder,
+            IsRequired = isRequired,
+            MaxLength = maxLength
+        };
+
+        var dialog = new InputDialog(viewModel);
+        
+        try
+        {
+            var operation = Dispatcher.UIThread.InvokeAsync<Task<string?>>(() => dialog.ShowDialog<string?>(owner));
+            var showDialogTask = await operation;
+            return await showDialogTask;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to show input dialog");
+            return null;
+        }
+    }
+
     private Window? GetMainWindow()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

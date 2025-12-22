@@ -10,7 +10,7 @@
         Title="Chỉnh sửa thông tin cá nhân"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
-        Background="#F5F7FA">
+        Background="{DynamicResource BgSecondary}">
 
     <Window.Styles>
         <Style Selector="TextBox">
@@ -76,10 +76,10 @@
                 <TextBlock Text="Chỉnh sửa thông tin cá nhân" 
                            FontSize="24" 
                            FontWeight="Bold" 
-                           Foreground="#212529"/>
+                           Foreground="{DynamicResource TextPrimary}"/>
                 <TextBlock Text="Cập nhật thông tin và ảnh đại diện của bạn" 
                            FontSize="14" 
-                           Foreground="#6C757D"/>
+                           Foreground="{DynamicResource TextSecondary}"/>
             </StackPanel>
 
             <!-- Avatar Section -->
@@ -91,14 +91,14 @@
                     <TextBlock Text="Ảnh đại diện" 
                                FontSize="16" 
                                FontWeight="SemiBold" 
-                               Foreground="#333333"/>
+                               Foreground="{DynamicResource TextPrimary}"/>
                     
                     <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
                         <!-- Avatar Preview -->
                         <Border Width="100" Height="100" 
                                 CornerRadius="50" 
                                 ClipToBounds="True"
-                                Background="#E9ECEF">
+                                Background="{DynamicResource BgTertiary}">
                             <Panel>
                                 <Image Source="{Binding AvatarUrl}" 
                                        Stretch="UniformToFill"
@@ -115,7 +115,7 @@
                         <!-- Change Avatar Button -->
                         <StackPanel Spacing="10" VerticalAlignment="Center">
                             <Button Command="{Binding ChangeAvatarCommand}"
-                                    Background="#00A8E8"
+                                    Background="{DynamicResource BgActionPrimary}"
                                     Foreground="White"
                                     Height="42"
                                     Padding="20,0"
@@ -138,7 +138,7 @@
                             </Button>
                             <TextBlock Text="JPG, PNG. Tối đa 5MB" 
                                        FontSize="12" 
-                                       Foreground="#868E96"/>
+                                       Foreground="{DynamicResource TextTertiary}"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -156,7 +156,7 @@
                         <TextBlock Text="Họ và tên *" 
                                    FontSize="14" 
                                    FontWeight="SemiBold" 
-                                   Foreground="#333333"/>
+                                   Foreground="{DynamicResource TextPrimary}"/>
                         <TextBox Text="{Binding FullName, Mode=TwoWay}"
                                  Watermark="Nhập họ và tên đầy đủ..."/>
                     </StackPanel>
@@ -207,7 +207,7 @@
             </Border>
 
             <!-- Error Message -->
-            <Border Background="#FFEBEE"
+            <Border Background="{DynamicResource BgAlertError}"
                     BorderBrush="#EF5350"
                     BorderThickness="1"
                     CornerRadius="8"
@@ -220,7 +220,7 @@
                           Margin="0,2,0,0"
                           Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#C62828"
+                               Foreground="{DynamicResource StatusError}"
                                FontSize="13"
                                TextWrapping="Wrap"
                                LineHeight="20"/>
@@ -228,7 +228,7 @@
             </Border>
 
             <!-- Success Message -->
-            <Border Background="#E8F5E9"
+            <Border Background="{DynamicResource BgAlertSuccess}"
                     BorderBrush="#4CAF50"
                     BorderThickness="1"
                     CornerRadius="8"
@@ -241,7 +241,7 @@
                           Margin="0,2,0,0"
                           Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,16.5L18,9.5L16.59,8.09L11,13.67L7.91,10.59L6.5,12L11,16.5Z"/>
                     <TextBlock Text="{Binding SuccessMessage}"
-                               Foreground="#2E7D32"
+                               Foreground="{DynamicResource StatusSuccess}"
                                FontSize="13"
                                TextWrapping="Wrap"
                                LineHeight="20"/>
@@ -280,10 +280,10 @@
                 <ProgressBar IsIndeterminate="True"
                             Width="400"
                             Height="3"
-                            Foreground="#00A8E8"/>
+                            Foreground="{DynamicResource BgActionPrimary}"/>
                 <TextBlock Text="Đang cập nhật..."
                           FontSize="13"
-                          Foreground="#666666"
+                          Foreground="{DynamicResource TextSecondary}"
                           HorizontalAlignment="Center"/>
             </StackPanel>
 

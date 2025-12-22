@@ -79,14 +79,16 @@ public static class DependencyInjection
             var httpClient = httpClientFactory.CreateClient(ApiClient.HttpClientName);
             var logger = sp.GetRequiredService<ILoggingService>();
             var secureStorage = sp.GetRequiredService<ISecureStorageService>();
-            return new ApiClient(httpClient, logger, secureStorage);
+            return new ApiClient(httpClient, logger, secureStorage, sp);
         });
 
         // === Application Layer ===
         
         // Register Services
+        // CRITICAL: Must be Singleton to share token state across all ViewModels!
+        services.AddSingleton<IAuthService, AuthService>();
         services.AddScoped<IVesselService, VesselService>();
-        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
 
         // === Presentation Layer (ViewModels) ===
@@ -98,22 +100,14 @@ public static class DependencyInjection
         
         // ViewModels (Transient - tạo mới mỗi lần inject)
         services.AddTransient<DashboardViewModel>();
-        services.AddTransient<VesselListViewModel>();
-        services.AddTransient<LoginViewModel>();
-        services.AddTransient<Features.Auth.RegisterViewModel>();
-        services.AddTransient<Features.Auth.ForgotPasswordViewModel>();
-        services.AddTransient<ChangePasswordViewModel>();
-        services.AddTransient<EditProfileViewModel>();
-        services.AddTransient<UserProfileViewModel>();
-        services.AddTransient<UserRegistrationViewModel>();
-
-        // Register new feature ViewModels
-        services.AddTransient<Features.MonitoringAndMap.MonitoringAndMapViewModel>();
+        services.AddTransient<Features.Home.HomeViewModel>();
         services.AddTransient<Features.TripManagement.TripManagementViewModel>();
-        services.AddTransient<Features.SystemAdmin.SystemAdminViewModel>();
+        services.AddTransient<Features.MonitoringAndMap.MonitoringAndMapViewModel>();
+        services.AddTransient<Features.Vessels.VesselListViewModel>();
+        services.AddTransient<Features.Vessels.VesselDetailViewModel>();
+        services.AddTransient<Features.Authentication.LoginViewModel>();
         services.AddTransient<Features.Settings.SettingsViewModel>();
         services.AddTransient<Features.ReportsAndStatistics.ReportsAndStatisticsViewModel>();
-        services.AddTransient<Features.Home.HomeViewModel>();
 
         // Build ServiceProvider
         return services.BuildServiceProvider();

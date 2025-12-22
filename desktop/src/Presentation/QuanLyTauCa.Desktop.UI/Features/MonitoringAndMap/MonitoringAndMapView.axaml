@@ -25,7 +25,7 @@
             <mapsui:MapControl Name="MapControl" 
                                Grid.Row="0"
                                Map="{Binding Map}"
-                               Background="White"
+                               Background="{DynamicResource BgTertiary}"
                                HorizontalAlignment="Stretch"
                                VerticalAlignment="Stretch"/>
             
@@ -113,7 +113,7 @@
                             Padding="12"
                             IsVisible="{Binding SelectedVessel, Converter={x:Static ObjectConverters.IsNotNull}}">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="📍 Chi tiết tàu" 
+                            <TextBlock Text="Chi tiết tàu" 
                                        FontWeight="Bold" 
                                        FontSize="14"
                                        Foreground="{DynamicResource TextPrimary}"/>
@@ -153,7 +153,7 @@
         <Border Grid.Column="0" Grid.ColumnSpan="2" 
                 Background="#AA000000" 
                 IsVisible="{Binding IsLoading}">
-            <TextBlock Text="⏳ Đang tải..." 
+            <TextBlock Text="Đang tải các tàu..." 
                        Foreground="White" 
                        FontSize="18" 
                        FontWeight="Bold"

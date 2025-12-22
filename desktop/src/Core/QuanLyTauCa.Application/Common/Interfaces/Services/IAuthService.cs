@@ -16,6 +16,7 @@ namespace QuanLyTauCa.Application.Common.Interfaces.Services
         Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
         Task<GenericApiResponse> ForgotPasswordAsync(string email, CancellationToken cancellationToken);
         void SetAccessToken(string? token);
+        string? AccessToken { get; }
         // Add other auth related methods like Login, Logout, ForgotPassword, ResetPassword etc.
     }
 }

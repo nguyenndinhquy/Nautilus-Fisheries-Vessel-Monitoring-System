@@ -5,6 +5,11 @@ namespace QuanLyTauCa.Desktop.UI.Common.Dialogs;
 
 public partial class ConfirmationDialog : Window
 {
+    // Parameterless constructor for Avalonia XAML loader
+    public ConfirmationDialog() : this("Xác nhận", "Bạn có chắc chắn?", "Đồng ý", "Hủy")
+    {
+    }
+
     public ConfirmationDialog(
         string title,
     string message,

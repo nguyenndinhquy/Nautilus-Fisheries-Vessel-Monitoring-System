@@ -2,429 +2,250 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:QuanLyTauCa.Desktop.UI.Features.Vessels"
-             xmlns:converters="clr-namespace:QuanLyTauCa.Desktop.UI.Features.Vessels.Converters"
-             mc:Ignorable="d" d:DesignWidth="1140" d:DesignHeight="800"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Vessels"
+             xmlns:conv="using:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="QuanLyTauCa.Desktop.UI.Features.Vessels.VesselListView"
-             x:Name="Root"
              x:DataType="vm:VesselListViewModel">
 
     <UserControl.Resources>
-        <converters:VesselStatusColorConverter x:Key="StatusColorConverter"/>
-        <converters:VesselStatusTextConverter x:Key="StatusTextConverter"/>
-        <converters:PageIsActiveConverter x:Key="PageIsActiveConverter"/>
-        <converters:SortIndicatorConverter x:Key="SortIndicatorConverter"/>
+        <conv:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmptyConverter"/>
+        <conv:StatusColorConverter x:Key="StatusColorConverter"/>
+        <!-- Boolean to Visibility/Opactity Converters can be added here -->
     </UserControl.Resources>
 
-    <Grid Background="White">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+    <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" Margin="24">
 
-        <!-- Header -->
-        <Border Grid.Row="0"
-                Background="White"
-                BorderBrush="#DEE2E6"
-                BorderThickness="0,0,0,1"
-                Padding="30,20">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+        <!-- 1. Page Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Quản lý Tàu Cá" 
+                       FontSize="28" 
+                       FontWeight="Bold" 
+                       Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock Text="Theo dõi, quản lý thông tin và trạng thái hoạt động của tàu cá" 
+                       FontSize="14" 
+                       Foreground="{DynamicResource TextSecondary}" 
+                       Margin="0,4,0,0"/>
+        </StackPanel>
 
-                <StackPanel Grid.Column="0" Spacing="5">
-                    <TextBlock Text="Danh S�ch T�u C�"
-                               FontSize="26"
-                               FontWeight="Bold"
-                               Margin="10, 0"
-                               Foreground="#212529"/>
-                    <TextBlock Text="Qu?n l� v� theo d�i th�ng tin t�u c� ??ng k�"
-                               FontSize="13"
-                               Margin="10, 0"
-                               Foreground="#6C757D"/>
-                </StackPanel>
+        <!-- 2. Section Title -->
+        <TextBlock Grid.Row="1" 
+                   Text="Danh sách Tàu cá" 
+                   FontSize="18" 
+                   FontWeight="SemiBold" 
+                   Foreground="{DynamicResource TextPrimary}"
+                   Margin="0,0,0,12"/>
 
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="12"
-                            VerticalAlignment="Center">
-                    <Button Command="{Binding AddNewVesselCommand}"
-                            IsVisible="{Binding IsAdmin}"
-                            Height="40"
-                            Padding="20,0"
-                            CornerRadius="6"
-                            Background="#007EA7"
-                            Foreground="White"
-                            BorderThickness="0"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Path Fill="White"
-                                  Width="16"
-                                  Height="16"
-                                  VerticalAlignment="Center"
-                                  Data="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
-                            <TextBlock Text="Th�m t�u m?i"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Left"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding RefreshCommand}"
-                            Height="40"
-                            Padding="20,0"
-                            CornerRadius="6"
-                            Background="#6C757D"
-                            Foreground="White"
-                            BorderThickness="0"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Path Fill="White"
-                                  Width="16"
-                                  Height="16"
-                                  VerticalAlignment="Center"
-                                  Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/>
-                            <TextBlock Text="L�m m?i"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+        <!-- 3. Toolbar with Professional Layout -->
+        <Grid Grid.Row="2" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+            
+            <!-- Left: Search Box -->
+            <Border Grid.Column="0" 
+                    Background="White" 
+                    CornerRadius="6" 
+                    BorderBrush="#DDDDDD" 
+                    BorderThickness="1" 
+                    MaxWidth="400"
+                    Height="36"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center">
+                <TextBox Text="{Binding SearchText}"
+                         Watermark="Tìm kiếm theo tên hoặc mã tàu..." 
+                         BorderThickness="0" 
+                         Background="Transparent"
+                         VerticalAlignment="Center"
+                         VerticalContentAlignment="Center"
+                         Padding="10,0">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter"/>
+                    </TextBox.KeyBindings>
+                </TextBox>
+            </Border>
+
+            <!-- Right: Actions -->
+            <StackPanel Grid.Column="1" 
+                        Orientation="Horizontal" 
+                        Spacing="10"
+                        VerticalAlignment="Center">
+                
+                <!-- Sort Dropdown -->
+                <ComboBox ItemsSource="{Binding SortOptions}" 
+                          SelectedItem="{Binding SelectedSort}"
+                          MinWidth="150"
+                          Height="36"
+                          VerticalAlignment="Center"
+                          VerticalContentAlignment="Center"/>
+
+
+                <!-- Add Button -->
+                <Button Command="{Binding AddNewVesselCommand}"
+                        Background="{DynamicResource PrimaryBlue}" 
+                        Foreground="White"
+                        CornerRadius="6"
+                        Height="36"
+                        Padding="20,0"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsVisible="{Binding CanManageVessels}">
+                    <TextBlock Text="Đăng ký tàu mới" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 4. Content Area -->
+        <Panel Grid.Row="3">
+            <!-- Loading Indicator -->
+            <StackPanel IsVisible="{Binding IsLoading}" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Center" 
+                        Spacing="16">
+                <ProgressBar IsIndeterminate="True" Width="200"/>
+                <TextBlock Text="Đang tải dữ liệu..." HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+            
+            <!-- Error Message -->
+            <StackPanel HorizontalAlignment="Center" 
+                        VerticalAlignment="Center">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!IsLoading"/>
+                        <Binding Path="HasError"/>
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <TextBlock Text="⚠️" FontSize="48" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" Margin="0,16,0,0"/>
+                <Button Content="Thử lại" Command="{Binding LoadVesselsCommand}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+            </StackPanel>
+
+            <!-- GRID VIEW -->
+            <ScrollViewer>
+                <ScrollViewer.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!IsLoading"/>
+                        <Binding Path="ErrorMessage" Converter="{StaticResource StringIsNullOrEmptyConverter}"/>
+                        <Binding Path="IsGridView"/>
+                    </MultiBinding>
+                </ScrollViewer.IsVisible>
+                <ItemsControl ItemsSource="{Binding Vessels}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemWidth="280" ItemHeight="320"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="White" 
+                                    CornerRadius="8" 
+                                    Margin="0,0,16,16"
+                                    BoxShadow="0 2 4 0 #15000000"
+                                    BorderBrush="#EEEEEE"
+                                    BorderThickness="1">
+                                <Grid RowDefinitions="Auto, *, Auto">
+                                    
+                                    <!-- Card Header / Image Placeholder -->
+                                    <Panel Grid.Row="0" Height="140" Background="#F5F5F5">
+                                        <!-- Status Badge -->
+                                        <Border Background="{Binding Status, Converter={StaticResource StatusColorConverter}}" 
+                                                CornerRadius="4" 
+                                                Padding="8,4" 
+                                                HorizontalAlignment="Right" 
+                                                VerticalAlignment="Top" 
+                                                Margin="12">
+                                            <TextBlock Text="{Binding Status}" 
+                                                       Foreground="White" 
+                                                       FontSize="11" 
+                                                       FontWeight="SemiBold"/>
+                                        </Border>
+                                        <!-- Vessel Icon Placeholder -->
+                                        <TextBlock Text="🚢" FontSize="56" 
+                                                   HorizontalAlignment="Center" 
+                                                   VerticalAlignment="Center" 
+                                                   Opacity="0.3"/>
+                                    </Panel>
+
+                                    <!-- Card Content -->
+                                    <StackPanel Grid.Row="1" Margin="16" Spacing="8">
+                                        <TextBlock Text="{Binding VesselName}" 
+                                                   FontWeight="Bold"    
+                                                   FontSize="16"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="SĐK:" Foreground="{DynamicResource TextSecondary}" FontSize="13"/>
+                                            <TextBlock Text="{Binding VesselCode}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextPrimary}"/>
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="*,*" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Công suất" FontSize="11" Foreground="{DynamicResource TextTertiary}"/>
+                                                <TextBlock Text="{Binding EnginePowerHp, StringFormat='{}{0} CV'}" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Loại tàu" FontSize="11" Foreground="{DynamicResource TextTertiary}"/>
+                                                <TextBlock Text="{Binding VesselType}" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Card Actions -->
+                                    <Border Grid.Row="2" BorderBrush="#F0F0F0" BorderThickness="0,1,0,0" Padding="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Grid.Column="0" 
+                                                    Content="Chi tiết" 
+                                                    Background="Transparent" 
+                                                    Foreground="{DynamicResource PrimaryBlue}"
+                                                    HorizontalContentAlignment="Left"
+                                                    Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            
+                                            <Button Grid.Column="1" 
+                                                    Content="Xóa"
+                                                    Background="Transparent"
+                                                    Foreground="#D32F2F"
+                                                    Padding="12,6"
+                                                    Command="{Binding DataContext.DeleteVesselCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding DataContext.CanManageVessels, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+
+        <!-- 5. Pagination -->
+        <Border Grid.Row="4" 
+                Background="White" 
+                BorderBrush="#EEEEEE" 
+                BorderThickness="0,1,0,0" 
+                Padding="16,12">
+            <Grid ColumnDefinitions="Auto, *, Auto">
+                <TextBlock Text="{Binding TotalItems, StringFormat='Tổng số: {0} tàu'}" 
+                           VerticalAlignment="Center" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding PreviousPageCommand}" 
+                            IsEnabled="{Binding HasPreviousPage}"
+                            Content="Trước"
+                            Background="Transparent"/>
+                    
+                    <TextBlock Text="{Binding CurrentPage}" 
+                               VerticalAlignment="Center" 
+                               FontWeight="Bold" 
+                               Margin="8,0"/>
+                    
+                    <Button Command="{Binding NextPageCommand}" 
+                            IsEnabled="{Binding HasNextPage}"
+                            Content="Sau"
+                            Background="Transparent"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Main Content -->
-        <Grid Grid.Row="1" Margin="30">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <!-- Filters -->
-            <Border Grid.Row="0"
-                    Background="White"
-                    BorderBrush="#DEE2E6"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="20">
-                <Grid ColumnDefinitions="2*,*,*,Auto"
-                      ColumnSpacing="12">
-                    <TextBox Grid.Column="0"
-                             Text="{Binding SearchQuery}"
-                             Watermark="T�m ki?m t�n t�u, m� ??ng k�, thuy?n tr??ng..."
-                             Height="40"
-                             Padding="12,0"
-                             CornerRadius="6"
-                             BorderBrush="#CED4DA"
-                             BorderThickness="1"
-                             VerticalContentAlignment="Center"
-                             HorizontalContentAlignment="Left"
-                             >
-                        <TextBox.InnerLeftContent>
-                            <Path Fill="#6C757D"
-                                  Width="16"
-                                  Height="16"
-                                  Margin="10,0,5,0"
-                                  Data="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/>
-                        </TextBox.InnerLeftContent>
-                    </TextBox>
-
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding StatusOptions}"
-                              SelectedItem="{Binding SelectedStatus}"
-                              Height="40"
-                              Padding="12,0"
-                              CornerRadius="6"
-                              BorderBrush="#CED4DA"
-                              BorderThickness="1"
-                              HorizontalAlignment="Stretch"/>
-
-                    <ComboBox Grid.Column="2"
-                              ItemsSource="{Binding VesselTypeOptions}"
-                              SelectedItem="{Binding SelectedVesselType}"
-                              Height="40"
-                              Padding="12,0"
-                              CornerRadius="6"
-                              BorderBrush="#CED4DA"
-                              BorderThickness="1"
-                              HorizontalAlignment="Stretch"/>
-
-                    <Button Grid.Column="3"
-                            Command="{Binding RefreshCommand}"
-                            Height="40"
-                            Width="40"
-                            CornerRadius="6"
-                            Background="#6C757D"
-                            Foreground="White"
-                            BorderThickness="0"
-                            Cursor="Hand"
-                            ToolTip.Tip="L�m m?i">
-                        <Path Fill="White"
-                              Width="20"
-                              Height="20"
-                              Data="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/>
-                    </Button>
-                </Grid>
-            </Border>
-
-            <!-- Data / States -->
-            <Grid Grid.Row="1" Margin="0,20,0,0">
-                <!-- Data Table -->
-                <Border Background="White"
-                        BorderBrush="#DEE2E6"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        IsVisible="{Binding ShowTable}"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch">
-                    <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Top"
-                                Background="#F8F9FA"
-                                BorderBrush="#DEE2E6"
-                                BorderThickness="0,0,0,1"
-                                Padding="20,15">
-                            <TextBlock Text="{Binding PaginationText}"
-                                       FontSize="14"
-                                       Foreground="#6C757D"
-                                       FontWeight="SemiBold"/>
-                        </Border>
-
-                        <Border DockPanel.Dock="Bottom"
-                                Background="#F8F9FA"
-                                BorderBrush="#DEE2E6"
-                                BorderThickness="0,1,0,0"
-                                Padding="20">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <StackPanel Grid.Column="0"
-                                            Orientation="Horizontal"
-                                            Spacing="8"
-                                            VerticalAlignment="Center">
-                                    <TextBlock Text="Hi?n th?"
-                                               Foreground="#6C757D"
-                                               VerticalAlignment="Center"/>
-                                    <ComboBox ItemsSource="{Binding ItemsPerPageOptions}"
-                                              SelectedItem="{Binding ItemsPerPage}"
-                                              Width="80"
-                                              Height="32"
-                                              Padding="8,0"
-                                              VerticalAlignment="Center"/>
-                                    <TextBlock Text="t�u/trang"
-                                               Foreground="#6C757D"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="1"
-                                            Orientation="Horizontal"
-                                            Spacing="10"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center">
-                                    <Button Command="{Binding PreviousPageCommand}"
-                                            Content="? Tr??c"
-                                            Height="36"
-                                            Padding="16,0"
-                                            CornerRadius="6"
-                                            Background="White"
-                                            Foreground="#007EA7"
-                                            BorderBrush="#007EA7"
-                                            BorderThickness="1"
-                                            IsEnabled="{Binding CanGoToPreviousPage}"
-                                            Cursor="Hand"/>
-                                    <ItemsControl ItemsSource="{Binding PageNumbers}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="6"/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Classes="page-button"
-                                                        Content="{Binding}"
-                                                        Command="{Binding GoToPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}">
-                                                    <Button.Tag>
-                                                        <MultiBinding Converter="{StaticResource PageIsActiveConverter}">
-                                                            <Binding/>
-                                                            <Binding Path="CurrentPage" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Button.Tag>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <Button Command="{Binding NextPageCommand}"
-                                            Content="Sau ?"
-                                            Height="36"
-                                            Padding="16,0"
-                                            CornerRadius="6"
-                                            Background="White"
-                                            Foreground="#007EA7"
-                                            BorderBrush="#007EA7"
-                                            BorderThickness="1"
-                                            IsEnabled="{Binding CanGoToNextPage}"
-                                            Cursor="Hand"/>
-                                </StackPanel>
-
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding PaginationText}"
-                                           Foreground="#6C757D"
-                                           VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-
-                        <ListBox ItemsSource="{Binding Vessels}"
-                                 SelectionMode="Single"
-                                 Margin="20,10,20,10"
-                                 HorizontalAlignment="Stretch"
-                                 VerticalAlignment="Stretch"
-                                 Background="White">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="#DEE2E6" BorderThickness="0,0,0,1" Padding="10,12">
-                                        <Grid ColumnDefinitions="60,120,*,120,120,140,110,130">
-                                            <TextBlock Grid.Column="0" Text="{Binding DisplayIndex}" FontSize="12"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding RegistrationNumber}" FontSize="12"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="12"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding VesselType}" FontSize="12"/>
-                                            <TextBlock Grid.Column="4" Text="{Binding Status}" FontSize="12"/>
-                                            <TextBlock Grid.Column="5" Text="{Binding CaptainName}" FontSize="12"/>
-                                            <TextBlock Grid.Column="6" Text="{Binding VmsStatus}" FontSize="12"/>
-                                            <TextBlock Grid.Column="7" Text="{Binding HomePort}" FontSize="12"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </DockPanel>
-                </Border>
-
-                <!-- Loading State -->
-                <Border Background="White"
-                        BorderBrush="#EDF2F7"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="40"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        IsVisible="{Binding IsLoading}">
-                    <StackPanel Spacing="16"
-                                VerticalAlignment="Center"
-                                HorizontalAlignment="Center">
-                        <ProgressBar Width="200"
-                                     Height="6"
-                                     IsIndeterminate="True"/>
-                        <TextBlock Text="?ang t?i d? li?u t�u..."
-                                   FontSize="14"
-                                   Foreground="#6C757D"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Empty State -->
-                <Border Background="White"
-                        BorderBrush="#DEE2E6"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="40"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        IsVisible="{Binding HasNoData}">
-                    <StackPanel Spacing="12"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <Path Fill="#ADB5BD"
-                              Width="64"
-                              Height="64"
-                              Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,6V13H13V6H11M11,15V17H13V15H11Z"/>
-                        <TextBlock Text="Kh�ng t�m th?y t�u n�o ph� h?p v?i b? l?c hi?n t?i."
-                                   FontSize="14"
-                                   Foreground="#495057"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   Width="320"/>
-                        <Button Command="{Binding RefreshCommand}"
-                                Content="T?i l?i d? li?u"
-                                Height="36"
-                                Padding="20,0"
-                                CornerRadius="6"
-                                Background="#007EA7"
-                                Foreground="White"
-                                BorderThickness="0"
-                                Cursor="Hand"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Error State -->
-                <Border Background="#FFF5F5"
-                        BorderBrush="#F8D7DA"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="20"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        IsVisible="{Binding HasError}">
-                    <StackPanel Spacing="12">
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="12">
-                            <Path Fill="#DC3545"
-                                  Width="28"
-                                  Height="28"
-                                  Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
-                            <TextBlock Text="{Binding ErrorMessage}"
-                                       FontSize="14"
-                                       Foreground="#721C24"
-                                       TextWrapping="Wrap"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button Command="{Binding LoadVesselsCommand}"
-                                Content="Th? l?i"
-                                Background="#DC3545"
-                                Foreground="White"
-                                Height="36"
-                                Padding="20,0"
-                                CornerRadius="6"
-                                BorderThickness="0"
-                                HorizontalAlignment="Left"
-                                VerticalContentAlignment="Center"            
-                                HorizontalContentAlignment="Left"
-                                Cursor="Hand"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </Grid>
     </Grid>
-
-    <UserControl.Styles>
-        <Style Selector="Button.sortable-header">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.sortable-header:pointerover">
-            <Setter Property="Foreground" Value="#007EA7"/>
-        </Style>
-        <Style Selector="Button.page-button">
-            <Setter Property="Width" Value="36"/>
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#007EA7"/>
-            <Setter Property="BorderBrush" Value="#007EA7"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Button.page-button:pointerover">
-            <Setter Property="Background" Value="#E3F2FD"/>
-        </Style>
-        <Style Selector="Button.page-button[Tag=True]">
-            <Setter Property="Background" Value="#007EA7"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-        <Style Selector="Button.page-button[Tag=True]:pointerover">
-            <Setter Property="Background" Value="#005F82"/>
-        </Style>
-    </UserControl.Styles>
 </UserControl>

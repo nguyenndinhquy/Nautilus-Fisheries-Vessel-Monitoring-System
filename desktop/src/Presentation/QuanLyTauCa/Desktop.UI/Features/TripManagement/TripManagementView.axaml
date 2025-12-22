@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripManagementView">
+    
+    <StackPanel Margin="20" Spacing="20">
+        <!-- Header -->
+        <TextBlock Text="Quản lý chuyến đi" FontSize="24" FontWeight="Bold"/>
+        <TextBlock Text="{Binding FilteredTrips.Count, StringFormat='Tổng số: {0} chuyến đi'}" 
+                   FontSize="14" Foreground="Blue"/>
+        
+        <!-- Debug: Show first trip properties -->
+        <TextBlock Text="=== DEBUG: First Trip ===" FontWeight="Bold"/>
+        <TextBlock Text="{Binding FilteredTrips[0].TripCode, StringFormat='TripCode: {0}', FallbackValue='No trips'}" />
+        <TextBlock Text="{Binding FilteredTrips[0].VesselName, StringFormat='VesselName: {0}', FallbackValue='No trips'}" />
+        <TextBlock Text="{Binding FilteredTrips[0].Status, StringFormat='Status: {0}', FallbackValue='No trips'}" />
+        
+        <!-- Simple ListBox instead of DataGrid -->
+        <TextBlock Text="=== ListBox Test ===" FontWeight="Bold" Margin="0,20,0,0"/>
+        <ListBox ItemsSource="{Binding FilteredTrips}" Height="400" BorderBrush="Red" BorderThickness="2">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{Binding TripCode}" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding VesselName}"/>
+                        <TextBlock Text="{Binding Status}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </StackPanel>
+</UserControl>

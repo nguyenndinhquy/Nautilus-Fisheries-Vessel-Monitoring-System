@@ -3,10 +3,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Polly;
 using Polly.Retry;
 using QuanLyTauCa.Application.Common.Interfaces;
 using QuanLyTauCa.Application.Common.Models;
+using Microsoft.Extensions.DependencyInjection;
+using QuanLyTauCa.Application.Common.Interfaces.Services;
 using QuanLyTauCa.Infrastructure.Json;
 
 namespace QuanLyTauCa.Infrastructure.Http;
@@ -23,26 +26,29 @@ public class ApiClient : IApiClient
     private readonly ISecureStorageService _secureStorage;
     private readonly ResiliencePipeline _resiliencePipeline;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly IServiceProvider _serviceProvider;
 
-    // In-memory access token (không lưu vào disk)
-    private string? _accessToken;
+    private IAuthService? AuthService => _serviceProvider.GetService<IAuthService>();
 
     public ApiClient(
         HttpClient httpClient,
         ILoggingService logger,
-        ISecureStorageService secureStorage)
+        ISecureStorageService secureStorage,
+        IServiceProvider serviceProvider)
     {
         _httpClient = httpClient;
         _logger = logger;
         _secureStorage = secureStorage;
+        _serviceProvider = serviceProvider;
 
         // Cấu hình JSON serialization (camelCase như backend Node.js)
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
+            PropertyNameCaseInsensitive = true, // Quan trọng: Cho phép map vesselCode (JSON) -> VesselCode (C#)
             Converters =
             {
+                new JsonStringEnumConverter(), // Xử lý các enum chuẩn khác
                 new VesselStatusJsonConverter() // Custom converter cho VesselStatus enum
             }
         };
@@ -60,7 +66,6 @@ public class ApiClient : IApiClient
                     _logger.LogWarning(
                         "Retry attempt {AttemptNumber} after {Delay}ms due to: {Exception}",
                         args.AttemptNumber,
-                        args.RetryDelay.TotalMilliseconds,
                         args.Outcome.Exception?.Message ?? "Unknown error"
                     );
                     return ValueTask.CompletedTask;
@@ -70,30 +75,47 @@ public class ApiClient : IApiClient
     }
 
     /// <summary>
-    /// Đặt Access Token (thường được gọi sau khi đăng nhập thành công)
+    /// Đặt Access Token - Updates AuthService directly.
     /// </summary>
     public void SetAccessToken(string? token)
     {
-        _accessToken = token;
+        // Update the token in AuthService (the source of truth)
+        // Check duplication to avoid infinite recursion if AuthService calls this
+        if (AuthService != null && AuthService.AccessToken != token)
+        {
+            AuthService.SetAccessToken(token);
+        }
         
         if (!string.IsNullOrEmpty(token))
         {
-            _httpClient.DefaultRequestHeaders.Authorization = 
-                new AuthenticationHeaderValue("Bearer", token);
-            _logger.LogDebug("Access token set in ApiClient");
+            _logger.LogDebug($"✅  Token refresh/set request processed.");
+        }
+    }
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, string endpoint, HttpContent? content = null)
+    {
+        var request = new HttpRequestMessage(method, endpoint);
+        if (content != null) request.Content = content;
+
+        var token = AuthService?.AccessToken;
+        if (!string.IsNullOrEmpty(token))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            _logger.LogDebug($"✅ Attaching token to request: {token.Substring(0, Math.Min(10, token.Length))}...");
         }
         else
         {
-            _httpClient.DefaultRequestHeaders.Authorization = null;
-            _logger.LogDebug("Access token removed from ApiClient");
+            _logger.LogDebug("⚠️ No token available to attach.");
         }
+        return request;
     }
 
     public async Task<T> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
     {
         return await _resiliencePipeline.ExecuteAsync(async ct =>
         {
-            var response = await _httpClient.GetAsync(endpoint, ct);
+            using var request = CreateRequest(HttpMethod.Get, endpoint);
+            var response = await _httpClient.SendAsync(request, ct);
             return await HandleResponseAsync<T>(response, ct);
         }, cancellationToken);
     }
@@ -103,7 +125,8 @@ public class ApiClient : IApiClient
         return await _resiliencePipeline.ExecuteAsync(async ct =>
         {
             _logger.LogDebug("POST request to: {Endpoint}", endpoint);
-            var response = await _httpClient.PostAsJsonAsync(endpoint, data, _jsonOptions, ct);
+            using var request = CreateRequest(HttpMethod.Post, endpoint, JsonContent.Create(data, options: _jsonOptions));
+            var response = await _httpClient.SendAsync(request, ct);
             _logger.LogDebug("POST response status: {StatusCode}", response.StatusCode);
             return await HandleResponseAsync<T>(response, ct);
         }, cancellationToken);
@@ -113,7 +136,18 @@ public class ApiClient : IApiClient
     {
         return await _resiliencePipeline.ExecuteAsync(async ct =>
         {
-            var response = await _httpClient.PutAsJsonAsync(endpoint, data, _jsonOptions, ct);
+            using var request = CreateRequest(HttpMethod.Put, endpoint, JsonContent.Create(data, options: _jsonOptions));
+            var response = await _httpClient.SendAsync(request, ct);
+            return await HandleResponseAsync<T>(response, ct);
+        }, cancellationToken);
+    }
+
+    public async Task<T> PatchAsync<T>(string endpoint, object? data, CancellationToken cancellationToken = default)
+    {
+        return await _resiliencePipeline.ExecuteAsync(async ct =>
+        {
+            using var request = CreateRequest(HttpMethod.Patch, endpoint, data != null ? JsonContent.Create(data, options: _jsonOptions) : null);
+            var response = await _httpClient.SendAsync(request, ct);
             return await HandleResponseAsync<T>(response, ct);
         }, cancellationToken);
     }
@@ -122,7 +156,8 @@ public class ApiClient : IApiClient
     {
         await _resiliencePipeline.ExecuteAsync(async ct =>
         {
-            var response = await _httpClient.DeleteAsync(endpoint, ct);
+            using var request = CreateRequest(HttpMethod.Delete, endpoint);
+            var response = await _httpClient.SendAsync(request, ct);
             response.EnsureSuccessStatusCode();
             return Task.CompletedTask;
         }, cancellationToken);
@@ -130,13 +165,8 @@ public class ApiClient : IApiClient
 
     public async Task<T> RegisterAsync<T>(object registerDto, string endpoint = "api/auth/register", CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            _logger.LogDebug("POST register request to: {Endpoint}", endpoint);
-            var response = await _httpClient.PostAsJsonAsync(endpoint, registerDto, _jsonOptions, ct);
-            _logger.LogDebug("Register response status: {StatusCode}", response.StatusCode);
-            return await HandleResponseAsync<T>(response, ct);
-        }, cancellationToken);
+        _logger.LogDebug("POST register request to: {Endpoint}", endpoint);
+        return await PostAsync<T>(endpoint, registerDto, cancellationToken);
     }
 
     public async Task<bool> CheckUsernameExistsAsync(string username, CancellationToken cancellationToken = default)
@@ -146,7 +176,8 @@ public class ApiClient : IApiClient
             var endpoint = $"api/auth/check-username/{Uri.EscapeDataString(username)}";
             _logger.LogDebug("GET request to: {Endpoint}", endpoint);
             
-            var response = await _httpClient.GetAsync(endpoint, cancellationToken);
+            using var request = CreateRequest(HttpMethod.Get, endpoint);
+            var response = await _httpClient.SendAsync(request, cancellationToken);
             
             if (!response.IsSuccessStatusCode)
             {
@@ -172,7 +203,8 @@ public class ApiClient : IApiClient
             var endpoint = $"api/auth/check-email/{Uri.EscapeDataString(email)}";
             _logger.LogDebug("GET request to: {Endpoint}", endpoint);
             
-            var response = await _httpClient.GetAsync(endpoint, cancellationToken);
+            using var request = CreateRequest(HttpMethod.Get, endpoint);
+            var response = await _httpClient.SendAsync(request, cancellationToken);
             
             if (!response.IsSuccessStatusCode)
             {
@@ -193,33 +225,18 @@ public class ApiClient : IApiClient
 
     public async Task<T> GetVesselsAsync<T>(object queryParams, CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            // Build query string from object properties
-            var queryString = BuildQueryString(queryParams);
-            var endpoint = $"api/vessels{queryString}";
-            
-            _logger.LogDebug("GET vessels request to: {Endpoint}", endpoint);
-            
-            var response = await _httpClient.GetAsync(endpoint, ct);
-            _logger.LogDebug("GET vessels response status: {StatusCode}", response.StatusCode);
-            
-            return await HandleResponseAsync<T>(response, ct);
-        }, cancellationToken);
+        // Build query string from object properties
+        var queryString = BuildQueryString(queryParams);
+        var endpoint = $"api/vessels{queryString}";
+        _logger.LogDebug("GET vessels request to: {Endpoint}", endpoint);
+        return await GetAsync<T>(endpoint, cancellationToken);
     }
 
     public async Task<T> GetVesselByIdAsync<T>(string vesselId, CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
             var endpoint = $"api/vessels/{vesselId}";
             _logger.LogDebug("GET vessel by ID request to: {Endpoint}", endpoint);
-            
-            var response = await _httpClient.GetAsync(endpoint, ct);
-            _logger.LogDebug("GET vessel by ID response status: {StatusCode}", response.StatusCode);
-            
-            return await HandleResponseAsync<T>(response, ct);
-        }, cancellationToken);
+            return await GetAsync<T>(endpoint, cancellationToken);
     }
 
     public async Task<GenericApiResponse> ChangePasswordAsync(
@@ -227,52 +244,30 @@ public class ApiClient : IApiClient
         string newPassword,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
+        var payload = new ChangePasswordRequest
         {
-            var payload = new ChangePasswordRequest
-            {
-                OldPassword = currentPassword,
-                NewPassword = newPassword
-            };
+            OldPassword = currentPassword,
+            NewPassword = newPassword
+        };
 
-            _logger.LogInformation("Sending change password request");
-
-            var response = await _httpClient.PutAsJsonAsync(
-                "api/auth/change-password",
-                payload,
-                _jsonOptions,
-                ct);
-
-            _logger.LogDebug("Change password response status: {StatusCode}", response.StatusCode);
-
-            return await HandleResponseAsync<GenericApiResponse>(response, ct);
-        }, cancellationToken);
+        _logger.LogInformation("Sending change password request");
+        return await PutAsync<GenericApiResponse>("api/auth/change-password", payload, cancellationToken);
     }
 
     public async Task<UserProfileResponse> GetCurrentUserProfileAsync(CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            const string endpoint = "api/users/profile";
-            _logger.LogDebug("Fetching current user profile from {Endpoint}", endpoint);
-
-            var response = await _httpClient.GetAsync(endpoint, ct);
-            return await HandleResponseAsync<UserProfileResponse>(response, ct);
-        }, cancellationToken);
+        const string endpoint = "api/users/profile";
+        _logger.LogDebug("Fetching current user profile from {Endpoint}", endpoint);
+        return await GetAsync<UserProfileResponse>(endpoint, cancellationToken);
     }
 
     public async Task<UserProfileResponse> UpdateUserProfileAsync(
         UpdateUserProfileRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            const string endpoint = "api/auth/profile";
-            _logger.LogInformation("Updating user profile");
-
-            var response = await _httpClient.PutAsJsonAsync(endpoint, request, _jsonOptions, ct);
-            return await HandleResponseAsync<UserProfileResponse>(response, ct);
-        }, cancellationToken);
+        const string endpoint = "api/auth/profile";
+        _logger.LogInformation("Updating user profile");
+        return await PutAsync<UserProfileResponse>(endpoint, request, cancellationToken);
     }
 
     public async Task<AvatarUploadResponse> UploadAvatarAsync(
@@ -290,7 +285,8 @@ public class ApiClient : IApiClient
             fileContent.Headers.ContentType = new MediaTypeHeaderValue(GetContentType(fileName));
             content.Add(fileContent, "avatar", fileName);
 
-            var response = await _httpClient.PostAsync(endpoint, content, ct);
+            using var request = CreateRequest(HttpMethod.Post, endpoint, content);
+            var response = await _httpClient.SendAsync(request, ct);
             return await HandleResponseAsync<AvatarUploadResponse>(response, ct);
         }, cancellationToken);
     }
@@ -299,29 +295,19 @@ public class ApiClient : IApiClient
         AdminUserQueryParameters query,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            var queryString = BuildQueryString(query.ToQueryObject());
-            var endpoint = $"api/admin/users{queryString}";
-            _logger.LogDebug("GET managed users from {Endpoint}", endpoint);
-
-            var response = await _httpClient.GetAsync(endpoint, ct);
-            return await HandleResponseAsync<ManagedUserListResponse>(response, ct);
-        }, cancellationToken);
+        var queryString = BuildQueryString(query.ToQueryObject());
+        var endpoint = $"api/admin/users{queryString}";
+        _logger.LogDebug("GET managed users from {Endpoint}", endpoint);
+        return await GetAsync<ManagedUserListResponse>(endpoint, cancellationToken);
     }
 
     public async Task<ManagedUserResponse> CreateManagedUserAsync(
         CreateManagedUserRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            const string endpoint = "api/admin/users";
-            _logger.LogInformation("Creating managed user {Username}", request.Username);
-
-            var response = await _httpClient.PostAsJsonAsync(endpoint, request, _jsonOptions, ct);
-            return await HandleResponseAsync<ManagedUserResponse>(response, ct);
-        }, cancellationToken);
+        const string endpoint = "api/admin/users";
+        _logger.LogInformation("Creating managed user {Username}", request.Username);
+        return await PostAsync<ManagedUserResponse>(endpoint, request, cancellationToken);
     }
 
     public async Task<ManagedUserResponse> UpdateManagedUserAsync(
@@ -329,28 +315,18 @@ public class ApiClient : IApiClient
         UpdateManagedUserRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            var endpoint = $"api/admin/users/{userId}";
-            _logger.LogInformation("Updating managed user {UserId}", userId);
-
-            var response = await _httpClient.PutAsJsonAsync(endpoint, request, _jsonOptions, ct);
-            return await HandleResponseAsync<ManagedUserResponse>(response, ct);
-        }, cancellationToken);
+        var endpoint = $"api/admin/users/{userId}";
+        _logger.LogInformation("Updating managed user {UserId}", userId);
+        return await PutAsync<ManagedUserResponse>(endpoint, request, cancellationToken);
     }
 
     public async Task<ManagedUserPasswordResponse> ResetManagedUserPasswordAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            var endpoint = $"api/admin/users/{userId}/password";
-            _logger.LogInformation("Resetting password for managed user {UserId}", userId);
-
-            var response = await _httpClient.PostAsJsonAsync(endpoint, new { }, _jsonOptions, ct);
-            return await HandleResponseAsync<ManagedUserPasswordResponse>(response, ct);
-        }, cancellationToken);
+        var endpoint = $"api/admin/users/{userId}/password";
+        _logger.LogInformation("Resetting password for managed user {UserId}", userId);
+        return await PostAsync<ManagedUserPasswordResponse>(endpoint, new { }, cancellationToken);
     }
 
     public async Task<ManagedUserResponse> UpdateManagedUserStatusAsync(
@@ -358,29 +334,40 @@ public class ApiClient : IApiClient
         UpdateManagedUserStatusRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            var endpoint = $"api/admin/users/{userId}/status";
-            _logger.LogInformation("Updating status for managed user {UserId} -> {Status}", userId, request.IsActive);
-
-            var response = await _httpClient.PutAsJsonAsync(endpoint, request, _jsonOptions, ct);
-            return await HandleResponseAsync<ManagedUserResponse>(response, ct);
-        }, cancellationToken);
+        var endpoint = $"api/admin/users/{userId}/status";
+        _logger.LogInformation("Updating status for managed user {UserId} -> {Status}", userId, request.IsActive);
+        return await PutAsync<ManagedUserResponse>(endpoint, request, cancellationToken);
     }
 
     public async Task DeleteManagedUserAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
-        await _resiliencePipeline.ExecuteAsync(async ct =>
-        {
-            var endpoint = $"api/admin/users/{userId}";
-            _logger.LogInformation("Deleting managed user {UserId}", userId);
+        var endpoint = $"api/admin/users/{userId}";
+        _logger.LogInformation("Deleting managed user {UserId}", userId);
+        await DeleteAsync(endpoint, cancellationToken);
+    }
 
-            var response = await _httpClient.DeleteAsync(endpoint, ct);
-            response.EnsureSuccessStatusCode();
-            return Task.CompletedTask;
-        }, cancellationToken);
+    public async Task<T> GetVesselTrackingCurrentAsync<T>(string vesselId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/vessels/{vesselId}/tracking/current";
+        _logger.LogDebug("GET vessel tracking current for {VesselId}", vesselId);
+        return await GetAsync<T>(endpoint, cancellationToken);
+    }
+
+    public async Task<T> GetAllVesselsTrackingAsync<T>(CancellationToken cancellationToken = default)
+    {
+        const string endpoint = "api/vessels/tracking/all";
+        _logger.LogDebug("GET all vessels tracking positions");
+        return await GetAsync<T>(endpoint, cancellationToken);
+    }
+
+    public async Task<T> GetGeofenceZonesAsync<T>(bool? isActive = true, CancellationToken cancellationToken = default)
+    {
+        var queryString = isActive.HasValue ? $"?isActive={isActive.Value.ToString().ToLower()}" : "";
+        var endpoint = $"api/geofence{queryString}";
+        _logger.LogDebug("GET geofence zones with query: {Query}", queryString);
+        return await GetAsync<T>(endpoint, cancellationToken);
     }
 
     private static string GetContentType(string fileName)
@@ -428,7 +415,7 @@ public class ApiClient : IApiClient
         var requestPath = response.RequestMessage?.RequestUri?.AbsolutePath?.ToLowerInvariant();
         var shouldTryRefresh =
             response.StatusCode == HttpStatusCode.Unauthorized &&
-            !string.IsNullOrEmpty(_accessToken) &&
+            !string.IsNullOrEmpty(AuthService?.AccessToken) &&
             requestPath != null &&
             !requestPath.EndsWith("/api/auth/login") &&
             !requestPath.EndsWith("/api/auth/register") &&
@@ -505,9 +492,97 @@ public class ApiClient : IApiClient
         var rawResponseContent = await response.Content.ReadAsStringAsync(cancellationToken);
         _logger.LogDebug("Raw API success response: {Content}", rawResponseContent);
 
+        // Check if backend returned an error in JSON (status: "fail") even though HTTP status is 200
+        try
+        {
+            using var jsonDoc = JsonDocument.Parse(rawResponseContent);
+            if (jsonDoc.RootElement.TryGetProperty("status", out var statusProp))
+            {
+                var status = statusProp.GetString();
+                if (status == "fail" || status == "error")
+                {
+                    // Backend error - extract message
+                    var message = jsonDoc.RootElement.TryGetProperty("message", out var msgProp)
+                        ? msgProp.GetString()
+                        : "Unknown error";
+                    
+                    _logger.LogWarning("Backend returned error status: {Message}", message);
+                    throw new HttpRequestException(message ?? "API request failed");
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // If we can't parse as JSON, continue with normal deserialization
+            _logger.LogDebug("Could not parse response as JSON status check, proceeding with deserialization");
+        }
+
         // Now, deserialize from the raw string
         var responseResult = JsonSerializer.Deserialize<T>(rawResponseContent, _jsonOptions);
         return responseResult ?? throw new InvalidOperationException("Response deserialization returned null");
+    }
+
+    // ===========================
+    // Trip Management API Methods
+    // ===========================
+
+    public async Task<T> GetTripsAsync<T>(object queryParams, CancellationToken cancellationToken = default)
+    {
+        var queryString = BuildQueryString(queryParams);
+        var endpoint = $"api/trips/planning{queryString}";
+        return await GetAsync<T>(endpoint, cancellationToken);
+    }
+
+    public async Task<T> GetTripByIdAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}";
+        return await GetAsync<T>(endpoint, cancellationToken);
+    }
+
+    public async Task<T> ApproveTripAsync<T>(string tripId, object payload, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/approve";
+        return await PatchAsync<T>(endpoint, payload, cancellationToken);
+    }
+
+    public async Task<T> RejectTripAsync<T>(string tripId, object payload, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/reject";
+        return await PatchAsync<T>(endpoint, payload, cancellationToken);
+    }
+
+    public async Task<T> GetTripFishingLogsAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/fishing-logs/trip/{tripId}";
+        return await GetAsync<T>(endpoint, cancellationToken);
+    }
+
+    public async Task<T> SubmitTripForApprovalAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/submit";
+        _logger.LogInformation("Submitting trip {TripId} for approval", tripId);
+        return await PatchAsync<T>(endpoint, null, cancellationToken);
+    }
+
+    public async Task<T> StartTripAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/start";
+        _logger.LogInformation("Starting trip {TripId}", tripId);
+        return await PatchAsync<T>(endpoint, null, cancellationToken);
+    }
+
+    public async Task<T> CompleteTripAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/complete";
+        _logger.LogInformation("Completing trip {TripId}", tripId);
+        return await PatchAsync<T>(endpoint, null, cancellationToken);
+    }
+
+    public async Task<T> GetTripCrewAsync<T>(string tripId, CancellationToken cancellationToken = default)
+    {
+        var endpoint = $"api/trips/planning/{tripId}/crew";
+        _logger.LogDebug("Fetching crew for trip {TripId}", tripId);
+        return await GetAsync<T>(endpoint, cancellationToken);
     }
 
     /// <summary>
