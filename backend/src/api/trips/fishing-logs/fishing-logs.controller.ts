@@ -13,12 +13,18 @@ import * as fishingLogService from './fishing-logs.service';
  */
 export const createFishingLog = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const payload = req.body as CreateFishingLogBody;
     const createdBy = req.user?.userId;
     const userRole = req.user?.role || '';
 
     if (!createdBy) {
       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const payload = req.body as CreateFishingLogBody;
+
+    // Handle uploaded photo
+    if (req.file) {
+      payload.photoUrl = `/uploads/fishing-logs/${req.file.filename}`;
     }
 
     const fishingLog = await fishingLogService.createFishingLog(payload, createdBy, userRole);

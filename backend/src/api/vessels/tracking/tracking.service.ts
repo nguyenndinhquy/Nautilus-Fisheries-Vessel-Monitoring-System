@@ -186,6 +186,13 @@ export async function getCurrentPosition(vesselId: string) {
 }
 
 /**
+ * Get all vessels' current positions
+ */
+export async function getAllCurrentPositions() {
+  return trackingRepo.getAllCurrentPositions();
+}
+
+/**
  * Get vessel track history
  */
 export async function getTrackHistory(

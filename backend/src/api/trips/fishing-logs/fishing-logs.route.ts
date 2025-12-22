@@ -8,6 +8,7 @@ import {
 } from './fishing-logs.validation';
 import * as fishingLogController from './fishing-logs.controller';
 import { authenticate, authorize } from '../../../core/middlewares/auth.middleware';
+import { upload } from '../../../core/config/upload.config';
 
 const router = Router();
 
@@ -136,6 +137,7 @@ router.get(
 router.post(
   '/',
   authorize(['fleet_owner', 'captain', 'fisherman']),
+  upload.single('image'),
   validate(createFishingLogSchema),
   fishingLogController.createFishingLog,
 );

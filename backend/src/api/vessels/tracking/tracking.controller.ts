@@ -38,6 +38,20 @@ export const getCurrentPosition = async (req: Request, res: Response, next: Next
 };
 
 /**
+ * Get all vessels' current positions
+ * GET /vessels/tracking/all
+ */
+export const getAllCurrentPositions = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const positions = await trackingService.getAllCurrentPositions();
+
+    return res.json({ status: 'success', data: positions });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
  * Get vessel track history
  * GET /vessels/:vesselId/tracking/history
  */

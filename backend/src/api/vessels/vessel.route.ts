@@ -10,7 +10,11 @@ const router = Router();
 // Captain assignment management (Specific path first)
 router.use('/captain', captainRoute);
 
-// VMS tracking data
+// VMS tracking - all vessels (must come before :vesselId routes)
+import * as trackingController from './tracking/tracking.controller';
+router.get('/tracking/all', trackingController.getAllCurrentPositions);
+
+// VMS tracking data (per vessel)
 router.use('/:vesselId/tracking', trackingRoute);
 
 // Vessel documents

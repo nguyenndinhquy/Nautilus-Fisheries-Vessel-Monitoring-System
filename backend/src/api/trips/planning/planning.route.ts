@@ -354,6 +354,22 @@ router.patch(
   tripController.reportReturning,
 );
 
+// PATCH /trips/planning/:id/start - Start trip (FL2)
+// Allowed: Captain only
+router.patch(
+  '/:id/start',
+  authorize(['captain']),
+  tripController.startTrip,
+);
+
+// PATCH /trips/planning/:id/complete - Complete trip (FL2)
+// Allowed: Captain only
+router.patch(
+  '/:id/complete',
+  authorize(['captain']),
+  tripController.completeTrip,
+);
+
 // DELETE /trips/planning/:id - Delete trip
 // Allowed: Admin, Government
 router.delete(

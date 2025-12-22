@@ -79,3 +79,25 @@ export const getViolationsByTrip = async (req: Request, res: Response, next: Nex
     next(err);
   }
 };
+
+/**
+ * Get violation statistics for a vessel
+ * GET /violations/stats?vesselId={id}
+ */
+export const getViolationStats = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { vesselId } = req.query;
+    
+    if (!vesselId || typeof vesselId !== 'string') {
+      return res.status(400).json({ 
+        status: 'error',
+        message: 'vesselId query parameter is required' 
+      });
+    }
+    
+    const stats = await violationService.getViolationStats(vesselId);
+    return res.json({ status: 'success', data: stats });
+  } catch (err) {
+    next(err);
+  }
+};

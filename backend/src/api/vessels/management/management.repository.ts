@@ -108,6 +108,8 @@ export function createVesselRepository(tx?: Tx) {
       vesselIds?: string[];
       limit?: number;
       offset?: number;
+      sortBy?: string;
+      sortOrder?: string;
     }) {
       const where: Prisma.VesselWhereInput = {
         deletedAt: null, // Soft delete check
@@ -142,11 +144,18 @@ export function createVesselRepository(tx?: Tx) {
         where.id = { in: filter.vesselIds };
       }
 
+      // Build dynamic orderBy
+      const orderByField = filter?.sortBy || 'createdAt';
+      const orderByDirection = (filter?.sortOrder || 'desc') as 'asc' | 'desc';
+      const orderBy: Prisma.VesselOrderByWithRelationInput = {
+        [orderByField]: orderByDirection,
+      };
+
       return db.vessel.findMany({
         where,
         take: filter?.limit || 20,
         skip: filter?.offset || 0,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         include: {
           owner: {
             select: {

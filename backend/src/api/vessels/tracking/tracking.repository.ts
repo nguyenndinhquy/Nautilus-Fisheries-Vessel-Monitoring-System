@@ -73,6 +73,54 @@ export async function getCurrentPosition(vesselId: string) {
 }
 
 /**
+ * Get all vessels' current positions (latest VMS data for each vessel)
+ */
+export async function getAllCurrentPositions() {
+  // Get all vessels
+  const vessels = await prisma.vessel.findMany({
+    where: {
+      deletedAt: null, // Only active vessels
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  // Get latest VMS data for each vessel
+  const positions = await Promise.all(
+    vessels.map(async (vessel) => {
+      return prisma.vMSData.findFirst({
+        where: {
+          vesselId: vessel.id,
+        },
+        orderBy: {
+          timestamp: 'desc',
+        },
+        include: {
+          vessel: {
+            select: {
+              vesselCode: true,
+              vesselName: true,
+              vesselType: true,
+              status: true,
+            },
+          },
+          trip: {
+            select: {
+              tripCode: true,
+              tripStatus: true,
+            },
+          },
+        },
+      });
+    })
+  );
+
+  // Filter out nulls (vessels with no VMS data)
+  return positions.filter((p) => p !== null);
+}
+
+/**
  * Get vessel track history with time filters and pagination
  */
 export async function getTrackHistory(params: TrackHistoryParams) {

@@ -179,3 +179,33 @@ export async function closeViolation(violationId: string) {
     resolutionNotes: 'Auto-resolved: Vessel returned to allowed zone'
   });
 }
+
+/**
+ * Get violation statistics for a vessel
+ * Used by dashboard to show violation counts
+ */
+export async function getViolationStats(vesselId: string) {
+  const repo = createViolationRepository();
+  
+  // Total violations count
+  const total = await repo.count({ vesselId });
+  
+  // Unresolved violations (not acknowledged)
+  const unresolved = await repo.count({ 
+    vesselId,
+    acknowledged: false 
+  });
+  
+  // Get 5 most recent violations
+  const recent = await repo.findAll({
+    vesselId,
+    limit: 5,
+    offset: 0,
+  });
+  
+  return {
+    total,
+    unresolved,
+    recent,
+  };
+}

@@ -3,9 +3,17 @@ import { CreateVesselBody, UpdateVesselBody, GetVesselQuery } from './management
 import AppError from '../../../core/errors/AppError';
 import { Prisma } from '@prisma/client';
 import { createTripRepository } from '../../trips/planning/planning.repository';
+import { createAuthRepository } from '../../auth/auth.repository.revised';
 
 export const createVessel = async (payload: CreateVesselBody) => {
   const repo = createVesselRepository();
+  const userRepo = createAuthRepository();
+
+  // Check if owner exists
+  const owner = await userRepo.findUserById(payload.ownerId);
+  if (!owner) {
+    throw new AppError(`Không tìm thấy chủ tàu với ID: ${payload.ownerId}`, 400);
+  }
 
   // Check if vessel code exists
   const existingVessel = await repo.findByVesselCode(payload.vesselCode);

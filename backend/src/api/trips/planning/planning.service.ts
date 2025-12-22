@@ -499,6 +499,130 @@ export async function reportReturning(tripId: string, captainId: string) {
 }
 
 /**
+ * Start trip (PATCH /:id/start)
+ * Constraint: Only approved trips can start, and vessel must not have another in_progress trip
+ */
+export async function startTrip(tripId: string, userId: string) {
+  const repo = createTripRepository();
+  const trip = await repo.findById(tripId);
+
+  if (!trip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Constraint: Only approved trips can start
+  if (trip.approvalStatus !== 'approved') {
+    throw new AppError('Chỉ có thể bắt đầu chuyến đi đã được phê duyệt', 400);
+  }
+
+  if (trip.tripStatus !== 'approved') {
+    throw new AppError('Chuyến đi phải ở trạng thái "approved" để bắt đầu', 400);
+  }
+
+  // Validation: Check if vessel is already in another in_progress trip
+  const activeTrip = await prisma.trip.findFirst({
+    where: {
+      vesselId: trip.vesselId,
+      tripStatus: 'in_progress',
+      deletedAt: null,
+      id: { not: tripId }, // Exclude current trip
+    },
+  });
+
+  if (activeTrip) {
+    throw new AppError(
+      `Tàu đang có chuyến đi khác đang diễn ra (${activeTrip.tripCode || activeTrip.id})`,
+      409
+    );
+  }
+
+  // Transaction: Update status + Create audit log
+  const updatedTrip = await prisma.$transaction(async (tx) => {
+    const txRepo = createTripRepository(tx);
+    
+    // Update trip status to in_progress
+    const result = await txRepo.updateStatus(tripId, 'in_progress' as TripStatus);
+
+    // Create audit log for compliance tracking
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: 'start_trip',
+        entityType: 'trip',
+        entityId: tripId,
+        oldValue: { tripStatus: trip.tripStatus },
+        newValue: { tripStatus: 'in_progress' },
+      },
+    });
+
+    return result;
+  });
+
+  return updatedTrip;
+}
+
+/**
+ * Complete trip (PATCH /:id/complete)
+ * Constraint: Only in_progress or returning trips can be completed
+ */
+export async function completeTrip(tripId: string, userId: string) {
+  const repo = createTripRepository();
+  const trip = await repo.findById(tripId);
+
+  if (!trip) {
+    throw new AppError('Không tìm thấy chuyến đi', 404);
+  }
+
+  // Constraint: Only in_progress or returning trips can be completed
+  if (trip.tripStatus !== 'in_progress' && trip.tripStatus !== 'returning') {
+    throw new AppError(
+      'Chỉ có thể hoàn thành chuyến đi đang diễn ra hoặc đang về bến',
+      400
+    );
+  }
+
+  // Transaction: Update status + actualReturnTime + Create audit log
+  const updatedTrip = await prisma.$transaction(async (tx) => {
+    // Update trip status to completed and set actualReturnTime
+    const result = await tx.trip.update({
+      where: { id: tripId },
+      data: {
+        tripStatus: 'completed',
+        actualReturnTime: new Date(), // Set to now
+      },
+      include: {
+        vessel: true,
+        crewAssignments: {
+          include: { crew: true },
+        },
+      },
+    });
+
+    // Create audit log for compliance tracking
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: 'complete_trip',
+        entityType: 'trip',
+        entityId: tripId,
+        oldValue: { 
+          tripStatus: trip.tripStatus,
+          actualReturnTime: trip.actualReturnTime,
+        },
+        newValue: { 
+          tripStatus: 'completed',
+          actualReturnTime: new Date(),
+        },
+      },
+    });
+
+    return result;
+  });
+
+  return updatedTrip;
+}
+
+/**
  * Helper: Check if user has access to trip
  */
 export async function checkTripAccess(tripId: string, userId: string, userRole: string): Promise<boolean> {

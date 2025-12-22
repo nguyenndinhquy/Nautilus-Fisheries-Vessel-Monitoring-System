@@ -18,6 +18,7 @@ import geofenceRoutes from './api/geofence/geofence.route';
 import violationRoutes from './api/violations/violation.route';
 import syncRoutes from './api/sync/sync.route';
 import complianceRoutes from './api/reports/compliance.route';
+import reportsRoutes from './api/reports/reports.route';
 import dashboardRoutes from './api/dashboard/dashboard.route';
 import speciesRoutes from './api/master-data/species/species.route';
 import * as violationController from './api/violations/violation.controller';
@@ -31,8 +32,10 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-// Serve static files from uploads directory
-app.use('/uploads', express.static('uploads'));
+import path from 'path';
+
+// Serve static files from uploads directory (Absolute path for safety)
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 // rate limit cơ bản cho toàn bộ API
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 100 });
 app.use('/api', apiLimiter);
@@ -58,6 +61,7 @@ app.use('/api/geofence', geofenceRoutes);
 app.use('/api/violations', violationRoutes);
 app.use('/api/sync', syncRoutes);
 app.use('/api/reports/compliance', complianceRoutes);
+app.use('/api/reports', reportsRoutes); // Reports analytics (catch-by-species, etc.)
 app.use('/api/species', speciesRoutes); // Master data for species dropdown
 
 // Nested routes for vessel and trip violations

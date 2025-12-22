@@ -75,7 +75,7 @@ export async function createFishingLog(data: CreateFishingLogBody, createdBy: st
     depthMeters: data.depthMeters,
     waterTemperatureC: data.waterTemperatureC,
     photoUrl: data.photoUrl,
-    notes: data.notes,
+    notes: data.notes || undefined,
     clientTimestamp: data.clientTimestamp ? new Date(data.clientTimestamp) : undefined,
     createdBy,
   });
@@ -165,7 +165,7 @@ export async function updateFishingLog(id: string, data: UpdateFishingLogBody, u
   if (data.depthMeters !== undefined) updateData.depthMeters = data.depthMeters;
   if (data.waterTemperatureC !== undefined) updateData.waterTemperatureC = data.waterTemperatureC;
   if (data.photoUrl !== undefined) updateData.photoUrl = data.photoUrl;
-  if (data.notes !== undefined) updateData.notes = data.notes;
+  if (data.notes !== undefined) updateData.notes = data.notes || undefined;
 
   const updatedLog = await repo.update(id, updateData);
   return updatedLog;

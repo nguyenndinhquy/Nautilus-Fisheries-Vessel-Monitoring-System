@@ -259,3 +259,33 @@ export const reportReturning = async (req: Request, res: Response, next: NextFun
     next(err);
   }
 };
+
+/**
+ * Start trip (FL2 - Captain)
+ * PATCH /trips/planning/:id/start
+ */
+export const startTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.userId!;
+    const trip = await tripService.startTrip(id, userId);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Complete trip (FL2 - Captain)
+ * PATCH /trips/planning/:id/complete
+ */
+export const completeTrip = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.userId!;
+    const trip = await tripService.completeTrip(id, userId);
+    return res.json({ status: 'success', data: trip });
+  } catch (err) {
+    next(err);
+  }
+};

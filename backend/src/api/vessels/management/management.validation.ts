@@ -35,6 +35,8 @@ const getVesselQuerySchema = z.object({
   status: vesselStatusSchema.optional(),
   limit: z.coerce.number().min(1).max(100).optional().default(20),
   offset: z.coerce.number().min(0).optional().default(0),
+  sortBy: z.enum(['vesselCode', 'vesselName', 'createdAt', 'status']).optional().default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
 export const createVesselSchema = requestSchema(createVesselBodySchema);

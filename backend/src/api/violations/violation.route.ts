@@ -38,4 +38,11 @@ router.patch(
   violationController.acknowledgeViolation,
 );
 
+// GET /violations/stats - Get violation statistics for a vessel
+// Allowed: All authenticated users (stats filtered by vessel access)
+router.get(
+  '/stats',
+  violationController.getViolationStats,
+);
+
 export default router;
