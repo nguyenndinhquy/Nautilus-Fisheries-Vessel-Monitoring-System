@@ -9,12 +9,11 @@
 
 Dự án được chia thành các module độc lập để tối ưu hóa khả năng mở rộng và bảo trì. Chọn module bạn muốn khám phá:
 
-| Module             | Chức năng chính                             | Công nghệ              | Link                                                                 |
-| :----------------- | :------------------------------------------ | :--------------------- | :------------------------------------------------------------------- |
-| **⚙️ Backend**     | RESTful API, Xử lý dữ liệu VMS, Auth, GIS   | Node.js, PostGIS       | [Explore →](https://github.com/your-username/nautilus-backend)       |
-| **📱 Mobile App**  | Giám sát tàu cho ngư dân, Cảnh báo vùng cấm | Flutter / React Native | [Explore →](https://github.com/your-username/nautilus-client-mobile) |
-| **🖥 Dashboard**   | Web quản trị, Thống kê, Quản lý đội tàu     | React / Vue            | [Explore →](https://github.com/your-username/nautilus-dashboard)     |
-| **🛰 VMS Virtual** | Mô phỏng thiết bị VMS, Test luồng dữ liệu   | Python / Go            | [Explore →](https://github.com/your-username/nautilus-vms-virtual)   |
+| Module            | Chức năng chính                             | Công nghệ              | Link                                                         |
+| :---------------- | :------------------------------------------ | :--------------------- | :----------------------------------------------------------- |
+| **⚙️ Backend**    | RESTful API, Xử lý dữ liệu VMS, Auth, GIS   | Node.js, PostGIS       | [Explore →](https://github.com/nguyenndinhquy/fvmms-backend) |
+| **📱 Mobile App** | Giám sát tàu cho ngư dân, Cảnh báo vùng cấm | Flutter / React Native | [Explore →](https://github.com/nguyenndinhquy/fvmms-mobile)  |
+| **🖥 Dashboard**  | Web quản trị, Thống kê, Quản lý đội tàu     | React / Vue            | [Explore →](https://github.com/nguyenndinhquy/fvmms-desktop) |
 
 ---
 
@@ -66,11 +65,12 @@ graph TD
 
 ## 🛠 Core Tech Stack
 
-- **GIS**: PostGIS, Leaflet/Mapbox.
+- **GIS**: PostGIS.
 - **Backend**: Node.js/FastAPI.
-- **Frontend**: Modern Web & Mobile frameworks.
+- **Frontend**: Modern Desktop Application & Flutter.
 - **DevOps**: Docker, Github Actions.
+- **Database**: PostgreSQL với PostGIS extension.
 
 ---
 
-Vietnam Fisheries Vessel Monitoring Project - 2024
+Vietnam Fisheries Vessel Monitoring Project - 2025
