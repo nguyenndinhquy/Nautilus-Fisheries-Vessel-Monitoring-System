@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripManagementView">
+    
+    <Grid RowDefinitions="Auto,*" Margin="20">
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,20">
+            <TextBlock Text="Quản lý chuyến đi" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="{Binding FilteredTrips.Count, StringFormat='Tổng số: {0} chuyến đi'}" 
+                       FontSize="14" Foreground="#0066CC"/>
+        </StackPanel>
+
+        <!-- Trip List -->
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding FilteredTrips}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="#E0E0E0" BorderThickness="1" 
+                                CornerRadius="4" Padding="15" Margin="0,0,0,10"
+                                Background="White">
+                            <Grid ColumnDefinitions="200,150,150,*,100">
+                                <!-- Trip Code & Vessel -->
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="{Binding TripCode}" FontWeight="Bold" FontSize="14"/>
+                                    <TextBlock Text="{Binding VesselName}" FontSize="12" Foreground="#666"/>
+                                </StackPanel>
+                                
+                                <!-- Captain -->
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Thuyền trưởng" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding CaptainName}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Departure Date -->
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="Ngày xuất bến" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding DepartureDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Expected Return -->
+                                <StackPanel Grid.Column="3" Spacing="4">
+                                    <TextBlock Text="Dự kiến về" FontSize="11" Foreground="#999"/>
+                                    <TextBlock Text="{Binding ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontSize="12"/>
+                                </StackPanel>
+                                
+                                <!-- Status -->
+                                <Border Grid.Column="4" CornerRadius="12" Padding="12,6" 
+                                        Background="#4CAF50" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Status}" FontSize="11" 
+                                               FontWeight="SemiBold" Foreground="White"
+                                               HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

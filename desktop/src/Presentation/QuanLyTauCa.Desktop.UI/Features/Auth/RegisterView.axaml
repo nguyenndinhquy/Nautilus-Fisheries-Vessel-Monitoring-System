@@ -1,0 +1,449 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:auth="clr-namespace:QuanLyTauCa.Desktop.UI.Features.Auth"
+             xmlns:dtos="clr-namespace:QuanLyTauCa.Application.DTOs;assembly=QuanLyTauCa.Application"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Auth.RegisterView"
+             x:DataType="auth:RegisterViewModel"
+             x:CompileBindings="True">
+    
+    <UserControl.Resources>
+        <auth:PasswordStrengthTextConverter x:Key="PasswordStrengthTextConverter"/>
+    </UserControl.Resources>
+    
+    <UserControl.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="15,12"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="#F8F9FA"/>
+            <Setter Property="BorderBrush" Value="#DEE2E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        
+        <Style Selector="ComboBox">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="15,12"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="#F8F9FA"/>
+            <Setter Property="BorderBrush" Value="#DEE2E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        
+        <Style Selector="TextBox:focus, ComboBox:focus">
+            <Setter Property="BorderBrush" Value="#00A8E8"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#00A8E8"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.primary:pointerover">
+            <Setter Property="Background" Value="#0288D1"/>
+        </Style>
+
+        <Style Selector="Button.primary:disabled">
+            <Setter Property="Background" Value="#E0E0E0"/>
+            <Setter Property="Foreground" Value="#9E9E9E"/>
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#6C757D"/>
+            <Setter Property="BorderBrush" Value="#DEE2E6"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.secondary:pointerover">
+            <Setter Property="Background" Value="#F8F9FA"/>
+            <Setter Property="BorderBrush" Value="#00A8E8"/>
+            <Setter Property="Foreground" Value="#00A8E8"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="40*"/>
+            <ColumnDefinition Width="60*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Panel - Branding -->
+        <Border Grid.Column="0">
+            <Border.Background>
+                <SolidColorBrush Color="{DynamicResource PaletteBlue600}"/>
+            </Border.Background>
+
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="35">
+                <!-- Icon -->
+                <Border Background="White" 
+                        Width="130" 
+                        Height="130" 
+                        CornerRadius="65" 
+                        BoxShadow="0 10 30 0 #30000000">
+                    <Viewbox Width="70" Height="70" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Path Fill="#00A8E8" 
+                              Data="M12,15C7.58,15 4,16.79 4,19V21H20V19C20,16.79 16.42,15 12,15M8,9A4,4 0 0,0 12,13A4,4 0 0,0 16,9M11.5,2C11.2,2 11,2.21 11,2.5V5.5H10V3C10,3 7.75,3.86 7.75,6.75C7.75,6.75 7,6.89 7,8H17C16.95,6.89 16.25,6.75 16.25,6.75C16.25,3.86 14,3 14,3V5.5H13V2.5C13,2.21 12.81,2 12.5,2H11.5Z"
+                              Stretch="Uniform"/>
+                    </Viewbox>
+                </Border>
+
+                <!-- Title -->
+                <StackPanel Spacing="15" MaxWidth="380" HorizontalAlignment="Center">
+                    <TextBlock Text="ĐĂNG KÝ TÀI KHOẢN" 
+                               FontSize="30" 
+                               FontWeight="Bold" 
+                               Foreground="White" 
+                               TextAlignment="Center"/>
+                    <TextBlock Text="Hệ thống Giám sát và Quản lý Tàu cá Việt Nam (FVMMS)" 
+                               FontSize="15" 
+                               Foreground="White" 
+                               Opacity="0.95" 
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               LineHeight="24"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Right Panel - Registration Form -->
+        <ScrollViewer Grid.Column="1" 
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Border Background="White" Padding="70,50">
+                <StackPanel MaxWidth="500" Spacing="24">
+                    
+                    <!-- Header -->
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Tạo tài khoản mới" 
+                                   FontSize="28" 
+                                   FontWeight="Bold" 
+                                   Foreground="#212529"/>
+                        <TextBlock Text="Điền đầy đủ thông tin để đăng ký sử dụng hệ thống" 
+                                   FontSize="14" 
+                                   Foreground="#6C757D"/>
+                    </StackPanel>
+
+                    <!-- Username -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Tên đăng nhập *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox x:Name="UsernameTextBox"
+                                 Text="{Binding Username, Mode=TwoWay}"
+                                 Watermark="Nhập tên đăng nhập..."
+                                 KeyDown="UsernameTextBox_OnKeyDown"/>
+                        <TextBlock Text="{Binding UsernameError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding UsernameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Password -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Mật khẩu *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <Border BorderBrush="#DEE2E6"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Background="{DynamicResource BgSecondary}">
+                            <Border.Styles>
+                                <Style Selector="Border:pointerover">
+                                    <Setter Property="BorderBrush" Value="#00A8E8"/>
+                                    <Setter Property="BorderThickness" Value="2"/>
+                                </Style>
+                            </Border.Styles>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="PasswordTextBox"
+                                         Grid.Column="0"
+                                         Text="{Binding Password, Mode=TwoWay}"
+                                         PasswordChar="{Binding PasswordChar}"
+                                         Watermark="Nhập mật khẩu (tối thiểu 8 ký tự)..."
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="15,12"
+                                         FontSize="14"
+                                         KeyDown="PasswordTextBox_OnKeyDown"/>
+                                <ToggleButton Grid.Column="1"
+                                              Width="44"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              Focusable="False"
+                                              Cursor="Hand"
+                                              IsChecked="{Binding IsPasswordVisible, Mode=TwoWay}">
+                                    <ToggleButton.Styles>
+                                        <Style Selector="ToggleButton:pointerover">
+                                            <Setter Property="Background" Value="#ECEFF4"/>
+                                        </Style>
+                                        <Style Selector="ToggleButton:checked Path#RegisterPasswordEye">
+                                            <Setter Property="Data" Value="M2,5.27L3.28,4L20,20.72L18.73,22L15.73,19.04C14.53,19.35 13.29,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.64,10.37 2.61,8.92 3.81,7.73L2,5.27M12,7A5,5 0 0,1 17,12C17,12.5 16.92,12.96 16.78,13.39L14.69,11.3C14.5,10.55 14.18,9.86 13.73,9.27L12,7.54M12,4.5C17,4.5 21.27,7.61 23,12C22.32,13.69 21.28,15.19 19.95,16.37L18.54,14.96C19.25,14.22 19.87,13.36 20.36,12.42C18.82,9.32 15.59,7.11 12,7.11C10.69,7.11 9.43,7.37 8.29,7.84L5.82,5.37C7.42,4.65 9.17,4.5 12,4.5Z"/>
+                                        </Style>
+                                    </ToggleButton.Styles>
+                                    <Path x:Name="RegisterPasswordEye"
+                                          Fill="#868E96"
+                                          Width="20"
+                                          Height="20"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>
+                                </ToggleButton>
+                            </Grid>
+                        </Border>
+                        
+                        <!-- Password Strength Indicator -->
+                        <StackPanel Spacing="6" IsVisible="{Binding Password, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="5,2,0,0">
+                            <TextBlock Text="{Binding PasswordStrength, Converter={StaticResource PasswordStrengthTextConverter}}" 
+                                       FontSize="11" 
+                                       Foreground="#6C757D"/>
+                        </StackPanel>
+                        
+                        <TextBlock Text="{Binding PasswordError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Confirm Password -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Xác nhận mật khẩu *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <Border BorderBrush="#DEE2E6"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Background="{DynamicResource BgSecondary}">
+                            <Border.Styles>
+                                <Style Selector="Border:pointerover">
+                                    <Setter Property="BorderBrush" Value="#00A8E8"/>
+                                    <Setter Property="BorderThickness" Value="2"/>
+                                </Style>
+                            </Border.Styles>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ConfirmPasswordTextBox"
+                                         Grid.Column="0"
+                                         Text="{Binding ConfirmPassword, Mode=TwoWay}"
+                                         PasswordChar="{Binding ConfirmPasswordChar}"
+                                         Watermark="Nhập lại mật khẩu..."
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="15,12"
+                                         FontSize="14"
+                                         KeyDown="ConfirmPasswordTextBox_OnKeyDown"/>
+                                <ToggleButton Grid.Column="1"
+                                              Width="44"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              Focusable="False"
+                                              Cursor="Hand"
+                                              IsChecked="{Binding IsConfirmPasswordVisible, Mode=TwoWay}">
+                                    <ToggleButton.Styles>
+                                        <Style Selector="ToggleButton:pointerover">
+                                            <Setter Property="Background" Value="#ECEFF4"/>
+                                        </Style>
+                                        <Style Selector="ToggleButton:checked Path#RegisterConfirmEye">
+                                            <Setter Property="Data" Value="M2,5.27L3.28,4L20,20.72L18.73,22L15.73,19.04C14.53,19.35 13.29,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.64,10.37 2.61,8.92 3.81,7.73L2,5.27M12,7A5,5 0 0,1 17,12C17,12.5 16.92,12.96 16.78,13.39L14.69,11.3C14.5,10.55 14.18,9.86 13.73,9.27L12,7.54M12,4.5C17,4.5 21.27,7.61 23,12C22.32,13.69 21.28,15.19 19.95,16.37L18.54,14.96C19.25,14.22 19.87,13.36 20.36,12.42C18.82,9.32 15.59,7.11 12,7.11C10.69,7.11 9.43,7.37 8.29,7.84L5.82,5.37C7.42,4.65 9.17,4.5 12,4.5Z"/>
+                                        </Style>
+                                    </ToggleButton.Styles>
+                                    <Path x:Name="RegisterConfirmEye"
+                                          Fill="#868E96"
+                                          Width="20"
+                                          Height="20"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/>
+                                </ToggleButton>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding ConfirmPasswordError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Email -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Email *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox x:Name="EmailTextBox"
+                                 Text="{Binding Email, Mode=TwoWay}"
+                                 Watermark="example@email.com"
+                                 KeyDown="EmailTextBox_OnKeyDown"/>
+                        <TextBlock Text="{Binding EmailError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Phone -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Số điện thoại *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox x:Name="PhoneTextBox"
+                                 Text="{Binding Phone, Mode=TwoWay}"
+                                 Watermark="Nhập số điện thoại..."
+                                 KeyDown="PhoneTextBox_OnKeyDown"/>
+                        <TextBlock Text="{Binding PhoneError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Full Name -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Họ và tên *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox x:Name="FullNameTextBox"
+                                 Text="{Binding FullName, Mode=TwoWay}"
+                                 Watermark="Nhập họ và tên đầy đủ..."
+                                 KeyDown="FullNameTextBox_OnKeyDown"/>
+                        <TextBlock Text="{Binding FullNameError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding FullNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Role Selection -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Vai trò *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <ComboBox x:Name="RoleComboBox"
+                                  ItemsSource="{Binding Roles}"
+                                  SelectedItem="{Binding SelectedRole, Mode=TwoWay}"
+                                  PlaceholderText="Chọn vai trò..."
+                                  KeyDown="RoleComboBox_OnKeyDown">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate DataType="dtos:UserRoleDto">
+                                    <StackPanel Spacing="4" Margin="5">
+                                        <TextBlock Text="{Binding Label}" 
+                                                   FontWeight="SemiBold" 
+                                                   FontSize="14"/>
+                                        <TextBlock Text="{Binding Description}" 
+                                                   FontSize="12" 
+                                                   Foreground="#6C757D" 
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding RoleError}"
+                                   Foreground="#EF5350"
+                                   FontSize="12"
+                                   IsVisible="{Binding RoleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Margin="5,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Error Message -->
+                    <Border Background="{DynamicResource BgAlertError}"
+                            BorderBrush="#EF5350"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15,12"
+                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Path Fill="#D32F2F"
+                                  Width="20" Height="20"
+                                  VerticalAlignment="Top"
+                                  Margin="0,2,0,0"
+                                  Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
+                            <TextBlock Text="{Binding ErrorMessage}"
+                                       Foreground="#C62828"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="440"
+                                       LineHeight="20"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Success Message -->
+                    <Border Background="{DynamicResource BgAlertSuccess}"
+                            BorderBrush="#4CAF50"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15,12"
+                            IsVisible="{Binding SuccessMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Path Fill="#2E7D32"
+                                  Width="20" Height="20"
+                                  VerticalAlignment="Top"
+                                  Margin="0,2,0,0"
+                                  Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,16.5L18,9.5L16.59,8.09L11,13.67L7.91,10.59L6.5,12L11,16.5Z"/>
+                            <TextBlock Text="{Binding SuccessMessage}"
+                                       Foreground="#2E7D32"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="440"
+                                       LineHeight="20"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Action Buttons -->
+                    <Grid ColumnDefinitions="*,15,*" Margin="0,10,0,0">
+                        <!-- Back to Login Button -->
+                        <Button Grid.Column="0"
+                                Classes="secondary"
+                                Command="{Binding BackToLoginCommand}"
+                                IsEnabled="{Binding !IsLoading}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Fill="#6C757D"
+                                      Width="16" Height="16"
+                                      VerticalAlignment="Center"
+                                      Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/>
+                                <TextBlock Text="Trở về trang trước" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Register Button -->
+                        <Button Grid.Column="2"
+                                Classes="primary"
+                                Command="{Binding RegisterCommand}"
+                                IsEnabled="{Binding !IsLoading}">
+                            <TextBlock Text="ĐĂNG KÝ" VerticalAlignment="Center"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

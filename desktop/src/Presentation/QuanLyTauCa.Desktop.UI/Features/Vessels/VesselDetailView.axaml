@@ -1,0 +1,306 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Vessels"
+             xmlns:conv="using:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Vessels.VesselDetailView"
+             x:DataType="vm:VesselDetailViewModel">
+
+    <UserControl.Resources>
+        <conv:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmptyConverter"/>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+        
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,24">
+            <Button Command="{Binding CancelCommand}" 
+                    Background="Transparent" 
+                    BorderThickness="0"
+                    Margin="0,0,16,0"
+                    ToolTip.Tip="Quay lại">
+                <PathIcon Data="{StaticResource arrow_left_regular}" 
+                           Foreground="{DynamicResource TextPrimary}"/>
+            </Button>
+            
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{Binding PageTitle}" 
+                           FontSize="24" 
+                           FontWeight="Bold" 
+                           Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Nhập đầy đủ thông tin pháp lý và kỹ thuật của tàu cá" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Form Content -->
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="24" MaxWidth="900">
+                
+                <!-- Error Message -->
+                <Border Background="{DynamicResource BgAlertError}" 
+                        CornerRadius="6" 
+                        Padding="16"
+                        IsVisible="{Binding ErrorMessage, Converter={StaticResource StringIsNullOrEmptyConverter}, ConverterParameter=Invert}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <PathIcon Data="{StaticResource error_circle_regular}" 
+                                  Foreground="{DynamicResource StatusError}" 
+                                  Width="20" Height="20"/>
+                        <TextBlock Text="{Binding ErrorMessage}" 
+                                   Foreground="{DynamicResource StatusError}" 
+                                   FontWeight="Medium"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 1: Định danh Tàu (Identity) -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        BorderBrush="{DynamicResource BorderPrimary}" 
+                        BorderThickness="1" 
+                        Padding="24">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="📄 Định danh Tàu" 
+                                   FontWeight="Bold" 
+                                   FontSize="18" 
+                                   Foreground="{DynamicResource TextPrimary}"/>
+
+                        <!-- Vessel Code -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Mã tàu *" 
+                                       FontWeight="Medium" 
+                                       Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBox Text="{Binding VesselCode}"
+                                     Watermark="VD: KG-91234-TS"
+                                     IsEnabled="{Binding !IsEditMode}"
+                                     Classes.error="{Binding VesselCodeError, Converter={StaticResource StringIsNullOrEmptyConverter}, ConverterParameter=Invert}"/>
+                            <TextBlock Text="{Binding VesselCodeError}" 
+                                       Foreground="{DynamicResource StatusError}" 
+                                       FontSize="12"
+                                       IsVisible="{Binding VesselCodeError, Converter={StaticResource StringIsNullOrEmptyConverter}, ConverterParameter=Invert}"/>
+                        </StackPanel>
+
+                        <!-- Vessel Name -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Tên tàu" FontWeight="Medium"/>
+                            <TextBox Text="{Binding VesselName}"
+                                     Watermark="VD: Biển Đông 01"
+                                     IsEnabled="{Binding CanManageVessels}"/>
+                        </StackPanel>
+
+                        <!-- Registration Port -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Cảng đăng ký" FontWeight="Medium"/>
+                            <TextBox Text="{Binding RegistrationPort}"
+                                     Watermark="VD: Rạch Giá, Phú Quốc"
+                                     IsEnabled="{Binding CanManageVessels}"/>
+                        </StackPanel>
+
+                        <!-- IMO Number -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Số hiệu IMO" FontWeight="Medium"/>
+                            <TextBox Text="{Binding ImoNumber}"
+                                     Watermark="IMO Number (optional)"
+                                     IsEnabled="{Binding CanManageVessels}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 2: Thông số Kỹ thuật (Technical Specs) -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        BorderBrush="{DynamicResource BorderPrimary}" 
+                        BorderThickness="1" 
+                        Padding="24">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="⚙️ Thông số Kỹ thuật" 
+                                   FontWeight="Bold" 
+                                   FontSize="18"/>
+
+                        <Grid ColumnDefinitions="1*,1*" RowDefinitions="Auto,Auto,Auto" 
+                              ColumnSpacing="16" RowSpacing="20">
+                            
+                            <!-- Vessel Type -->
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="8">
+                                <TextBlock Text="Loại tàu" FontWeight="Medium"/>
+                                <ComboBox ItemsSource="{Binding VesselTypes}"
+                                          SelectedItem="{Binding VesselType}"
+                                          PlaceholderText="Chọn loại tàu"
+                                          IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+
+                            <!-- Length -->
+                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Chiều dài (m)" FontWeight="Medium"/>
+                                <NumericUpDown Value="{Binding LengthMeters}"
+                                               Minimum="0"
+                                               Increment="0.1"
+                                               FormatString="0.0"
+                                               Watermark="24.5"
+                                               IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+
+                            <!-- Gross Tonnage -->
+                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="8">
+                                <TextBlock Text="Trọng tải (tấn)" FontWeight="Medium"/>
+                                <NumericUpDown Value="{Binding GrossTonnage}"
+                                               Minimum="0"
+                                               Increment="0.1"
+                                               FormatString="0.0"
+                                               Watermark="15.5"
+                                               IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+
+                            <!-- Engine Power -->
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Công suất máy (HP)" FontWeight="Medium"/>
+                                <NumericUpDown Value="{Binding EnginePowerHp}"
+                                               Minimum="0"
+                                               Increment="10"
+                                               FormatString="0"
+                                               Watermark="450"
+                                               IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+
+                            <!-- Build Year -->
+                            <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
+                                <TextBlock Text="Năm đóng" FontWeight="Medium"/>
+                                <NumericUpDown Value="{Binding BuildYear}"
+                                               Minimum="1900"
+                                               Maximum="{Binding CurrentYear}"
+                                               Increment="1"
+                                               FormatString="0"
+                                               Watermark="2018"
+                                               IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+
+                            <!-- Status -->
+                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Trạng thái" FontWeight="Medium"/>
+                                <ComboBox ItemsSource="{Binding VesselStatuses}"
+                                          SelectedItem="{Binding Status}"
+                                          IsEnabled="{Binding CanManageVessels}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 3: Chủ sở hữu (Owner Assignment) -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        BorderBrush="{DynamicResource BorderPrimary}" 
+                        BorderThickness="1" 
+                        Padding="24">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="👤 Chủ sở hữu" 
+                                   FontWeight="Bold" 
+                                   FontSize="18"/>
+
+                         <StackPanel Spacing="8">
+                            <TextBlock Text="Chọn chủ tàu *" FontWeight="Medium"/>
+                            <ComboBox ItemsSource="{Binding FleetOwners}"
+                                      SelectedItem="{Binding SelectedOwner}"
+                                      PlaceholderText="Tìm kiếm theo tên hoặc SĐT..."
+                                      Classes.error="{Binding OwnerError, Converter={StaticResource StringIsNullOrEmptyConverter}, ConverterParameter=Invert}"
+                                      IsEnabled="{Binding CanManageVessels}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding FullName}" FontWeight="Medium"/>
+                                            <TextBlock Text="{Binding Phone}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding OwnerError}" 
+                                       Foreground="{DynamicResource StatusError}" 
+                                       FontSize="12"
+                                       IsVisible="{Binding OwnerError, Converter={StaticResource StringIsNullOrEmptyConverter}, ConverterParameter=Invert}"/>
+                        </StackPanel>
+
+                        <!-- Owner Info Display -->
+                        <Border Background="#F5F5F5" 
+                                CornerRadius="6" 
+                                Padding="16"
+                                IsVisible="{Binding HasSelectedOwner}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Thông tin chủ tàu đã chọn:" 
+                                           FontSize="12" 
+                                           Foreground="{DynamicResource TextSecondary}"/>
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="12">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Họ tên:" FontWeight="Medium"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedOwner.FullName}"/>
+                                    
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="SĐT:" FontWeight="Medium"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedOwner.Phone}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 4: Thiết bị Giám sát VMS (VMS Device) -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        BorderBrush="{DynamicResource BorderPrimary}" 
+                        BorderThickness="1" 
+                        Padding="24">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="📡 Thiết bị Giám sát VMS" 
+                                   FontWeight="Bold" 
+                                   FontSize="18"/>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Mã thiết bị VMS" FontWeight="Medium"/>
+                            <TextBox Text="{Binding VmsDeviceId}"
+                                     Watermark="VD: VMS-8888"
+                                     IsEnabled="{Binding CanManageVessels}"/>
+                            <TextBlock Text="Mã thiết bị VMS dùng để map dữ liệu GPS theo dõi tàu" 
+                                       FontSize="12" 
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer Actions -->
+        <Border Grid.Row="2" 
+                Background="White" 
+                BorderBrush="{DynamicResource BorderPrimary}" 
+                BorderThickness="0,1,0,0" 
+                Padding="0,16,0,0"
+                Margin="0,24,0,0">
+            <StackPanel Orientation="Horizontal" 
+                        HorizontalAlignment="Right" 
+                        Spacing="12">
+                <Button Command="{Binding CancelCommand}"
+                        Content="Hủy"
+                        Classes="Outline"
+                        Padding="24,10"/>
+                
+                <Button Command="{Binding SaveCommand}"
+                        IsEnabled="{Binding !IsSaving}"
+                        IsVisible="{Binding CanManageVessels}"
+                        Background="{DynamicResource PrimaryBlue}"
+                        Foreground="White"
+                        CornerRadius="6"
+                        Padding="24,10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource save_regular}" 
+                                  Width="16" Height="16"
+                                  IsVisible="{Binding !IsSaving}"/>
+                        <TextBlock Text="⏳" Width="16" Height="16" IsVisible="{Binding IsSaving}"/>
+                        <TextBlock Text="{Binding SaveButtonText}" 
+                                   FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>

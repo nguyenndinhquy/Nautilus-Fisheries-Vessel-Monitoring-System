@@ -1,0 +1,227 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Home"
+             xmlns:controls="using:QuanLyTauCa.Desktop.UI.Common.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Home.HomeView"
+             x:DataType="vm:HomeViewModel">
+    
+    <ScrollViewer>
+        <StackPanel Margin="32" Spacing="24">
+            
+            <!-- Header -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Dashboard"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimary}"/>
+            </StackPanel>
+
+            <!-- KPI Cards Section -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="Tổng quan (KPIs)"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}"/>
+                
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <!-- Tàu đang hoạt động -->
+                    <controls:KpiCard Grid.Column="0"
+                                    Title="Tàu đang hoạt động"
+                                    Value="{Binding OnlineVesselsCount}"
+                                    TrendText="{Binding OnlineVesselsTrend}"
+                                    TrendColor="{DynamicResource StatusSuccess}"
+                                    SubText="Đang có tín hiệu"
+                                    IconData="M20,21c-1.39,0 -2.78,-0.47 -4,-1.32c-2.44,1.71 -5.56,1.71 -8,0C6.78,20.53 5.39,21 4,21H2v2h2c1.38,0 2.74,-0.35 4,-0.99c2.52,1.29 5.48,1.29 8,0c1.26,0.65 2.62,0.99 4,0.99h2v-2H20z M3.95,19H4c1.6,0 3.02,-0.88 4,-2c0.98,1.12 2.4,2 4,2s3.02,-0.88 4,-2c0.98,1.12 2.4,2 4,2h0.05l1.89,-6.68c0.08,-0.26 0.06,-0.54 -0.06,-0.78s-0.34,-0.42 -0.6,-0.5L20,10.62V6c0,-1.1 -0.9,-2 -2,-2h-3V1H9v3H6C4.9,4 4,4.9 4,6v4.62l-1.29,0.42c-0.26,0.08 -0.48,0.26 -0.6,0.5s-0.15,0.52 -0.06,0.78L3.95,19z M6,6h12v3.97L12,8L6,9.97V6z"
+                                    IconColor="White"
+                                    IconBackground="{DynamicResource StatusSuccess}"/>
+                    
+                    <!-- Tàu mất kết nối VMS -->
+                    <controls:KpiCard Grid.Column="1"
+                                    Title="Tàu mất kết nối VMS"
+                                    Value="{Binding OfflineVesselsCount}"
+                                    TrendText="{Binding OfflineVesselsTrend}"
+                                    TrendColor="{DynamicResource StatusWarning}"
+                                    SubText="Cần kiểm tra"
+                                    IconData="M20,21c-1.39,0 -2.78,-0.47 -4,-1.32c-2.44,1.71 -5.56,1.71 -8,0C6.78,20.53 5.39,21 4,21H2v2h2c1.38,0 2.74,-0.35 4,-0.99c2.52,1.29 5.48,1.29 8,0c1.26,0.65 2.62,0.99 4,0.99h2v-2H20z M3.95,19H4c1.6,0 3.02,-0.88 4,-2c0.98,1.12 2.4,2 4,2s3.02,-0.88 4,-2c0.98,1.12 2.4,2 4,2h0.05l1.89,-6.68c0.08,-0.26 0.06,-0.54 -0.06,-0.78s-0.34,-0.42 -0.6,-0.5L20,10.62V6c0,-1.1 -0.9,-2 -2,-2h-3V1H9v3H6C4.9,4 4,4.9 4,6v4.62l-1.29,0.42c-0.26,0.08 -0.48,0.26 -0.6,0.5s-0.15,0.52 -0.06,0.78L3.95,19z M6,6h12v3.97L12,8L6,9.97V6z"
+                                    IconColor="White"
+                                    IconBackground="{DynamicResource StatusWarning}"/>
+                    
+                    <!-- Cảnh báo Vi phạm mới -->
+                    <controls:KpiCard Grid.Column="2"
+                                    Title="Cảnh báo Vi phạm mới"
+                                    Value="{Binding NewViolationsCount}"
+                                    TrendText="{Binding NewViolationsTrend}"
+                                    TrendColor="{DynamicResource StatusError}"
+                                    SubText="Chưa xử lý"
+                                    IconData="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"
+                                    IconColor="White"
+                                    IconBackground="{DynamicResource StatusError}"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Task Queues Section -->
+            <StackPanel Spacing="16">
+                <TextBlock Text="Hàng chờ xử lý"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}"/>
+                
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <!-- Yêu cầu Phê duyệt -->
+                    <controls:TaskQueueCard Grid.Column="0"
+                                          Title="Yêu cầu Phê duyệt"
+                                          Description="Xuất bến, nhập bến, giấy tờ chờ duyệt"
+                                          Count="{Binding PendingApprovalsCount}"
+                                          CountBackground="{DynamicResource PrimaryBlue}">
+                        <controls:TaskQueueCard.CardContent>
+                            <StackPanel Spacing="8">
+                                <Button Command="{Binding NavigateToApprovalsCommand}"
+                                        HorizontalAlignment="Stretch"
+                                        Background="{DynamicResource BgHover}"
+                                        Foreground="{DynamicResource TextPrimary}"
+                                        BorderThickness="0"
+                                        CornerRadius="6"
+                                        Padding="12,8"
+                                        Cursor="Hand">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="🗋️" FontSize="16" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Xem danh sách yêu cầu"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </controls:TaskQueueCard.CardContent>
+                    </controls:TaskQueueCard>
+                    
+                    <!-- Cảnh báo Chưa xem -->
+                    <controls:TaskQueueCard Grid.Column="1"
+                                          Title="Cảnh báo Vi phạm"
+                                          Description="SOS, vượt ranh giới chưa xác nhận"
+                                          Count="{Binding UnreadAlertsCount}"
+                                          CountBackground="{DynamicResource StatusError}">
+                        <controls:TaskQueueCard.CardContent>
+                            <StackPanel Spacing="8">
+                                <Button Command="{Binding NavigateToAlertsCommand}"
+                                        HorizontalAlignment="Stretch"
+                                        Background="{DynamicResource BgHover}"
+                                        Foreground="{DynamicResource TextPrimary}"
+                                        BorderThickness="0"
+                                        CornerRadius="6"
+                                        Padding="12,8"
+                                        Cursor="Hand">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="❗" FontSize="16"/>
+                                        <TextBlock Text="Xem cảnh báo"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </controls:TaskQueueCard.CardContent>
+                    </controls:TaskQueueCard>
+                </Grid>
+            </StackPanel>
+
+            <!-- Quick Actions -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="Truy cập Nhanh"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}"/>
+                
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                    <Button Grid.Column="0"
+                            Command="{Binding NavigateToMonitoringCommand}"
+                            Background="White"
+                            BorderBrush="{DynamicResource BorderPrimary}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Cursor="Hand"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="🗺️" FontSize="24" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Bản đồ giám sát"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    
+                    <Button Grid.Column="1"
+                            Command="{Binding NavigateToTripsCommand}"
+                            Background="White"
+                            BorderBrush="{DynamicResource BorderPrimary}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Cursor="Hand"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="🚤" FontSize="24" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Quản lý chuyến đi"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    
+                    <Button Grid.Column="2"
+                            Command="{Binding NavigateToVesselsCommand}"
+                            Background="White"
+                            BorderBrush="{DynamicResource BorderPrimary}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Cursor="Hand"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="⚓" FontSize="24" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Quản lý tàu cá"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    
+                    <Button Grid.Column="3"
+                            Command="{Binding NavigateToReportsCommand}"
+                            Background="White"
+                            BorderBrush="{DynamicResource BorderPrimary}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Cursor="Hand"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="📈" FontSize="16" VerticalAlignment="Center"/>
+                            <TextBlock Text="Báo cáo thống kê"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <!-- Last update info -->
+            <TextBlock Text="{Binding LastUpdateText}"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextTertiary}"
+                       HorizontalAlignment="Right"/>
+            
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mapsui="clr-namespace:Mapsui.UI.Avalonia;assembly=Mapsui.UI.Avalonia"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.MonitoringAndMap.MonitoringAndMapView"
+             x:DataType="vm:MonitoringAndMapViewModel">
+    
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="350"/>
+        </Grid.ColumnDefinitions>
+        
+        <!-- Map Area -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            
+            <!-- Mapsui Map Control -->
+            <mapsui:MapControl Name="MapControl" 
+                               Grid.Row="0"
+                               Map="{Binding Map}"
+                               Background="{DynamicResource BgTertiary}"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Stretch"/>
+            
+            <!-- Status Bar -->
+            <Border Grid.Row="1" Background="{DynamicResource PrimaryBlue}" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="24">
+                    <TextBlock Foreground="White" FontWeight="Medium">
+                        <Run Text="🟢 Đang hoạt động: "/>
+                        <Run Text="{Binding OnlineCount}" FontWeight="Bold"/>
+                    </TextBlock>
+                    
+                    <TextBlock Foreground="White" FontWeight="Medium">
+                        <Run Text="🔴 Mất kết nối: "/>
+                        <Run Text="{Binding OfflineCount}" FontWeight="Bold"/>
+                    </TextBlock>
+                    
+                    <TextBlock Foreground="White" FontWeight="Medium">
+                        <Run Text="Tổng: "/>
+                        <Run Text="{Binding TotalCount}" FontWeight="Bold"/>
+                    </TextBlock>
+                    
+                    <Button Content="Làm mới" 
+                            Command="{Binding RefreshCommand}"
+                            Background="White"
+                            Foreground="{DynamicResource PrimaryBlue}"
+                            Padding="12,6"
+                            HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Control Panel -->
+        <Border Grid.Column="1" Background="{DynamicResource BgSecondary}" Padding="16">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="🚢 Giám sát Hạm đội" 
+                               FontSize="20" 
+                               Foreground="{DynamicResource TextPrimary}"
+                               FontWeight="Bold"/>
+                    
+                    <!-- Search Box -->
+                    <TextBox Watermark="🔍 Tìm kiếm tàu..." 
+                             Text="{Binding SearchText}"
+                             Padding="12,8"/>
+
+                    <!-- Vessel List -->
+                    <TextBlock Text="Danh sách tàu" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,8,0,4"/>
+                    
+                    <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Vessels}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding $parent[UserControl].DataContext.SelectVesselCommand}"
+                                            CommandParameter="{Binding}"
+                                            HorizontalAlignment="Stretch"
+                                            Background="White"
+                                            BorderBrush="{DynamicResource BorderPrimary}"
+                                            BorderThickness="1"
+                                            Margin="0,0,0,4"
+                                            Padding="8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding VesselCode}" 
+                                                       FontWeight="Bold" 
+                                                       Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="{Binding VesselName}" 
+                                                       FontSize="11" 
+                                                       Foreground="{DynamicResource TextTertiary}"/>
+                                            <TextBlock Text="{Binding DeviceStatus}" 
+                                                       FontSize="10" 
+                                                       Foreground="{DynamicResource PrimaryBlue}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Selected Vessel Details -->
+                    <Border Background="White" 
+                            BorderBrush="{DynamicResource BorderPrimary}" 
+                            BorderThickness="1" 
+                            Padding="12"
+                            IsVisible="{Binding SelectedVessel, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Chi tiết tàu" 
+                                       FontWeight="Bold" 
+                                       FontSize="14"
+                                       Foreground="{DynamicResource TextPrimary}"/>
+                            
+                            <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="Mã: " FontWeight="Medium"/>
+                                <Run Text="{Binding SelectedVessel.VesselCode}"/>
+                            </TextBlock>
+                            
+                            <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="Tên: " FontWeight="Medium"/>
+                                <Run Text="{Binding SelectedVessel.VesselName}"/>
+                            </TextBlock>
+                            
+                            <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="Trạng thái: " FontWeight="Medium"/>
+                                <Run Text="{Binding SelectedVessel.DeviceStatus}"/>
+                            </TextBlock>
+                            
+                            <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="Vị trí: " FontWeight="Medium"/>
+                                <Run Text="{Binding SelectedVessel.Latitude, StringFormat='{}{0:F4}°N, '}"/>
+                                <Run Text="{Binding SelectedVessel.Longitude, StringFormat='{}{0:F4}°E'}"/>
+                            </TextBlock>
+                            
+                            <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="Tốc độ: " FontWeight="Medium"/>
+                                <Run Text="{Binding SelectedVessel.SpeedKnots, StringFormat='{}{0:F1} knots'}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Loading Overlay -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2" 
+                Background="#AA000000" 
+                IsVisible="{Binding IsLoading}">
+            <TextBlock Text="Đang tải các tàu..." 
+                       Foreground="White" 
+                       FontSize="18" 
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+        </Border>
+    </Grid>
+</UserControl>

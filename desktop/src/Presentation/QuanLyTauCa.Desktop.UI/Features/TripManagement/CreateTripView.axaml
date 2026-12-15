@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.TripManagement"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="700"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.CreateTripView">
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,24">
+            <Button Command="{Binding CancelCommand}" 
+                    Background="Transparent" 
+                    BorderThickness="0"
+                    Margin="0,0,16,0">
+                <PathIcon Data="{StaticResource arrow_left_regular}" Foreground="{DynamicResource TextPrimary}"/>
+            </Button>
+            
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="Lập kế hoạch Chuyến đi mới" 
+                           FontSize="24" 
+                           FontWeight="Bold" 
+                           Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Nhập thông tin chi tiết cho chuyến đi sắp tới" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Content -->
+        <ScrollViewer Grid.Row="1">
+            <StackPanel MaxWidth="700" Spacing="24">
+                <!-- Error Message -->
+                <Border Background="{DynamicResource StatusErrorBg}" 
+                        CornerRadius="6" 
+                        Padding="12"
+                        IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding ErrorMessage}" 
+                               Foreground="{DynamicResource StatusError}" 
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- Validation Error -->
+                <Border Background="{DynamicResource StatusWarningBg}" 
+                        CornerRadius="6" 
+                        Padding="12"
+                        IsVisible="{Binding ValidationError, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding ValidationError}" 
+                               Foreground="{DynamicResource StatusWarning}" 
+                               TextWrapping="Wrap"
+                               FontWeight="Medium"/>
+                </Border>
+
+                <!-- Form Card -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        BorderBrush="{DynamicResource BorderPrimary}" 
+                        BorderThickness="1" 
+                        Padding="24">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="20">
+                        <!-- Vessel Selection -->
+                        <Grid Grid.Row="0" ColumnDefinitions="200,*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" 
+                                       Text="Tàu cá *" 
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding Vessels}"
+                                      SelectedItem="{Binding SelectedVessel}"
+                                      Height="36">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+
+                        <!-- Departure Port -->
+                        <Grid Grid.Row="1" ColumnDefinitions="200,*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" 
+                                       Text="Cảng xuất bến *" 
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding DeparturePort}"
+                                     Watermark="Nhập tên cảng xuất bến..."
+                                     Height="36"/>
+                        </Grid>
+
+                        <!-- Departure Date -->
+                        <Grid Grid.Row="2" ColumnDefinitions="200,*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" 
+                                       Text="Ngày xuất bến *" 
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <DatePicker Grid.Column="1"
+                                        SelectedDate="{Binding DepartureDate}"
+                                        HorizontalAlignment="Stretch"/>
+                        </Grid>
+
+                        <!-- Expected Return Date -->
+                        <Grid Grid.Row="3" ColumnDefinitions="200,*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" 
+                                       Text="Ngày dự kiến về *" 
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <DatePicker Grid.Column="1"
+                                        SelectedDate="{Binding ExpectedReturnDate}"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{Binding !IsLoading}"/>
+                        </Grid>
+
+                        <!-- Crew Selection -->
+                        <Grid Grid.Row="4" ColumnDefinitions="200,*" ColumnSpacing="16">
+                            <TextBlock Grid.Column="0" 
+                                       Text="Thuyền viên" 
+                                       VerticalAlignment="Top"
+                                       Margin="0,8,0,0"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <Border Grid.Column="1" 
+                                    Background="{DynamicResource SurfaceSecondary}"
+                                    CornerRadius="6" 
+                                    Padding="12"
+                                    MinHeight="100">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="📝 Chọn thuyền viên từ danh sách" 
+                                               FontSize="13" 
+                                               Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Text="Chức năng chọn thuyền viên sẽ được cập nhật sau khi có API crew" 
+                                               FontSize="12" 
+                                               Foreground="{DynamicResource TextTertiary}"
+                                               FontStyle="Italic"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Action Buttons -->
+                        <Grid Grid.Row="5" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,8,0,0">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                <Button Content="Hủy bỏ"
+                                        Command="{Binding CancelCommand}"
+                                        Width="120"
+                                        Height="40"
+                                        Background="{DynamicResource SurfaceSecondary}"
+                                        Foreground="{DynamicResource TextPrimary}"
+                                        BorderBrush="{DynamicResource BorderPrimary}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        FontWeight="Medium"/>
+                                
+                                <Button Content="Lưu chuyến đi"
+                                        Command="{Binding SaveCommand}"
+                                        Width="140"
+                                        Height="40"
+                                        Background="{DynamicResource PrimaryBlue}"
+                                        Foreground="White"
+                                        CornerRadius="6"
+                                        FontWeight="Medium">
+                                    <Button.Styles>
+                                        <Style Selector="Button:disabled">
+                                            <Setter Property="Opacity" Value="0.5"/>
+                                        </Style>
+                                    </Button.Styles>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Loading Indicator -->
+                <Border Background="{DynamicResource SurfaceSecondary}" 
+                        CornerRadius="6" 
+                        Padding="16"
+                        IsVisible="{Binding IsLoading}">
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                        <TextBlock Text="⏳" FontSize="16"/>
+                        <TextBlock Text="Đang xử lý..." 
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

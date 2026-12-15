@@ -1,0 +1,151 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- Override TextBox to remove all focus/hover effects -->
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource PrimaryBlue}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryBlueLight}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource PrimaryBlue}"/>
+        <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    
+    <Style Selector="TextBox:focus">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderFocus}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    
+    <Style Selector="TextBox:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+    </Style>
+    
+    <!-- Fix for the inner border in Fluent Theme -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource BgPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderFocus}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+    </Style>
+    
+    <!-- ============================================== -->
+    <!-- BUTTON STYLE CLASSES (Enforced Color Pairs)  -->
+    <!-- Each button MUST use BgAction* + TextOnAction*-->
+    <!-- This prevents hardcoding and color mismatches -->
+    <!-- ============================================== -->
+    
+    <!-- Primary Button (Blue background, white text) -->
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource BgActionPrimary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionPrimary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    
+    <Style Selector="Button.primary:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgActionPrimaryHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionPrimary}"/>
+    </Style>
+    
+    <Style Selector="Button.primary:pressed">
+        <Setter Property="Background" Value="{DynamicResource BgActionPrimaryHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionPrimary}"/>
+        <Setter Property="Opacity" Value="0.8"/>
+    </Style>
+    
+    
+    <!-- Secondary Button (Light background, dark text) -->
+    <Style Selector="Button.secondary">
+        <Setter Property="Background" Value="{DynamicResource BgActionSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionSecondary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    
+    <Style Selector="Button.secondary:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgActionSecondaryHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionSecondary}"/>
+    </Style>
+    
+    <Style Selector="Button.secondary:pressed">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionSecondary}"/>
+    </Style>
+    
+    
+    <!-- Ghost Button (Transparent, blue text for links) -->
+    <Style Selector="Button.ghost">
+        <Setter Property="Background" Value="{DynamicResource BgActionGhost}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionGhost}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    
+    <Style Selector="Button.ghost:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgActionGhostHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionGhost}"/>
+    </Style>
+    
+    <Style Selector="Button.ghost:pressed">
+        <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionGhost}"/>
+    </Style>
+    
+    
+    <!-- Danger Button (Transparent, red text for delete actions) -->
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource BgActionDanger}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionDanger}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    
+    <Style Selector="Button.danger:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BgActionDangerHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionDanger}"/>
+    </Style>
+    
+    <Style Selector="Button.danger:pressed">
+        <Setter Property="Background" Value="{DynamicResource BgActionDangerHover}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnActionDanger}"/>
+        <Setter Property="Opacity" Value="0.8"/>
+    </Style>
+    
+    <!-- Override ToggleButton -->
+    <Style Selector="ToggleButton">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:pointerover">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:pressed">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    
+    <Style Selector="ToggleButton:checked">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+</Styles>

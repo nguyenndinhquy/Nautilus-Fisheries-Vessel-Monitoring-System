@@ -1,0 +1,100 @@
+# Loại bỏ tất cả các file build và cache của .NET
+**/bin/
+**/obj/
+
+# Loại bỏ file cache của Visual Studio
+.vs/
+
+# Loại bỏ file ghi chú
+
+# Loại bỏ file log (nếu bạn không muốn đưa lên Git)
+*.log
+logs/
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Mono auto generated files
+mono_crash.*
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio cache/options directory
+.vs/
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Rider
+.idea/
+*.sln.iml
+
+# User-specific files (MonoDevelop/Xamarin Studio)
+*.userprefs
+
+# Avalonia specific
+*.avalonia/
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+**/packages/*
+
+# Windows image file caches
+Thumbs.db
+ehthumbs.db
+
+# Folder config file
+Desktop.ini
+
+# Recycle Bin used on file shares
+$RECYCLE.BIN/
+
+# Mac desktop service store files
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Publish profiles
+PublishProfiles/
+
+# Application specific
+appsettings.Development.json
+appsettings.Local.json
+
+# Gemini/LLM-related files
+.gemini/
+gha-creds-*.json
+.github/workflows/gemini-*.yml
+.github/commands/gemini-*.toml
+
+# Debug and error logs
+errors.txt
+ui_errors.txt
+startup_log.txt
+full_build.txt
+
+# Documentation
+docs/
+*.md.backup

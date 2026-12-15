@@ -1,0 +1,292 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:profile="clr-namespace:QuanLyTauCa.Desktop.UI.Features.Profile"
+        mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="700"
+        x:Class="QuanLyTauCa.Desktop.UI.Features.Profile.EditProfileView"
+        x:DataType="profile:EditProfileViewModel"
+        Width="600" Height="700"
+        Title="Chỉnh sửa thông tin cá nhân"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource BgSecondary}">
+
+    <Window.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="15,12"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#DEE2E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        
+        <Style Selector="TextBox:focus">
+            <Setter Property="BorderBrush" Value="#2563EB"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="TextBox:disabled">
+            <Setter Property="Background" Value="#F8F9FA"/>
+            <Setter Property="Foreground" Value="#6C757D"/>
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.primary:pointerover">
+            <Setter Property="Background" Value="#1D4ED8"/>
+        </Style>
+
+        <Style Selector="Button.primary:disabled">
+            <Setter Property="Background" Value="#E0E0E0"/>
+            <Setter Property="Foreground" Value="#9E9E9E"/>
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#6C757D"/>
+            <Setter Property="BorderBrush" Value="#DEE2E6"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.secondary:pointerover">
+            <Setter Property="Background" Value="#F8F9FA"/>
+        </Style>
+    </Window.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40,30" Spacing="24">
+            
+            <!-- Header -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Chỉnh sửa thông tin cá nhân" 
+                           FontSize="24" 
+                           FontWeight="Bold" 
+                           Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Cập nhật thông tin và ảnh đại diện của bạn" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+
+            <!-- Avatar Section -->
+            <Border Background="White" 
+                    CornerRadius="12" 
+                    Padding="30,25"
+                    BoxShadow="0 2 8 0 #10000000">
+                <StackPanel Spacing="20">
+                    <TextBlock Text="Ảnh đại diện" 
+                               FontSize="16" 
+                               FontWeight="SemiBold" 
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    
+                    <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+                        <!-- Avatar Preview -->
+                        <Border Width="100" Height="100" 
+                                CornerRadius="50" 
+                                ClipToBounds="True"
+                                Background="{DynamicResource BgTertiary}">
+                            <Panel>
+                                <Image Source="{Binding AvatarUrl}" 
+                                       Stretch="UniformToFill"
+                                       IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <Path Fill="#6C757D"
+                                      Width="50" Height="50"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding AvatarUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                      Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/>
+                            </Panel>
+                        </Border>
+
+                        <!-- Change Avatar Button -->
+                        <StackPanel Spacing="10" VerticalAlignment="Center">
+                            <Button Command="{Binding ChangeAvatarCommand}"
+                                    Background="{DynamicResource BgActionPrimary}"
+                                    Foreground="White"
+                                    Height="42"
+                                    Padding="20,0"
+                                    CornerRadius="8"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Cursor="Hand">
+                                <Button.Styles>
+                                    <Style Selector="Button:pointerover">
+                                        <Setter Property="Background" Value="#0288D1"/>
+                                    </Style>
+                                </Button.Styles>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Path Fill="White"
+                                          Width="16" Height="16"
+                                          VerticalAlignment="Center"
+                                          Data="M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z"/>
+                                    <TextBlock Text="Thay đổi ảnh" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="JPG, PNG. Tối đa 5MB" 
+                                       FontSize="12" 
+                                       Foreground="{DynamicResource TextTertiary}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Form Fields -->
+            <Border Background="White" 
+                    CornerRadius="12" 
+                    Padding="30,25"
+                    BoxShadow="0 2 8 0 #10000000">
+                <StackPanel Spacing="20">
+                    
+                    <!-- Full Name -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Họ và tên *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBox Text="{Binding FullName, Mode=TwoWay}"
+                                 Watermark="Nhập họ và tên đầy đủ..."/>
+                    </StackPanel>
+
+                    <!-- Email -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Email *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox Text="{Binding Email, Mode=TwoWay}"
+                                 Watermark="example@email.com"/>
+                    </StackPanel>
+
+                    <!-- Phone -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Số điện thoại *" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox Text="{Binding Phone, Mode=TwoWay}"
+                                 Watermark="Nhập số điện thoại..."/>
+                    </StackPanel>
+
+                    <!-- Username (Read-only) -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Tên đăng nhập" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox Text="{Binding Username}"
+                                 IsReadOnly="True"
+                                 IsEnabled="False"/>
+                    </StackPanel>
+
+                    <!-- Role (Read-only) -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Vai trò" 
+                                   FontSize="14" 
+                                   FontWeight="SemiBold" 
+                                   Foreground="#333333"/>
+                        <TextBox Text="{Binding Role}"
+                                 IsReadOnly="True"
+                                 IsEnabled="False"/>
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Error Message -->
+            <Border Background="{DynamicResource BgAlertError}"
+                    BorderBrush="#EF5350"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="15,12"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Fill="#D32F2F"
+                          Width="20" Height="20"
+                          VerticalAlignment="Top"
+                          Margin="0,2,0,0"
+                          Data="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="{DynamicResource StatusError}"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               LineHeight="20"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Success Message -->
+            <Border Background="{DynamicResource BgAlertSuccess}"
+                    BorderBrush="#4CAF50"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="15,12"
+                    IsVisible="{Binding SuccessMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Fill="#2E7D32"
+                          Width="20" Height="20"
+                          VerticalAlignment="Top"
+                          Margin="0,2,0,0"
+                          Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M11,16.5L18,9.5L16.59,8.09L11,13.67L7.91,10.59L6.5,12L11,16.5Z"/>
+                    <TextBlock Text="{Binding SuccessMessage}"
+                               Foreground="{DynamicResource StatusSuccess}"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               LineHeight="20"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Action Buttons -->
+            <Grid ColumnDefinitions="*,15,*" Margin="0,10,0,20">
+                <Button Grid.Column="0"
+                        Classes="secondary"
+                        Command="{Binding CancelCommand}"
+                        IsEnabled="{Binding !IsLoading}">
+                    <TextBlock Text="Hủy" VerticalAlignment="Center"/>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Classes="primary"
+                        Command="{Binding SaveCommand}"
+                        IsEnabled="{Binding !IsLoading}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Lưu thay đổi" VerticalAlignment="Center"/>
+                        <Path Fill="White"
+                              Width="16" Height="16"
+                              VerticalAlignment="Center"
+                              IsVisible="{Binding !IsLoading}"
+                              Data="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Loading Indicator -->
+            <StackPanel Spacing="12"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding IsLoading}"
+                        Margin="0,10,0,0">
+                <ProgressBar IsIndeterminate="True"
+                            Width="400"
+                            Height="3"
+                            Foreground="{DynamicResource BgActionPrimary}"/>
+                <TextBlock Text="Đang cập nhật..."
+                          FontSize="13"
+                          Foreground="{DynamicResource TextSecondary}"
+                          HorizontalAlignment="Center"/>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</Window>

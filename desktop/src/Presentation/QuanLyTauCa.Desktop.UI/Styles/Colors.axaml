@@ -1,0 +1,146 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <Style>
+        <Style.Resources>
+            <!-- ========================================== -->
+            <!-- TIER 1: PRIMITIVES (Color Palette)         -->
+            <!-- These are NEVER used directly in Views     -->
+            <!-- ========================================== -->
+            
+            <!-- Blue Palette -->
+            <Color x:Key="PaletteBlue700">#0369A1</Color>
+            <Color x:Key="PaletteBlue600">#0284C7</Color>
+            <Color x:Key="PaletteBlue500">#0EA5E9</Color>
+            <Color x:Key="PaletteBlue100">#E0F2FE</Color>
+            <Color x:Key="PaletteCyan600">#06B6D4</Color>
+            
+            <!-- Gray Palette -->
+            <Color x:Key="PaletteGray900">#1A1A1A</Color>
+            <Color x:Key="PaletteGray700">#4A5568</Color>
+            <Color x:Key="PaletteGray600">#475569</Color>
+            <Color x:Key="PaletteGray500">#64748B</Color>
+            <Color x:Key="PaletteGray400">#94A3B8</Color>
+            <Color x:Key="PaletteGray300">#CBD5E1</Color>
+            <Color x:Key="PaletteGray200">#E2E8F0</Color>
+            <Color x:Key="PaletteGray100">#F1F5F9</Color>
+            <Color x:Key="PaletteGray50">#F8FAFC</Color>
+            
+            <!-- Status Palette -->
+            <Color x:Key="PaletteGreen600">#059669</Color>
+            <Color x:Key="PaletteOrange600">#D97706</Color>
+            <Color x:Key="PaletteRed600">#DC2626</Color>
+            
+            <!-- Base Palette -->
+            <Color x:Key="PaletteWhite">#FFFFFF</Color>
+            <Color x:Key="PaletteBlack">#000000</Color>
+            
+            
+            <!-- ========================================== -->
+            <!-- TIER 2: SEMANTICS (Functional Colors)      -->
+            <!-- These are used in Views via DynamicResource-->
+            <!-- Organized by Component Pairs               -->
+            <!-- ========================================== -->
+            
+            <!-- ==== Background & Surface Colors ==== -->
+            <SolidColorBrush x:Key="BgPrimary" Color="{StaticResource PaletteWhite}"/>
+            <SolidColorBrush x:Key="BgSecondary" Color="{StaticResource PaletteGray50}"/>
+            <SolidColorBrush x:Key="BgTertiary" Color="{StaticResource PaletteGray100}"/>
+            <SolidColorBrush x:Key="BgHover" Color="{StaticResource PaletteGray200}"/>
+            <SolidColorBrush x:Key="BgDisabled" Color="{StaticResource PaletteGray100}"/>
+            
+            <!-- ==== Text Colors (Hierarchy) ==== -->
+            <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource PaletteGray900}"/>
+            <SolidColorBrush x:Key="TextSecondary" Color="{StaticResource PaletteGray700}"/>
+            <SolidColorBrush x:Key="TextTertiary" Color="{StaticResource PaletteGray600}"/>
+            <SolidColorBrush x:Key="TextDisabled" Color="{StaticResource PaletteGray400}"/>
+            
+            <!-- ==== Border Colors ==== -->
+            <SolidColorBrush x:Key="BorderPrimary" Color="{StaticResource PaletteGray300}"/>
+            <SolidColorBrush x:Key="BorderSecondary" Color="{StaticResource PaletteGray200}"/>
+            <SolidColorBrush x:Key="BorderFocus" Color="{StaticResource PaletteBlue600}"/>
+            <SolidColorBrush x:Key="BorderError" Color="{StaticResource PaletteRed600}"/>
+            
+            
+            <!-- ========================================== -->
+            <!-- ACTION COMPONENTS (Enforced Pairs)         -->
+            <!-- Each BgAction* MUST have TextOnAction*     -->
+            <!-- ========================================== -->
+            
+            <!-- Primary Action (Blue) -->
+            <SolidColorBrush x:Key="BgActionPrimary" Color="{StaticResource PaletteBlue600}"/>
+            <SolidColorBrush x:Key="BgActionPrimaryHover" Color="{StaticResource PaletteBlue700}"/>
+            <SolidColorBrush x:Key="TextOnActionPrimary" Color="{StaticResource PaletteWhite}"/>
+            
+            <!-- Secondary Action (Light Gray) -->
+            <SolidColorBrush x:Key="BgActionSecondary" Color="{StaticResource PaletteGray50}"/>
+            <SolidColorBrush x:Key="BgActionSecondaryHover" Color="{StaticResource PaletteGray200}"/>
+            <SolidColorBrush x:Key="TextOnActionSecondary" Color="{StaticResource PaletteGray900}"/>
+            
+            <!-- Ghost Action (Transparent) -->
+            <SolidColorBrush x:Key="BgActionGhost" Color="Transparent"/>
+            <SolidColorBrush x:Key="BgActionGhostHover" Color="{StaticResource PaletteGray200}"/>
+            <SolidColorBrush x:Key="TextOnActionGhost" Color="{StaticResource PaletteBlue600}"/>
+            
+            <!-- Danger Action (Red) -->
+            <SolidColorBrush x:Key="BgActionDanger" Color="Transparent"/>
+            <SolidColorBrush x:Key="BgActionDangerHover" Color="#FFEBEE"/>
+            <SolidColorBrush x:Key="TextOnActionDanger" Color="{StaticResource PaletteRed600}"/>
+            
+            
+            <!-- ========================================== -->
+            <!-- STATUS COLORS (Semantic States)            -->
+            <!-- ========================================== -->
+            
+            <SolidColorBrush x:Key="StatusSuccess" Color="{StaticResource PaletteGreen600}"/>
+            <SolidColorBrush x:Key="StatusWarning" Color="{StaticResource PaletteOrange600}"/>
+            <SolidColorBrush x:Key="StatusError" Color="{StaticResource PaletteRed600}"/>
+            <SolidColorBrush x:Key="StatusInfo" Color="{StaticResource PaletteBlue600}"/>
+            
+            
+            <!-- ========================================== -->
+            <!-- ALERT BACKGROUNDS & BORDERS                -->
+            <!-- Light-tinted backgrounds for notifications -->
+            <!-- ========================================== -->
+            
+            <SolidColorBrush x:Key="BgAlertError" Color="#FFEBEE"/>
+            <SolidColorBrush x:Key="BgAlertWarning" Color="#FFF3E0"/>
+            <SolidColorBrush x:Key="BgAlertWarningLight" Color="#FFF8E1"/>
+            <SolidColorBrush x:Key="BgAlertSuccess" Color="#E8F5E9"/>
+            <SolidColorBrush x:Key="BgAlertInfo" Color="#E3F2FD"/>
+            
+            <SolidColorBrush x:Key="BorderAlertError" Color="#FFCDD2"/>
+            <SolidColorBrush x:Key="BorderAlertWarning" Color="#FFE0B2"/>
+            <SolidColorBrush x:Key="BorderAlertSuccess" Color="#C8E6C9"/>
+            
+            
+            <!-- ========================================== -->
+            <!-- ROLE BADGE COLORS (For Admin Features)     -->
+            <!-- ========================================== -->
+            
+            <SolidColorBrush x:Key="BgBadgeAdmin" Color="#2563EB"/>      <!-- Blue -->
+            <SolidColorBrush x:Key="BgBadgeCaptain" Color="#10B981"/>    <!-- Green -->
+            <SolidColorBrush x:Key="BgBadgeOwner" Color="#F59E0B"/>      <!-- Orange -->
+            <SolidColorBrush x:Key="BgBadgeGovernment" Color="#EF4444"/> <!-- Red -->
+            
+            <SolidColorBrush x:Key="BgBadgeLight" Color="#F9FAFB"/>
+            <SolidColorBrush x:Key="BorderBadge" Color="#E5E7EB"/>
+            
+            
+            <!-- ========================================== -->
+            <!-- LEGACY ALIASES (For Backwards Compatibility)-->
+            <!-- Will be deprecated in future versions      -->
+            <!-- ========================================== -->
+            
+            <SolidColorBrush x:Key="PrimaryBlue" Color="{StaticResource PaletteBlue600}"/>
+            <SolidColorBrush x:Key="PrimaryBlueDark" Color="{StaticResource PaletteBlue700}"/>
+            <SolidColorBrush x:Key="PrimaryBlueLight" Color="{StaticResource PaletteBlue100}"/>
+            <SolidColorBrush x:Key="AccentCyan" Color="{StaticResource PaletteCyan600}"/>
+            <SolidColorBrush x:Key="TextOnPrimary" Color="{StaticResource PaletteWhite}"/>
+            
+            
+
+        </Style.Resources>
+    </Style>
+    
+</Styles>

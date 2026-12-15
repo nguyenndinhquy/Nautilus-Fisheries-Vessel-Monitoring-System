@@ -1,0 +1,326 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.TripManagement"
+             xmlns:converters="using:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.TripManagement.TripDetailView"
+             x:DataType="vm:TripDetailViewModel">
+
+    <UserControl.Resources>
+        <converters:AsyncImageConverter x:Key="AsyncImageConverter"/>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
+            <Button Command="{Binding GoBackCommand}" 
+                    Background="Transparent" 
+                    BorderThickness="0"
+                    Margin="0,0,16,0">
+                <PathIcon Data="{StaticResource arrow_left_regular}" Foreground="{DynamicResource TextPrimary}"/>
+            </Button>
+            
+            <StackPanel Grid.Column="1" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Trip.TripCode}" 
+                               FontSize="24" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <Border Background="{DynamicResource StatusProcessingBg}" 
+                            CornerRadius="4" 
+                            Padding="8,4"
+                            IsVisible="{Binding Trip.Status, Converter={StaticResource StringEqualsConverter}, ConverterParameter=in_progress}">
+                        <TextBlock Text="Đang trên biển" Foreground="{DynamicResource StatusProcessing}" FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding Trip.VesselNumber}" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Approval Status Section -->
+        <Border Grid.Row="1" 
+                Background="White" 
+                CornerRadius="8" 
+                BorderBrush="{DynamicResource BorderPrimary}" 
+                BorderThickness="1" 
+                Padding="20"
+                Margin="0,0,0,16"
+                IsVisible="{Binding Trip.ApprovalStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <!-- Status Display -->
+                <StackPanel Grid.Column="0" Spacing="8">
+                    <TextBlock Text="Trạng thái phê duyệt" 
+                               FontWeight="Bold" 
+                               FontSize="14" 
+                               Foreground="{DynamicResource TextSecondary}"/>
+                    
+                    <!-- Pending Status -->
+                    <Border Background="{DynamicResource StatusWarningBg}" 
+                            CornerRadius="6" 
+                            Padding="12,8"
+                            IsVisible="{Binding Trip.ApprovalStatus, Converter={StaticResource StringEqualsConverter}, ConverterParameter=pending}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="⏳" FontSize="16"/>
+                            <TextBlock Text="Chờ phê duyệt" 
+                                       Foreground="{DynamicResource StatusWarning}" 
+                                       FontSize="14" 
+                                       FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- Approved Status -->
+                    <Border Background="{DynamicResource StatusSuccessBg}" 
+                            CornerRadius="6" 
+                            Padding="12,8"
+                            IsVisible="{Binding Trip.ApprovalStatus, Converter={StaticResource StringEqualsConverter}, ConverterParameter=approved}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="✓" FontSize="16" Foreground="{DynamicResource StatusSuccess}"/>
+                            <TextBlock Text="Đã phê duyệt" 
+                                       Foreground="{DynamicResource StatusSuccess}" 
+                                       FontSize="14" 
+                                       FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- Rejected Status -->
+                    <Border Background="{DynamicResource StatusErrorBg}" 
+                            CornerRadius="6" 
+                            Padding="12,8"
+                            IsVisible="{Binding Trip.ApprovalStatus, Converter={StaticResource StringEqualsConverter}, ConverterParameter=rejected}">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="✗" FontSize="16" Foreground="{DynamicResource StatusError}"/>
+                                <TextBlock Text="Đã từ chối" 
+                                           Foreground="{DynamicResource StatusError}" 
+                                           FontSize="14" 
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <!-- Rejection Reason -->
+                            <Border Background="{DynamicResource SurfaceSecondary}"
+                                    CornerRadius="4"
+                                    Padding="10"
+                                    Margin="4,4,0,0"
+                                    IsVisible="{Binding Trip.RejectionReason, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Lý do từ chối:" 
+                                               FontWeight="Medium"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource StatusError}"/>
+                                    <TextBlock Text="{Binding Trip.RejectionReason}" 
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextPrimary}" 
+                                               FontSize="13"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Action Buttons -->
+                <StackPanel Grid.Column="1" 
+                            Orientation="Horizontal" 
+                            Spacing="12" 
+                            VerticalAlignment="Center">
+                    <!-- Submit Button (Captain Only) -->
+                    <Button Content="Gửi duyệt" 
+                            Command="{Binding SubmitForApprovalCommand}"
+                            IsVisible="{Binding IsCaptainUser}"
+                            Background="{DynamicResource PrimaryBlue}"
+                            Foreground="White"
+                            Padding="16,8"
+                            CornerRadius="6"
+                            FontWeight="Medium"/>
+                    
+                    <!-- Approve Button (Government Only) -->
+                    <Button Content="✓ Phê duyệt" 
+                            Command="{Binding ApproveCommand}"
+                            IsVisible="{Binding IsGovernmentUser}"
+                            Background="{DynamicResource StatusSuccess}"
+                            Foreground="White"
+                            Padding="16,8"
+                            CornerRadius="6"
+                            FontWeight="Medium"/>
+                    
+                    <!-- Reject Button (Government Only) -->
+                    <Button Content="✗ Từ chối" 
+                            Command="{Binding RejectCommand}"
+                            IsVisible="{Binding IsGovernmentUser}"
+                            Background="{DynamicResource StatusError}"
+                            Foreground="White"
+                            Padding="16,8"
+                            CornerRadius="6"
+                            FontWeight="Medium"/>
+                    
+                    <!-- Start Trip Button (Captain Only) -->
+                    <Button Command="{Binding StartTripCommand}"
+                            IsVisible="{Binding IsCaptainUser}"
+                            Background="{DynamicResource StatusSuccess}"
+                            Foreground="White"
+                            Padding="16,8"
+                            CornerRadius="6"
+                            FontWeight="Medium"
+                            ToolTip.Tip="Bắt đầu chuyến đi">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource play_regular}" Width="16" Height="16"/>
+                            <TextBlock Text="Bắt đầu"/>
+                        </StackPanel>
+                    </Button>
+                    
+                    <!-- Complete Trip Button (Captain Only) -->
+                    <Button Command="{Binding CompleteTripCommand}"
+                            IsVisible="{Binding IsCaptainUser}"
+                            Background="{DynamicResource PrimaryBlue}"
+                            Foreground="White"
+                            Padding="16,8"
+                            CornerRadius="6"
+                            FontWeight="Medium"
+                            ToolTip.Tip="Kết thúc chuyến đi">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource checkmark_circle_regular}" Width="16" Height="16"/>
+                            <TextBlock Text="Kết thúc"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Content Tabs -->
+        <TabControl Grid.Row="2">
+            <!-- Tab 1: Thông tin chuyến đi -->
+            <TabItem Header="Thông tin chung" FontSize="16">
+                <Grid ColumnDefinitions="1*,1*" Margin="0,16,0,0">
+                    <StackPanel Grid.Column="0" Spacing="24" Margin="0,0,24,0">
+                        <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Hành trình" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Cảng xuất bến:" Width="150" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Trip.DeparturePort}" FontWeight="Medium"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Ngày xuất bến:" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Trip.DepartureDate, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" FontWeight="Medium"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Dự kiến về:" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Trip.ExpectedReturnDate, StringFormat='{}{0:dd/MM/yyyy}'}" FontWeight="Medium"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="1" Spacing="24">
+                         <Border Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1" Padding="20">
+                            <StackPanel Spacing="16">
+                                <TextBlock Text="Thuyền viên" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextPrimary}"/>
+                                
+                                <!-- Crew DataGrid -->
+                                <Border BorderBrush="{DynamicResource BorderPrimary}" 
+                                        BorderThickness="1" 
+                                        CornerRadius="6"
+                                        ClipToBounds="True">
+                                    <DataGrid ItemsSource="{Binding CrewMembers}"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              GridLinesVisibility="Horizontal"
+                                              HeadersVisibility="Column"
+                                              RowBackground="White"
+                                              MaxHeight="300">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Họ tên" 
+                                                                Binding="{Binding FullName}" 
+                                                                Width="*"
+                                                                FontWeight="Medium"/>
+                                            <DataGridTextColumn Header="Vai trò" 
+                                                                Binding="{Binding Role}" 
+                                                                Width="150"/>
+                                            <DataGridTextColumn Header="Ngày tham gia" 
+                                                                Binding="{Binding JoinDate, StringFormat='{}{0:dd/MM/yyyy}'}" 
+                                                                Width="120"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </StackPanel>
+                         </Border>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Nhật ký khai thác -->
+            <TabItem Header="Nhật ký khai thác" FontSize="16">
+                <Grid RowDefinitions="Auto,*" Margin="0,16,0,0">
+                    <TextBlock Grid.Row="0" 
+                               Text="📋 Nhật ký được tạo từ ứng dụng di động" 
+                               FontSize="13" 
+                               Foreground="{DynamicResource TextSecondary}"
+                               Margin="0,0,0,12"/>
+                    
+                    <Border Grid.Row="1" Background="White" CornerRadius="8" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="1">
+                        <DataGrid ItemsSource="{Binding FishingLogs}" 
+                                  AutoGenerateColumns="False" 
+                                  IsReadOnly="True"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column"
+                                  RowBackground="White">
+                            <DataGrid.Columns>
+                                <!-- Time Column -->
+                                <DataGridTextColumn Header="Thời gian" 
+                                                    Binding="{Binding LogTime, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" 
+                                                    Width="140"/>
+                                
+                                <!-- Species Column -->
+                                <DataGridTextColumn Header="Loài cá" 
+                                                    Binding="{Binding SpeciesDisplayName}" 
+                                                    Width="120"/>
+                                
+                                <!-- Weight Column -->
+                                <DataGridTextColumn Header="Sản lượng (kg)" 
+                                                    Binding="{Binding CatchWeightKg, StringFormat='{}{0:N1}'}" 
+                                                    Width="120"/>
+                                
+                                <!-- Location Column -->
+                                <DataGridTemplateColumn Header="Vị trí" Width="180">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}">
+                                                <Run Text="{Binding Latitude, StringFormat='{}{0:F4}'}"/><Run Text=", "/><Run Text="{Binding Longitude, StringFormat='{}{0:F4}'}"/>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                
+                                <!-- Image Column -->
+                                <DataGridTemplateColumn Header="Hình ảnh" Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Width="80" 
+                                                    Height="60" 
+                                                    CornerRadius="4" 
+                                                    ClipToBounds="True"
+                                                    BorderBrush="{DynamicResource BorderPrimary}"
+                                                    BorderThickness="1"
+                                                    Margin="4">
+                                                <Image Source="{Binding PhotoUrl, Converter={StaticResource AsyncImageConverter}}" 
+                                                       Stretch="UniformToFill"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                
+                                <!-- Notes Column -->
+                                <DataGridTextColumn Header="Ghi chú" 
+                                                    Binding="{Binding Notes}" 
+                                                    Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

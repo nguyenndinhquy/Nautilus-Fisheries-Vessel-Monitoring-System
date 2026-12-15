@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Settings"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+    
+    <ScrollViewer>
+        <Grid Margin="24" RowDefinitions="Auto,*" RowSpacing="24">
+            
+            <!-- Header -->
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="Cài đặt &amp; Hồ sơ" 
+                           FontSize="28" 
+                           FontWeight="Bold" 
+                           Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Quản lý thông tin cá nhân và tùy chỉnh hệ thống" 
+                           FontSize="14" 
+                           Foreground="{DynamicResource TextSecondary}" 
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="2*, 3*" ColumnSpacing="24">
+                
+                <!-- Left Column: User Profile -->
+                <StackPanel Grid.Column="0" Spacing="16">
+                    <!-- Profile Card -->
+                    <Border Background="White" 
+                            CornerRadius="8" 
+                            Padding="24"
+                            BoxShadow="0 2 4 0 #10000000">
+                        <StackPanel Spacing="20">
+                            <!-- Avatar Placeholder -->
+                            <Grid HorizontalAlignment="Center">
+                                <Ellipse Width="100" Height="100" Fill="#E3F2FD"/>
+                                <TextBlock Text="{Binding UserProfile.Username[0], FallbackValue=U}"
+                                           FontSize="40"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource BgActionPrimary}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                            
+                            <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                <TextBlock Text="{Binding UserProfile.FullName, FallbackValue='Người dùng'}" 
+                                           FontSize="20" 
+                                           FontWeight="Bold" 
+                                           HorizontalAlignment="Center"/>
+                                <Border Background="{DynamicResource BgAlertSuccess}" CornerRadius="12" Padding="12,4" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding UserProfile.Role, FallbackValue='Guest'}" 
+                                               Foreground="{DynamicResource StatusSuccess}" 
+                                               FontSize="12" 
+                                               FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+
+                            <Separator Height="1" Background="{DynamicResource BorderSecondary}"/>
+
+                            <!-- User Details -->
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="12">
+                                <PathIcon Grid.Row="0" Grid.Column="0" Data="{StaticResource MailRegular}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding UserProfile.Email, FallbackValue='email@example.com'}" VerticalAlignment="Center"/>
+
+                                <PathIcon Grid.Row="1" Grid.Column="0" Data="{StaticResource CallRegular}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UserProfile.Phone, FallbackValue='Chưa cập nhật'}" VerticalAlignment="Center"/>
+
+                                <PathIcon Grid.Row="2" Grid.Column="0" Data="{StaticResource PersonRegular}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding UserProfile.Username, FallbackValue='username'}" VerticalAlignment="Center"/>
+                            </Grid>
+                            
+                            <!-- Logout Button -->
+                            <Button Command="{Binding LogoutCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Background="{DynamicResource BgAlertError}"
+                                    Foreground="{DynamicResource TextOnActionDanger}"
+                                    BorderThickness="0"
+                                    CornerRadius="6"
+                                    Padding="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Đăng xuất" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Settings -->
+                <StackPanel Grid.Column="1" Spacing="16">
+                    
+                    <!-- App Settings -->
+                    <Border Background="White" 
+                            CornerRadius="8" 
+                            Padding="24"
+                            BoxShadow="0 1 3 0 #10000000">
+                        <StackPanel Spacing="20">
+                            <TextBlock Text="Tùy chọn chung" FontSize="18" FontWeight="SemiBold"/>
+                            
+                            <!-- Language -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Ngôn ngữ" FontWeight="Medium"/>
+                                    <TextBlock Text="Ngôn ngữ hiển thị của ứng dụng" FontSize="12" Foreground="{DynamicResource TextTertiary}"/>
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" 
+                                          ItemsSource="{Binding Languages}"
+                                          SelectedItem="{Binding SelectedLanguage}"
+                                          MinWidth="140"/>
+                            </Grid>
+
+                            <Separator Height="1" Background="{DynamicResource BorderSecondary}"/>
+
+                            <!-- Theme (Mock) -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Chế độ tối" FontWeight="Medium"/>
+                                    <TextBlock Text="Chuyển đổi giao diện sáng/tối" FontSize="12" Foreground="{DynamicResource TextTertiary}"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDarkMode}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- About App -->
+                    <Border Background="White" 
+                            CornerRadius="8" 
+                            Padding="24"
+                            BoxShadow="0 1 3 0 #10000000">
+                        <StackPanel Spacing="16">
+                            <TextBlock Text="Thông tin ứng dụng" FontSize="18" FontWeight="SemiBold"/>
+                            
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="8">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Phiên bản:" Width="100" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppVersion}" FontWeight="Medium"/>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Ngày build:" Width="100" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="13/12/2025" FontWeight="Medium"/>
+                            </Grid>
+                            
+                            <Button Content="Kiểm tra cập nhật" 
+                                    Command="{Binding CheckForUpdatesCommand}"
+                                    HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

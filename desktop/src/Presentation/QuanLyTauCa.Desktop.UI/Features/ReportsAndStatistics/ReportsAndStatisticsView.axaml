@@ -1,0 +1,377 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.ReportsAndStatistics"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.ReportsAndStatistics.ReportsAndStatisticsView"
+             x:DataType="vm:ReportsAndStatisticsViewModel">
+    
+    <Grid>
+        <!-- Main Content -->
+    <ScrollViewer>
+        <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="24">
+            
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Text="📊 Báo cáo và Thống kê" 
+                               FontSize="28" 
+                               FontWeight="Bold" 
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="Tổng quan hoạt động và phân tích dữ liệu" 
+                               FontSize="14" 
+                               Foreground="{DynamicResource TextSecondary}" 
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding RefreshCommand}"
+                            Background="{DynamicResource PrimaryBlue}"
+                            Foreground="White"
+                            Padding="12,8"
+                            CornerRadius="6">
+                        🔄 Làm mới
+                    </Button>
+                    <Button Command="{Binding SelectDateRangeCommand}"
+                            Background="{DynamicResource BgSecondary}"
+                            Foreground="{DynamicResource TextPrimary}"
+                            Padding="12,8"
+                            CornerRadius="6">
+                        📅 Chọn khoảng thời gian
+                    </Button>
+                    <Button Command="{Binding ExportReportCommand}"
+                            Background="{DynamicResource BgSecondary}"
+                            Foreground="{DynamicResource TextPrimary}"
+                            Padding="12,8"
+                            CornerRadius="6">
+                        📥 Xuất báo cáo
+                    </Button>
+                </StackPanel>
+            </Grid>
+            
+            <!-- Vessel Selector -->
+            <Border Grid.Row="1" 
+                    Background="White" 
+                    CornerRadius="8" 
+                    Padding="16"
+                    BorderBrush="{DynamicResource BorderPrimary}"
+                    BorderThickness="1"
+                    Margin="0,-8,0,0">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="\ud83d\udea2 Ch\u1ecdn t\u00e0u c\u1ea7n xem" 
+                               FontSize="14" 
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <ComboBox ItemsSource="{Binding Vessels}"
+                              SelectedItem="{Binding SelectedVessel}"
+                              MinWidth="300"
+                              PlaceholderText="Ch\u1ecdn t\u00e0u..."
+                              FontSize="14">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding VesselCode}" 
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBlue}"/>
+                                    <TextBlock Text="-"/>
+                                    <TextBlock Text="{Binding VesselName}" 
+                                               Foreground="{DynamicResource TextPrimary}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <!-- KPI Cards -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" ColumnSpacing="16">
+                
+                <!-- Total Trips -->
+                <Border Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="🚢 Tổng chuyến đi" 
+                                   FontSize="14" 
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock Text="{Binding TotalTrips}" 
+                                   FontSize="32" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource PrimaryBlue}"/>
+                        <TextBlock Text="Tổng số chuyến đã thực hiện" 
+                                   FontSize="12" 
+                                   Foreground="{DynamicResource TextTertiary}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Total Catch -->
+                <Border Grid.Column="1" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="🐟 Tổng sản lượng" 
+                                   FontSize="14" 
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock Text="{Binding TotalCatch}" 
+                                   FontSize="32" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource StatusSuccess}"/>
+                        <TextBlock Text="Năm hiện tại" 
+                                   FontSize="12" 
+                                   Foreground="{DynamicResource TextTertiary}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Violations -->
+                <Border Grid.Column="2" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="⚠️ Vi phạm" 
+                                   FontSize="14" 
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock Text="{Binding Violations}" 
+                                   FontSize="32" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource StatusWarning}"/>
+                        <TextBlock Text="Tổng số vi phạm" 
+                                   FontSize="12" 
+                                   Foreground="{DynamicResource TextTertiary}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Compliance Rate -->
+                <Border Grid.Column="3" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="✅ Tuân thủ" 
+                                   FontSize="14" 
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock Text="{Binding ComplianceRate}" 
+                                   FontSize="32" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource StatusSuccess}"/>
+                        <TextBlock Text="Tỷ lệ tuân thủ quy định" 
+                                   FontSize="12" 
+                                   Foreground="{DynamicResource TextTertiary}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Charts & Tables -->
+            <Grid Grid.Row="3" ColumnDefinitions="2*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="16">
+                
+                <!-- Catch by Species Chart -->
+                <Border Grid.Column="0" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1"
+                        MinHeight="300">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="📈 Sản lượng theo loại hải sản (Năm nay)" 
+                                   FontSize="16" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        
+                        <!-- LiveCharts Pie Chart -->
+                        <lvc:PieChart Series="{Binding CatchSeries}"
+                                      LegendPosition="Right"
+                                      Height="250"
+                                      Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Top Vessels -->
+                <Border Grid.Column="1" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="🏆 Top 5 Tàu Sản Lượng Cao" 
+                                   FontSize="14" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        
+                        <!-- Top Vessel 1 -->
+                        <Border Background="{DynamicResource BgTertiary}" Padding="12" CornerRadius="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <TextBlock Text="🥇" FontSize="20" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="KG-12345" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="Biển Đông 01" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="245 tấn" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Top Vessel 2 -->
+                        <Border Background="#F5F5F5" Padding="12" CornerRadius="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <TextBlock Text="🥈" FontSize="20" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="KG-12346" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="Hoàng Sa 02" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="198 tấn" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Top Vessel 3 -->
+                        <Border Background="#F5F5F5" Padding="12" CornerRadius="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <TextBlock Text="🥉" FontSize="20" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="KG-12347" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="Trường Sa 03" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="176 tấn" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Top Vessel 4 & 5 -->
+                        <Border Background="#F5F5F5" Padding="12" CornerRadius="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <TextBlock Text="4." FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="KG-12348" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="Phú Quý 04" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="154 tấn" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="#F5F5F5" Padding="12" CornerRadius="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <TextBlock Text="5." FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="KG-12349" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="Nam Du 05" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="142 tấn" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Recent Violations -->
+                <Border Grid.Row="1" Grid.ColumnSpan="2" 
+                        Background="White" 
+                        CornerRadius="8" 
+                        Padding="20"
+                        BorderBrush="{DynamicResource BorderPrimary}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="⚠️ Vi phạm gần đây" 
+                                   FontSize="16" 
+                                   FontWeight="Bold" 
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        
+                        <Border Background="{DynamicResource BgAlertWarning}" Padding="12" CornerRadius="6" BorderBrush="{DynamicResource StatusWarning}" BorderThickness="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                <TextBlock Text="⚠️" FontSize="20" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="12,0">
+                                    <TextBlock Text="Vi phạm ranh giới" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="KG-12350 - Biển Xanh 06" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" 
+                                          Text="12/12/2024" 
+                                          FontSize="12" 
+                                          Foreground="{DynamicResource TextSecondary}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,12,0"/>
+                                <Button Grid.Column="3" Content="Chi tiết" 
+                                        Foreground="{DynamicResource PrimaryBlue}"
+                                        Background="Transparent"
+                                        Padding="8,4" 
+                                        CornerRadius="4"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="{DynamicResource BgAlertError}" Padding="12" CornerRadius="6" BorderBrush="{DynamicResource StatusError}" BorderThickness="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                <TextBlock Text="🚫" FontSize="20" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Margin="12,0">
+                                    <TextBlock Text="Mất liên lạc VMS" FontWeight="Bold" FontSize="13"/>
+                                    <TextBlock Text="KG-12351 - Hải Vân 07" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" 
+                                          Text="11/12/2024" 
+                                          FontSize="12" 
+                                          Foreground="{DynamicResource TextSecondary}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,12,0"/>
+                                <Button Grid.Column="3" Content="Chi tiết" 
+                                        Foreground="{DynamicResource PrimaryBlue}"
+                                        Background="Transparent"
+                                        Padding="8,4" 
+                                        CornerRadius="4"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+        </ScrollViewer>
+        
+        <!-- Loading Overlay -->
+        <Border IsVisible="{Binding IsLoading}"
+                Background="#80000000"
+                ZIndex="999">
+            <StackPanel VerticalAlignment="Center" 
+                       HorizontalAlignment="Center"
+                       Spacing="12">
+                <TextBlock Text="⏳" FontSize="48" HorizontalAlignment="Center"/>
+                <TextBlock Text="Đang tải dữ liệu thống kê..." 
+                          FontSize="16" 
+                          Foreground="White"
+                          HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+        
+        <!-- Error Message -->
+        <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Background="{DynamicResource BgAlertError}"
+                BorderBrush="{DynamicResource StatusError}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                Margin="24"
+                VerticalAlignment="Top"
+                ZIndex="100">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <TextBlock Text="⚠️" FontSize="24" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" 
+                          Text="{Binding ErrorMessage}" 
+                          FontSize="14"
+                          Foreground="{DynamicResource StatusError}"
+                          TextWrapping="Wrap"
+                          VerticalAlignment="Center"/>
+                <Button Grid.Column="2"
+                       Command="{Binding RefreshCommand}"
+                       Content="Thử lại"
+                       Background="{DynamicResource StatusError}"
+                       Foreground="White"
+                       Padding="12,6"
+                       CornerRadius="4"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

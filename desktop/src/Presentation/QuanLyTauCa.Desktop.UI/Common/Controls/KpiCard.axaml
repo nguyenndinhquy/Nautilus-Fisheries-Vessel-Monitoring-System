@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:QuanLyTauCa.Desktop.UI.Common.Controls"
+             mc:Ignorable="d" d:DesignWidth="280" d:DesignHeight="140"
+             x:Class="QuanLyTauCa.Desktop.UI.Common.Controls.KpiCard"
+             x:DataType="controls:KpiCard"
+             x:CompileBindings="False"
+             x:Name="Root">
+    
+    <!-- KPI Card Component for Dashboard -->
+    <Border Background="White"
+            BorderBrush="{DynamicResource BorderPrimary}"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="20"
+            BoxShadow="0 2 8 0 #10000000">
+        
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- Icon & Title -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+                <!-- Icon -->
+                <Border Width="48" Height="48"
+                        Background="{Binding #Root.IconBackground}"
+                        CornerRadius="24">
+                    <Path Width="24" Height="24"
+                          Fill="{Binding #Root.IconColor}"
+                          Data="{Binding #Root.IconData}"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+                </Border>
+                
+                <!-- Title -->
+                <TextBlock Text="{Binding #Root.Title}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondary}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+            
+            <!-- Value -->
+            <TextBlock Grid.Row="1"
+                       Text="{Binding #Root.Value}"
+                       FontSize="36"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimary}"
+                       VerticalAlignment="Center"
+                       Margin="0,12,0,0"/>
+            
+            <!-- Trend/Status -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding #Root.TrendText}"
+                           FontSize="12"
+                           Foreground="{Binding #Root.TrendColor}"
+                           FontWeight="Medium"/>
+                <TextBlock Text="{Binding #Root.SubText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextTertiary}"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

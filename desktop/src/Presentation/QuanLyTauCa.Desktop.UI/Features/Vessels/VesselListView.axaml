@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:QuanLyTauCa.Desktop.UI.Features.Vessels"
+             xmlns:conv="using:QuanLyTauCa.Desktop.UI.Common.Converters"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="QuanLyTauCa.Desktop.UI.Features.Vessels.VesselListView"
+             x:DataType="vm:VesselListViewModel">
+
+    <UserControl.Resources>
+        <conv:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmptyConverter"/>
+        <conv:StatusColorConverter x:Key="StatusColorConverter"/>
+        <!-- Boolean to Visibility/Opactity Converters can be added here -->
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" Margin="24">
+
+        <!-- 1. Page Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Quản lý Tàu Cá" 
+                       FontSize="28" 
+                       FontWeight="Bold" 
+                       Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock Text="Theo dõi, quản lý thông tin và trạng thái hoạt động của tàu cá" 
+                       FontSize="14" 
+                       Foreground="{DynamicResource TextSecondary}" 
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- 2. Section Title -->
+        <TextBlock Grid.Row="1" 
+                   Text="Danh sách Tàu cá" 
+                   FontSize="18" 
+                   FontWeight="SemiBold" 
+                   Foreground="{DynamicResource TextPrimary}"
+                   Margin="0,0,0,12"/>
+
+        <!-- 3. Toolbar with Professional Layout -->
+        <Grid Grid.Row="2" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+            
+            <!-- Left: Search Box -->
+            <Border Grid.Column="0" 
+                    Background="White" 
+                    CornerRadius="6" 
+                    BorderBrush="#DDDDDD" 
+                    BorderThickness="1" 
+                    MaxWidth="400"
+                    Height="36"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center">
+                <TextBox Text="{Binding SearchText}"
+                         Watermark="Tìm kiếm theo tên hoặc mã tàu..." 
+                         BorderThickness="0" 
+                         Background="Transparent"
+                         VerticalAlignment="Center"
+                         VerticalContentAlignment="Center"
+                         Padding="10,0">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter"/>
+                    </TextBox.KeyBindings>
+                </TextBox>
+            </Border>
+
+            <!-- Right: Actions -->
+            <StackPanel Grid.Column="1" 
+                        Orientation="Horizontal" 
+                        Spacing="10"
+                        VerticalAlignment="Center">
+                
+                <!-- Sort Dropdown -->
+                <ComboBox ItemsSource="{Binding SortOptions}" 
+                          SelectedItem="{Binding SelectedSort}"
+                          MinWidth="150"
+                          Height="36"
+                          VerticalAlignment="Center"
+                          VerticalContentAlignment="Center"/>
+
+
+                <!-- Add Button -->
+                <Button Command="{Binding AddNewVesselCommand}"
+                        Background="{DynamicResource PrimaryBlue}" 
+                        Foreground="White"
+                        CornerRadius="6"
+                        Height="36"
+                        Padding="20,0"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsVisible="{Binding CanManageVessels}">
+                    <TextBlock Text="Đăng ký tàu mới" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 4. Content Area -->
+        <Panel Grid.Row="3">
+            <!-- Loading Indicator -->
+            <StackPanel IsVisible="{Binding IsLoading}" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Center" 
+                        Spacing="16">
+                <ProgressBar IsIndeterminate="True" Width="200"/>
+                <TextBlock Text="Đang tải dữ liệu..." HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+            
+            <!-- Error Message -->
+            <StackPanel HorizontalAlignment="Center" 
+                        VerticalAlignment="Center">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!IsLoading"/>
+                        <Binding Path="HasError"/>
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <TextBlock Text="⚠️" FontSize="48" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" Margin="0,16,0,0"/>
+                <Button Content="Thử lại" Command="{Binding LoadVesselsCommand}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+            </StackPanel>
+
+            <!-- GRID VIEW -->
+            <ScrollViewer>
+                <ScrollViewer.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!IsLoading"/>
+                        <Binding Path="ErrorMessage" Converter="{StaticResource StringIsNullOrEmptyConverter}"/>
+                        <Binding Path="IsGridView"/>
+                    </MultiBinding>
+                </ScrollViewer.IsVisible>
+                <ItemsControl ItemsSource="{Binding Vessels}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemWidth="280" ItemHeight="320"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="White" 
+                                    CornerRadius="8" 
+                                    Margin="0,0,16,16"
+                                    BoxShadow="0 2 4 0 #15000000"
+                                    BorderBrush="#EEEEEE"
+                                    BorderThickness="1">
+                                <Grid RowDefinitions="Auto, *, Auto">
+                                    
+                                    <!-- Card Header / Image Placeholder -->
+                                    <Panel Grid.Row="0" Height="140" Background="#F5F5F5">
+                                        <!-- Status Badge -->
+                                        <Border Background="{Binding Status, Converter={StaticResource StatusColorConverter}}" 
+                                                CornerRadius="4" 
+                                                Padding="8,4" 
+                                                HorizontalAlignment="Right" 
+                                                VerticalAlignment="Top" 
+                                                Margin="12">
+                                            <TextBlock Text="{Binding Status}" 
+                                                       Foreground="White" 
+                                                       FontSize="11" 
+                                                       FontWeight="SemiBold"/>
+                                        </Border>
+                                        <!-- Vessel Icon Placeholder -->
+                                        <TextBlock Text="🚢" FontSize="56" 
+                                                   HorizontalAlignment="Center" 
+                                                   VerticalAlignment="Center" 
+                                                   Opacity="0.3"/>
+                                    </Panel>
+
+                                    <!-- Card Content -->
+                                    <StackPanel Grid.Row="1" Margin="16" Spacing="8">
+                                        <TextBlock Text="{Binding VesselName}" 
+                                                   FontWeight="Bold"    
+                                                   FontSize="16"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="SĐK:" Foreground="{DynamicResource TextSecondary}" FontSize="13"/>
+                                            <TextBlock Text="{Binding VesselCode}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextPrimary}"/>
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="*,*" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Công suất" FontSize="11" Foreground="{DynamicResource TextTertiary}"/>
+                                                <TextBlock Text="{Binding EnginePowerHp, StringFormat='{}{0} CV'}" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Loại tàu" FontSize="11" Foreground="{DynamicResource TextTertiary}"/>
+                                                <TextBlock Text="{Binding VesselType}" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Card Actions -->
+                                    <Border Grid.Row="2" BorderBrush="#F0F0F0" BorderThickness="0,1,0,0" Padding="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Grid.Column="0" 
+                                                    Content="Chi tiết" 
+                                                    Background="Transparent" 
+                                                    Foreground="{DynamicResource PrimaryBlue}"
+                                                    HorizontalContentAlignment="Left"
+                                                    Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            
+                                            <Button Grid.Column="1" 
+                                                    Content="Xóa"
+                                                    Background="Transparent"
+                                                    Foreground="#D32F2F"
+                                                    Padding="12,6"
+                                                    Command="{Binding DataContext.DeleteVesselCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding DataContext.CanManageVessels, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+
+        <!-- 5. Pagination -->
+        <Border Grid.Row="4" 
+                Background="White" 
+                BorderBrush="#EEEEEE" 
+                BorderThickness="0,1,0,0" 
+                Padding="16,12">
+            <Grid ColumnDefinitions="Auto, *, Auto">
+                <TextBlock Text="{Binding TotalItems, StringFormat='Tổng số: {0} tàu'}" 
+                           VerticalAlignment="Center" 
+                           Foreground="{DynamicResource TextSecondary}"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding PreviousPageCommand}" 
+                            IsEnabled="{Binding HasPreviousPage}"
+                            Content="Trước"
+                            Background="Transparent"/>
+                    
+                    <TextBlock Text="{Binding CurrentPage}" 
+                               VerticalAlignment="Center" 
+                               FontWeight="Bold" 
+                               Margin="8,0"/>
+                    
+                    <Button Command="{Binding NextPageCommand}" 
+                            IsEnabled="{Binding HasNextPage}"
+                            Content="Sau"
+                            Background="Transparent"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>
