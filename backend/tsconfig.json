@@ -9,14 +9,8 @@
     "sourceMap": true,
     "declaration": true,
     "skipLibCheck": true,
-    "types": ["node"],
-    "baseUrl": "./",
-    "ignoreDeprecations": "6.0",
-    "paths": {
-      "@src/*": ["src/*"]
-    }
+    "types": ["node"]
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }
-

@@ -8,9 +8,8 @@ generator client {
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // ============================================================
@@ -21,7 +20,7 @@ enum UserRole {
   admin
   government
   fleet_owner
-  fisherman
+  captain
 }
 
 enum VesselStatus {
@@ -39,8 +38,10 @@ enum CertificateStatus {
 
 enum TripStatus {
   planned
+  awaiting_approval
   approved
   in_progress
+  returning
   completed
   cancelled
 }
@@ -52,9 +53,9 @@ enum ApprovalStatus {
 }
 
 enum SyncStatus {
-  synced
-  pending
-  conflict
+  success
+  partial_error
+  failed
 }
 
 enum DeviceStatus {
@@ -167,6 +168,7 @@ enum ComplianceStatus {
 model User {
   id                   String    @id @default(uuid()) @db.Uuid
   username             String    @unique @db.VarChar(50)
+  fullName             String?   @map("full_name") @db.VarChar(100)
   passwordHash         String    @map("password_hash") @db.VarChar(255)
   email                String?   @db.VarChar(100)
   phone                String?   @db.VarChar(20)
@@ -198,6 +200,8 @@ model User {
   generatedReports     ComplianceReport[]   @relation("ReportGenerator")
   updatedSettings      SystemSettings[]     @relation("SettingUpdater")
   createdFishingLogs   FishingLog[]         @relation("FishingLogCreator")
+  captainAssignments   VesselCaptainAssignment[] @relation("CaptainAssignments")
+  createdAssignments   VesselCaptainAssignment[] @relation("AssignmentCreator")
 
   @@map("users")
 }
@@ -231,8 +235,31 @@ model Vessel {
   offlineQueues      OfflineQueue[]
   syncLogs           SyncLog[]
   complianceReports  ComplianceReport[]
+  captainAssignments VesselCaptainAssignment[]
 
   @@map("vessels")
+}
+
+model VesselCaptainAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  vesselId    String    @map("vessel_id") @db.Uuid
+  captainId   String    @map("captain_id") @db.Uuid
+  joinDate    DateTime  @map("join_date") @db.Date
+  leaveDate   DateTime? @map("leave_date") @db.Date
+  isActive    Boolean   @default(true) @map("is_active")
+  assignedBy  String?   @map("assigned_by") @db.Uuid
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  vessel      Vessel    @relation(fields: [vesselId], references: [id], onDelete: Cascade)
+  captain     User      @relation("CaptainAssignments", fields: [captainId], references: [id])
+  assigner    User?     @relation("AssignmentCreator", fields: [assignedBy], references: [id])
+
+  @@index([vesselId, isActive])
+  @@index([captainId, isActive])
+  @@map("vessel_captain_assignments")
 }
 
 model Certificate {
@@ -357,7 +384,7 @@ model FishingLog {
   waterTemperatureC    Decimal?    @map("water_temperature_c") @db.Decimal(4, 1)
   photoUrl             String?     @map("photo_url") @db.Text
   notes                String?     @db.Text
-  syncStatus           SyncStatus  @default(pending) @map("sync_status")
+  syncStatus           QueueStatus @default(pending) @map("sync_status")
   clientTimestamp      DateTime?   @map("client_timestamp") @db.Timestamptz
   serverTimestamp      DateTime    @default(now()) @map("server_timestamp") @db.Timestamptz
   createdBy            String?     @map("created_by") @db.Uuid
@@ -491,7 +518,7 @@ model Document {
   tripId           String?         @map("trip_id") @db.Uuid
   documentType     String          @map("document_type") @db.VarChar(50)
   documentNumber   String?         @map("document_number") @db.VarChar(50)
-  fileUrl          String          @map("file_url") @db.Text
+  fileUrl          String?         @map("file_url") @db.Text
   fileName         String?         @map("file_name") @db.VarChar(255)
   fileSizeBytes    BigInt?         @map("file_size_bytes")
   mimeType         String?         @map("mime_type") @db.VarChar(100)
@@ -675,17 +702,20 @@ model OfflineQueue {
 }
 
 model SyncLog {
-  id                 String   @id @default(uuid()) @db.Uuid
-  userId             String   @map("user_id") @db.Uuid
-  vesselId           String   @map("vessel_id") @db.Uuid
-  syncTime           DateTime @map("sync_time") @db.Timestamptz
-  recordsUploaded    Int      @default(0) @map("records_uploaded")
-  recordsDownloaded  Int      @default(0) @map("records_downloaded")
-  conflictsDetected  Int      @default(0) @map("conflicts_detected")
-  syncDurationMs     Int?     @map("sync_duration_ms")
-  deviceInfo         Json?    @map("device_info") @db.JsonB
-  appVersion         String?  @map("app_version") @db.VarChar(20)
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id                 String      @id @default(uuid()) @db.Uuid
+  userId             String      @map("user_id") @db.Uuid
+  vesselId           String      @map("vessel_id") @db.Uuid
+  startedAt          DateTime    @default(now()) @map("started_at") @db.Timestamptz
+  completedAt        DateTime?   @map("completed_at") @db.Timestamptz
+  status             SyncStatus  @default(failed)
+  recordsProcessed   Int         @default(0) @map("records_processed")
+  fishingLogsCount   Int         @default(0) @map("fishing_logs_count")
+  vmsPositionsCount  Int         @default(0) @map("vms_positions_count")
+  errorMessage       String?     @map("error_message") @db.Text
+  lastSyncTime       DateTime?   @map("last_sync_time") @db.Timestamptz
+  deviceInfo         Json?       @map("device_info") @db.JsonB
+  appVersion         String?     @map("app_version") @db.VarChar(20)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
 
   // Relations
   user               User     @relation(fields: [userId], references: [id])

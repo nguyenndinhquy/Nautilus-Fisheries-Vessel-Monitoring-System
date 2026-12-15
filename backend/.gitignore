@@ -13,7 +13,7 @@ dist/
 *.js.map
 
 # === Environment Variables & Secrets ===
-.env
+#.env
 .env.*
 !.env.example
 !.env.sample
@@ -152,3 +152,32 @@ swagger-output.json
 api-docs.json
 swagger.yaml
 swagger.yml
+
+
+# Dependencies
+/node_modules
+
+# Build output
+/dist
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE / OS specific
+.DS_Store
+.vscode/
+
+# Project documentation
+AI_CONTEXT.md
+TODO.md
+SYSTEM_OVERVIEW.md
+errors.md
+acc.md
+docs/

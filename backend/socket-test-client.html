@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FVMMS Socket.io Test Client</title>
+    <script src="https://cdn.socket.io/4.7.0/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        textarea {
+            font-family: monospace;
+            resize: vertical;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        .status.disconnected {
+            background: #e74c3c;
+            color: white;
+        }
+        .status.connected {
+            background: #27ae60;
+            color: white;
+        }
+        .log {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-left: 3px solid #3498db;
+            padding-left: 10px;
+        }
+        .log-entry.error {
+            border-left-color: #e74c3c;
+            color: #e74c3c;
+        }
+        .log-entry.success {
+            border-left-color: #27ae60;
+            color: #2ecc71;
+        }
+        .log-entry.alert {
+            border-left-color: #f39c12;
+            color: #f39c12;
+        }
+        .timestamp {
+            color: #95a5a6;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚢 FVMMS Socket.io Test Client</h1>
+        <p class="subtitle">Real-Time Notification System Testing</p>
+
+        <div id="status" class="status disconnected">
+            ⚫ Disconnected
+        </div>
+
+        <div class="section">
+            <label for="serverUrl">Server URL:</label>
+            <input type="text" id="serverUrl" value="http://localhost:4000" placeholder="http://localhost:4000">
+        </div>
+
+        <div class="section">
+            <label for="jwtToken">JWT Token (from login):</label>
+            <textarea id="jwtToken" rows="4" placeholder="Paste your JWT token here..."></textarea>
+            <small style="color: #7f8c8d;">Get this from the Authorization header after logging in via /api/auth/login</small>
+        </div>
+
+        <div class="section">
+            <button id="connectBtn" onclick="connect()">🔌 Connect</button>
+            <button id="disconnectBtn" onclick="disconnect()" disabled>❌ Disconnect</button>
+            <button onclick="sendPing()" id="pingBtn" disabled>📡 Send Ping</button>
+            <button onclick="clearLog()">🗑️ Clear Log</button>
+        </div>
+
+        <div class="section">
+            <label>Event Log:</label>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        let socket = null;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatus(connected) {
+            const statusDiv = document.getElementById('status');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const pingBtn = document.getElementById('pingBtn');
+
+            if (connected) {
+                statusDiv.className = 'status connected';
+                statusDiv.innerHTML = '🟢 Connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                pingBtn.disabled = false;
+            } else {
+                statusDiv.className = 'status disconnected';
+                statusDiv.innerHTML = '⚫ Disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                pingBtn.disabled = true;
+            }
+        }
+
+        function connect() {
+            const serverUrl = document.getElementById('serverUrl').value;
+            const token = document.getElementById('jwtToken').value.trim();
+
+            if (!token) {
+                log('❌ Please provide a JWT token', 'error');
+                return;
+            }
+
+            log(`🔄 Connecting to ${serverUrl}...`);
+
+            socket = io(serverUrl, {
+                auth: {
+                    token: token
+                }
+            });
+
+            socket.on('connect', () => {
+                log('✅ Connected successfully!', 'success');
+                updateStatus(true);
+            });
+
+            socket.on('connection_success', (data) => {
+                log(`✅ Connection confirmed! User ID: ${data.userId}`, 'success');
+                log(`📍 Joined rooms: ${data.rooms.join(', ')}`, 'success');
+            });
+
+            socket.on('alert_new', (payload) => {
+                log(`🚨 NEW ALERT RECEIVED:`, 'alert');
+                log(`   ID: ${payload.id}`, 'alert');
+                log(`   Title: ${payload.title}`, 'alert');
+                log(`   Message: ${payload.message}`, 'alert');
+                log(`   Severity: ${payload.severity}`, 'alert');
+                log(`   Type: ${payload.type}`, 'alert');
+                if (payload.vesselId) log(`   Vessel: ${payload.vesselId}`, 'alert');
+            });
+
+            socket.on('alert_critical', (payload) => {
+                log(`🔴 CRITICAL ALERT RECEIVED:`, 'alert');
+                log(`   ID: ${payload.id}`, 'alert');
+                log(`   Title: ${payload.title}`, 'alert');
+                log(`   Message: ${payload.message}`, 'alert');
+                log(`   Severity: ${payload.severity}`, 'alert');
+            });
+
+            socket.on('disconnect', (reason) => {
+                log(`❌ Disconnected: ${reason}`, 'error');
+                updateStatus(false);
+            });
+
+            socket.on('connect_error', (error) => {
+                log(`❌ Connection error: ${error.message}`, 'error');
+                updateStatus(false);
+            });
+        }
+
+        function disconnect() {
+            if (socket) {
+                socket.disconnect();
+                log('🔌 Disconnected by user');
+                updateStatus(false);
+            }
+        }
+
+        function sendPing() {
+            if (socket && socket.connected) {
+                socket.emit('ping');
+                log('📡 Ping sent to server');
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Initial log
+        log('👋 Welcome to FVMMS Socket.io Test Client');
+        log('ℹ️ Enter your JWT token and click Connect to start');
+    </script>
+</body>
+</html>

@@ -1,22 +1,34 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError, ZodIssue } from 'zod';
+import { z, ZodObject } from 'zod';
 
-export const validate = (schema: ZodSchema<any>) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    try {
-      schema.parse(req.body);
-      next();
-    } catch (err: unknown) {
-      if (err instanceof ZodError) {
-        const issues: ZodIssue[] = err.issues;
-        const messages = issues.map((e) => e.message).join(', ');
-        return res.status(400).json({
-          success: false,
-          error: { code: 'VALIDATION_ERROR', message: messages, details: issues },
-        });
-      }
-      // Pass on other kinds of errors
-      next(err as Error);
-    }
-  };
+export const validate = (schema: ZodObject<any>) => {
+	return (req: Request, _res: Response, next: NextFunction) => {
+		// Sử dụng safeParse để không ném lỗi, thay vào đó trả về một đối tượng kết quả.
+		const result = schema.safeParse({
+			body: req.body,
+			query: req.query,
+			params: req.params,
+		});
+
+		// Nếu validation thất bại, chuyển lỗi Zod cho middleware xử lý lỗi toàn cục.
+		if (!result.success) {
+			return next(result.error);
+		}
+
+		if (result.data) {
+			req.body = result.data.body;
+			req.query = result.data.query as any;
+			req.params = result.data.params as any;
+		}
+		next();
+	};
 };
+
+export const passthroughObject = z.object({}).passthrough();
+
+export const requestSchema = <T extends z.ZodTypeAny>(body: T) =>
+  z.object({
+    body,
+    query: passthroughObject,
+    params: passthroughObject,
+  });

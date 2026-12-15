@@ -1,185 +1,221 @@
+import crypto from 'crypto';
 import { Prisma, UserRole } from '@prisma/client';
 import prisma from '../../core/config/db.config';
+import AppError from '../../core/errors/AppError';
 import { hashPassword, comparePassword } from '../../core/utils/hash.util';
-import { generateToken, generateRefreshToken, verifyRefreshToken } from '../../core/utils/jwt.util';
-import crypto from 'crypto';
+import { generateTokenPair, verifyRefreshToken as verifyRefresh } from '../../core/utils/jwt.util';
+import { createAuthRepository } from './auth.repository.revised';
+import { sendPasswordResetEmail } from '../../core/services/notification.service';
+import {
+  RegisterBody,
+  LoginBody,
+  RefreshTokenBody,
+  ForgotPasswordBody,
+  ResetPasswordBody,
+  ChangePasswordBody,
+} from './auth.validation';
 
-const transformPrismaError = (error: unknown): Error => {
-  if (error instanceof Prisma.PrismaClientInitializationError) {
-    const dbError = new Error(
-      'Database connection failed. Please ensure the database server is running.',
-    );
-    (dbError as Error & { status?: number }).status = 503;
-    return dbError;
+type TokenPair = { accessToken: string; refreshToken: string };
+
+/*Helpers*/
+function safeUser(user: any) {
+  if (!user) return null;
+  const { passwordHash, resetPasswordToken, resetPasswordExpires, refreshToken, ...rest } = user;
+  return rest;
+}
+
+/*Register*/
+export const register = async (payload: RegisterBody) => {
+  const { username, password, email, phone, role, isActive } = payload;
+
+  // Pre-check unique
+  const repo = createAuthRepository();
+  const exists = await repo.existsUserByUsernameEmailOrPhone(
+    username,
+    email ?? null,
+    phone ?? null,
+  );
+  if (exists) {
+    throw new AppError('Tên đăng nhập / email / số điện thoại đã tồn tại', 409);
   }
 
-  return error instanceof Error ? error : new Error(String(error));
-};
+  const passwordHash = await hashPassword(password);
 
-export const registerUser = async (data: {
-  username: string;
-  password: string;
-  email: string;
-  phone: string;
-  role: UserRole;
-}) => {
+  let user, tokens: TokenPair;
   try {
-    const existingUser = await prisma.user.findUnique({ where: { username: data.username } });
-    if (existingUser) throw new Error('Username already exists');
+    const result = await prisma.$transaction(async (tx) => {
+      const r = createAuthRepository(tx);
 
-    const passwordHash = await hashPassword(data.password);
-    const user = await prisma.user.create({
-      data: {
-        username: data.username,
+      const created = await r.createUser({
+        username,
         passwordHash,
-        email: data.email,
-        phone: data.phone,
-        role: data.role,
-        isActive: true,
-      },
+        email: email ?? null,
+        phone: phone ?? null,
+        role: role ?? UserRole.fisherman,
+        isActive: isActive ?? true,
+      });
+
+      const tokenPair = generateTokenPair({ userId: created.id, role: created.role });
+      await r.updateRefreshToken(created.id, tokenPair.refreshToken);
+
+      return { user: created, tokens: tokenPair };
+    });
+    user = result.user;
+    tokens = result.tokens;
+  } catch (err: any) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError('Tên đăng nhập / email / số điện thoại đã tồn tại', 409);
+    }
+    throw err;
+  }
+
+  console.info(`[AUTH] Đăng ký thành công: username=${user.username}`);
+
+  return {
+    user: safeUser(user),
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+  };
+};
+
+/*Login*/
+export const login = async (payload: LoginBody) => {
+  const { username, email, password } = payload;
+
+  const repo = createAuthRepository();
+  const user = await repo.findUserByUsernameOrEmail(username, email);
+  if (!user) throw new AppError('Tên đăng nhập hoặc email không tồn tại', 401);
+
+  const match = await comparePassword(password, user.passwordHash as string);
+  if (!match) throw new AppError('Mật khẩu không đúng', 401);
+
+  const { tokens } = await prisma.$transaction(async (tx) => {
+    const r = createAuthRepository(tx);
+    const tokenPair = generateTokenPair({ userId: user.id, role: user.role });
+    await r.updateRefreshToken(user.id, tokenPair.refreshToken);
+    await r.updateLastLogin(user.id, new Date());
+    return { tokens: tokenPair };
+  });
+
+  console.info(`[AUTH] login success: ${user.username}`);
+
+  return {
+    user: safeUser(user),
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+  };
+};
+
+/*Refresh token*/
+export const refreshToken = async (body: RefreshTokenBody) => {
+  const { refreshToken: token } = body;
+  try {
+    const payload = verifyRefresh(token);
+    const userId = payload.userId as string;
+
+    const repo = createAuthRepository();
+    const user = await repo.findUserById(userId);
+    if (!user || user.refreshToken !== token) throw new AppError('Refresh token không hợp lệ', 401);
+
+    const { accessToken, refreshToken: newRefresh } = generateTokenPair({
+      userId,
+      role: user.role,
     });
 
-    return { userId: user.id, username: user.username, role: user.role };
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
-};
-
-export const loginUser = async (username: string, password: string) => {
-  try {
-    const user = await prisma.user.findUnique({ where: { username } });
-    if (!user || !user.isActive) throw new Error('Invalid credentials or account inactive');
-
-    const isMatch = await comparePassword(password, user.passwordHash);
-    if (!isMatch) throw new Error('Invalid credentials');
-
-    const token = generateToken({ userId: user.id, role: user.role });
-    const refreshToken = generateRefreshToken({ userId: user.id, role: user.role });
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { lastLogin: new Date(), refreshToken },
+    await prisma.$transaction(async (tx) => {
+      const r = createAuthRepository(tx);
+      await r.updateRefreshToken(userId, newRefresh);
     });
 
-    return {
-      token,
-      refreshToken,
-      user: { userId: user.id, username: user.username, email: user.email, role: user.role },
-    };
-  } catch (error) {
-    throw transformPrismaError(error);
+    return { accessToken, refreshToken: newRefresh };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError('Refresh token không hợp lệ hoặc đã hết hạn', 401);
   }
 };
 
-export const logoutUser = async (userId: string) => {
-  try {
-    await prisma.user.update({ where: { id: userId }, data: { refreshToken: null } });
-  } catch (error) {
-    throw transformPrismaError(error);
+/*Forgot password*/
+export const forgotPassword = async (payload: ForgotPasswordBody) => {
+  const { email, username } = payload;
+  const repo = createAuthRepository();
+  const user = await repo.findUserByUsernameOrEmail(username, email);
+  if (!user) {
+    console.warn(`[AUTH] Yêu cầu reset pass cho user không tồn tại: ${username}/${email}`);
+    return;
   }
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60); // 1 giờ
+  await repo.setResetPasswordToken(user.id, resetToken, expiresAt);
+
+  // Tại đây có thể gửi email nếu đã cấu hình NotificationService; hiện tại chỉ log.
+  console.info(`[AUTH] Tạo reset token cho userId=${user.id}`);
+  // BƯỚC CẦN THÊM:
+  if (user.email) {
+    try {
+      await sendPasswordResetEmail(user.email, user.username, resetToken);
+      console.info(`[AUTH] Đã gửi email reset token cho userId=${user.id}`);
+    } catch (emailError) {
+      // Ghi log lỗi gửi email nhưng không làm hỏng request
+      console.error(`[AUTH] Lỗi gửi email reset cho userId=${user.id}:`, emailError);
+    }
+  } else {
+    console.warn(`[AUTH] User ${user.id} yêu cầu reset pass nhưng không có email.`);
+  }
+  return;
 };
 
-export const refreshToken = async (token: string) => {
-  try {
-    const decoded = verifyRefreshToken(token);
-    const user = await prisma.user.findFirst({
-      where: { id: decoded.userId, refreshToken: token },
-    });
+/*Reset password*/
+export const resetPassword = async (payload: ResetPasswordBody) => {
+  const { token, newPassword } = payload;
 
-    if (!user) throw new Error('Invalid refresh token');
+  const repo = createAuthRepository();
+  const user = await repo.findUserByResetToken(token);
+  if (!user) throw new AppError('Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
 
-    const newAccessToken = generateToken({ userId: user.id, role: user.role });
+  const passwordHash = await hashPassword(newPassword);
 
-    return { token: newAccessToken };
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
+  // Đổi mật khẩu và hủy mọi phiên refresh token hiện tại (bắt đăng nhập lại)
+  await prisma.$transaction(async (tx) => {
+    const r = createAuthRepository(tx);
+    await r.updatePassword(user.id, passwordHash);
+    await r.updateRefreshToken(user.id, null);
+  });
+
+  return;
 };
 
-export const getCurrentUser = async (userId: string) => {
-  try {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new Error('User not found');
-    const { passwordHash, refreshToken, resetPasswordToken, resetPasswordExpires, ...userWithoutSensitiveData } = user;
-    return userWithoutSensitiveData;
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
+/*Change password (user must be authenticated)*/
+export const changePassword = async (userId: string, payload: ChangePasswordBody) => {
+  const { currentPassword, newPassword } = payload;
+
+  const repo = createAuthRepository();
+  const user = await repo.findUserById(userId);
+  if (!user) throw new AppError('Người dùng không tồn tại', 404);
+
+  const match = await comparePassword(currentPassword, user.passwordHash as string);
+  if (!match) throw new AppError('Mật khẩu hiện tại không đúng', 401);
+
+  const passwordHash = await hashPassword(newPassword);
+  // Cập nhật mật khẩu và hủy refresh token để buộc đăng nhập lại
+  await prisma.$transaction(async (tx) => {
+    const r = createAuthRepository(tx);
+    await r.updatePassword(userId, passwordHash);
+    await r.updateRefreshToken(userId, null);
+  });
+  return;
 };
 
-export const changePassword = async (userId: string, oldPass: string, newPass: string) => {
-  try {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new Error('User not found');
-
-    const isMatch = await comparePassword(oldPass, user.passwordHash);
-    if (!isMatch) throw new Error('Incorrect old password');
-
-    const passwordHash = await hashPassword(newPass);
-    await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
+/*Logout*/
+export const logout = async (userId: string) => {
+  const repo = createAuthRepository();
+  await repo.updateRefreshToken(userId, null);
+  console.warn(`[AUTH] User logout thành công.`);
+  return;
 };
 
-export const updateProfile = async (userId: string, data: { email?: string; phone?: string }) => {
-  try {
-    const user = await prisma.user.update({ where: { id: userId }, data });
-    const { passwordHash, refreshToken, resetPasswordToken, resetPasswordExpires, ...userWithoutSensitiveData } = user;
-    return userWithoutSensitiveData;
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
-};
-
-export const forgotPassword = async (email: string) => {
-  try {
-    const user = await prisma.user.findFirst({ where: { email } });
-    if (!user) throw new Error('User with that email does not exist');
-
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-    const passwordResetExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { resetPasswordToken: passwordResetToken, resetPasswordExpires: passwordResetExpires },
-    });
-
-    // In a real app, you would send an email with the resetToken
-    console.log(`Password reset token for ${email}: ${resetToken}`);
-    return { message: 'Password reset token sent to email' };
-
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
-};  
-
-export const resetPassword = async (token: string, newPass: string) => {
-  try {
-    const resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
-
-    const user = await prisma.user.findFirst({
-      where: {
-        resetPasswordToken,
-        resetPasswordExpires: { gt: new Date() },
-      },
-    });
-
-    if (!user) throw new Error('Password reset token is invalid or has expired');
-
-    const passwordHash = await hashPassword(newPass);
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        passwordHash,
-        resetPasswordToken: null,
-        resetPasswordExpires: null,
-        refreshToken: null, // For security, log out from all devices
-      },
-    });
-  } catch (error) {
-    throw transformPrismaError(error);
-  }
+/*Get profile*/
+export const getProfile = async (userId: string) => {
+  const repo = createAuthRepository();
+  const user = await repo.findUserById(userId);
+  return safeUser(user);
 };
