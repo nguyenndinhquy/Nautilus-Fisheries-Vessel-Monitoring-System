@@ -5,7 +5,7 @@
 
 # === Dependencies ===
 node_modules/
-package-lock.json  # hoặc comment dòng này nếu muốn commit lock file
+
 
 # === Build Output (from tsconfig) ===
 dist/
