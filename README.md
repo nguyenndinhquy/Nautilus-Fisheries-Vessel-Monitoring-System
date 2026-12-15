@@ -1,94 +1,54 @@
-# Nautilus — Distributed Fisheries Vessel Monitoring System
+# 🌊 Nautilus: Fisheries Vessel Monitoring System
 
-**Nautilus** là hệ thống giám sát hành trình tàu cá (Vessel Monitoring System — VMS) theo kiến trúc phân tán. Repository này là **documentation hub**: không chứa mã nguồn, chỉ mô tả kiến trúc tổng thể và điều hướng đến các module.
+A fishing vessel monitoring and management system (FVMMS) for Vietnamese fisheries. Authorities follow vessels and
+trips, check fishing zones and IUU compliance, while captains plan trips and keep an electronic fishing logbook from
+their phone.
 
----
+> **This is a showcase page.** The source code (backend, desktop and mobile) is kept in private repositories.
+> The write-ups below explain the design, and the code is available on request.
 
-## Mục lục
+📖 **Read more:** [Project write-up](https://nguyenndinhquy.github.io/Blog/projects/nautilus/) ·
+[PostGIS schema for vessel telemetry](https://nguyenndinhquy.github.io/Blog/projects/fvmms-schema/)
 
-1. [Các module](#các-module)
-2. [Kiến trúc hệ thống](#kiến-trúc-hệ-thống)
-3. [Luồng dữ liệu](#luồng-dữ-liệu)
-4. [Tech stack](#tech-stack)
-5. [Bắt đầu](#bắt-đầu)
+## 🧩 Modules
 
----
-
-## Các module
-
-| Module | Vai trò | Công nghệ | Repository |
+| Module | Who uses it | What it does | Stack |
 | :-- | :-- | :-- | :-- |
-| **VMS-Virtual** | Mô phỏng thiết bị VMS trên tàu, phát vị trí dạng NMEA qua UDP | — | — |
-| **FVMMS-ETL** | Thu nhận, làm sạch và nạp dữ liệu vị trí vào cơ sở dữ liệu | — | — |
-| **Backend** | RESTful API, xử lý dữ liệu VMS, xác thực, truy vấn GIS | Node.js, PostgreSQL/PostGIS | [fvmms-backend](https://github.com/nguyenndinhquy/fvmms-backend) |
-| **Mobile App** | Giám sát tàu cho ngư dân, cảnh báo vùng cấm | Flutter / React Native | [fvmms-mobile](https://github.com/nguyenndinhquy/fvmms-mobile) |
-| **Dashboard** | Web quản trị: thống kê, quản lý đội tàu | React / Vue | [fvmms-desktop](https://github.com/nguyenndinhquy/fvmms-desktop) |
+| ⚙️ **Backend** | Desktop and mobile apps | REST API with auth and roles, vessels, crew, trips, fishing logs, geofences, violations, alerts, reports and offline sync | Node.js, Express, TypeScript, Prisma, PostgreSQL + PostGIS, Swagger |
+| 🖥 **Desktop** | Authorities and fleet owners | Monitoring dashboard and map, trip approval, reports, administration | .NET 9, Avalonia UI, MediatR, Mapsui |
+| 📱 **Mobile** | Captains and fishermen | Trip planning, fishing logbook, vessel and crew records, map and weather, notifications | Flutter, Bloc/Cubit, Dio, sqflite |
 
----
-
-## Kiến trúc hệ thống
+## 🏗 Architecture
 
 ```mermaid
-graph TD
-    subgraph "Data Source"
-        A[VMS-Virtual]
-    end
-
-    subgraph "Processing Layer"
-        B(FVMMS-ETL)
-        C[(PostgreSQL / PostGIS)]
-    end
-
-    subgraph "Service Layer"
-        D[Nautilus Backend]
-    end
-
-    subgraph "Consumer Layer"
-        E[Mobile App]
-        F[Web Dashboard]
-    end
-
-    A -->|UDP / NMEA| B
-    B -->|Clean data| C
-    C <-->|Spatial query| D
-    D -->|REST / WebSocket| E
-    D -->|REST / WebSocket| F
+graph LR
+    M[📱 Mobile<br/>Flutter] -->|REST + JWT| B[⚙️ Backend<br/>Express + Prisma]
+    D[🖥 Desktop<br/>Avalonia] -->|REST + JWT| B
+    B <--> P[(PostgreSQL<br/>+ PostGIS)]
 ```
 
----
+**How a trip flows**
 
-## Luồng dữ liệu
+1. A captain plans a trip on the phone: vessel, crew and fishing zone.
+2. The authority reviews it on the desktop and approves or rejects it.
+3. During the trip the crew records catches in the logbook. The app works offline and syncs when back in coverage.
+4. Vessel positions are checked against geofence zones. Boundary crossings become violations and alerts, which feed
+   the compliance reports.
 
-1. **VMS-Virtual** phát bản tin vị trí theo chuẩn NMEA qua giao thức UDP.
-2. **FVMMS-ETL** nhận bản tin, parse, loại bỏ dữ liệu lỗi và ghi vào **PostgreSQL/PostGIS**.
-3. **Backend** thực hiện truy vấn không gian (spatial query — truy vấn theo vị trí địa lý) như kiểm tra tàu xâm phạm vùng cấm, tra cứu hành trình.
-4. **Mobile App** và **Dashboard** nhận dữ liệu qua REST API và WebSocket (cập nhật thời gian thực).
+## 🔍 Highlights
 
----
+- **Data model:** 26 tables covering vessels, certificates, crew, trips, catches, VMS positions, geofence zones,
+  violations, weather and storm tracking, approvals, notifications, offline queue and audit log.
+- **Geospatial:** positions and zones are stored as PostGIS geometries (SRID 4326) and checked with spatial queries.
+- **Five roles:** `admin`, `government`, `fleet_owner`, `captain`, `fisherman`, enforced by JWT middleware.
+- **Offline first on mobile:** a local SQLite queue records changes at sea and replays them through a sync endpoint.
+- **Clean layering on desktop:** Clean Architecture with MediatR commands and queries behind an Avalonia MVVM UI.
 
-## Tech stack
+## 👥 Team
 
-| Lớp | Công nghệ |
-| :-- | :-- |
-| Database | PostgreSQL + PostGIS extension |
-| Backend | Node.js / FastAPI |
-| Mobile | Flutter / React Native |
-| Web Dashboard | React / Vue |
-| DevOps | Docker, GitHub Actions |
-
----
-
-## Bắt đầu
-
-Thứ tự khởi chạy để có hệ thống hoạt động đầy đủ:
-
-1. **Backend & Database** — làm theo hướng dẫn tại [fvmms-backend](https://github.com/nguyenndinhquy/fvmms-backend).
-2. **FVMMS-ETL** — khởi chạy pipeline nạp dữ liệu.
-3. **VMS-Virtual** — phát dữ liệu mẫu vào ETL.
-4. **Client** — chạy [Mobile App](https://github.com/nguyenndinhquy/fvmms-mobile) hoặc [Dashboard](https://github.com/nguyenndinhquy/fvmms-desktop) để xem kết quả.
-
-Hướng dẫn cài đặt chi tiết nằm trong README của từng repository.
+Built in 2025 by [Đình Quý](https://github.com/nguyenndinhquy) (backend, database, mobile and desktop), with
+[TruongHieuHuy](https://github.com/TruongHieuHuy) contributing to the desktop app.
 
 ---
 
-_Vietnam Fisheries Vessel Monitoring Project — 2025_
+Vietnam Fisheries Vessel Monitoring Project, 2025
