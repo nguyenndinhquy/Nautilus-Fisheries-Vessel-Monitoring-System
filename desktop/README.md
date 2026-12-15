@@ -2,9 +2,9 @@
 
 Cross-platform desktop client for **Nautilus / FVMMS**, a fishing vessel monitoring and management system.
 It is the workspace for authorities, administrators and fleet owners, and it talks to the
-[FVMMS backend](https://github.com/nguyenndinhquy/fvmms-backend) over its REST API.
+[FVMMS backend](../backend/) over its REST API.
 
-Project hub: [Nautilus-Fisheries-Vessel-Monitoring-System](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System)
+Part of the [Nautilus monorepo](../README.md).
 
 **Stack:** .NET 9 · Avalonia UI 11 · ReactiveUI · CommunityToolkit.Mvvm · MediatR · Mapsui + NetTopologySuite · LiveCharts · Polly
 
@@ -20,7 +20,7 @@ Project hub: [Nautilus-Fisheries-Vessel-Monitoring-System](https://github.com/ng
 ## Getting started
 
 Requirements: the [.NET 9 SDK](https://dotnet.microsoft.com/download) and a running
-[FVMMS backend](https://github.com/nguyenndinhquy/fvmms-backend#quick-start).
+[FVMMS backend](../backend/README.md#quick-start).
 
 ```bash
 dotnet restore QuanLyTauCa.sln

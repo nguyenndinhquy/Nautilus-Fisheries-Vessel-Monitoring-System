@@ -4,19 +4,22 @@ A fishing vessel monitoring and management system (FVMMS) for Vietnamese fisheri
 trips, check fishing zones and IUU compliance, while captains plan trips and keep an electronic fishing logbook from
 their phone.
 
-> **This is a showcase page.** The source code (backend, desktop and mobile) is kept in private repositories.
-> The write-ups below explain the design, and the code is available on request.
+[![Backend](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/backend.yml/badge.svg)](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/backend.yml)
+[![Desktop](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/desktop.yml/badge.svg)](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/desktop.yml)
+[![Mobile](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/mobile.yml/badge.svg)](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System/actions/workflows/mobile.yml)
 
 📖 **Read more:** [Project write-up](https://nguyenndinhquy.github.io/Blog/projects/nautilus/) ·
 [PostGIS schema for vessel telemetry](https://nguyenndinhquy.github.io/Blog/projects/fvmms-schema/)
 
 ## 🧩 Modules
 
-| Module | Who uses it | What it does | Stack |
+All three apps live in this repository:
+
+| Folder | Who uses it | What it does | Stack |
 | :-- | :-- | :-- | :-- |
-| ⚙️ **Backend** | Desktop and mobile apps | REST API with auth and roles, vessels, crew, trips, fishing logs, geofences, violations, alerts, reports and offline sync | Node.js, Express, TypeScript, Prisma, PostgreSQL + PostGIS, Swagger |
-| 🖥 **Desktop** | Authorities and fleet owners | Monitoring dashboard and map, trip approval, reports, administration | .NET 9, Avalonia UI, MediatR, Mapsui |
-| 📱 **Mobile** | Captains and fishermen | Trip planning, fishing logbook, vessel and crew records, map and weather, notifications | Flutter, Bloc/Cubit, Dio, sqflite |
+| ⚙️ [`backend/`](backend/) | Desktop and mobile apps | REST API with auth and roles, vessels, crew, trips, fishing logs, geofences, violations, alerts, reports and offline sync | Node.js, Express, TypeScript, Prisma, PostgreSQL + PostGIS, Swagger |
+| 🖥 [`desktop/`](desktop/) | Authorities and fleet owners | Monitoring dashboard and map, trip approval, reports, administration | .NET 9, Avalonia UI, MediatR, Mapsui |
+| 📱 [`mobile/`](mobile/) | Captains and fishermen | Trip planning, fishing logbook, vessel and crew records, map and weather, notifications | Flutter, Bloc/Cubit, Dio, sqflite |
 
 ## 🏗 Architecture
 
@@ -43,6 +46,25 @@ graph LR
 - **Five roles:** `admin`, `government`, `fleet_owner`, `captain`, `fisherman`, enforced by JWT middleware.
 - **Offline first on mobile:** a local SQLite queue records changes at sea and replays them through a sync endpoint.
 - **Clean layering on desktop:** Clean Architecture with MediatR commands and queries behind an Avalonia MVVM UI.
+
+## 🚀 Run it locally
+
+1. **Backend** (Node.js 20, Docker): start PostgreSQL + PostGIS, load the demo data and run the API on port 3000.
+
+   ```bash
+   cd backend
+   cp .env.example .env
+   docker compose up -d
+   npm install && npm run db:push && npm run db:seed
+   npm run dev
+   ```
+
+   API docs are served by Swagger; see [backend/README.md](backend/README.md#quick-start). The seed creates one demo
+   account per role, listed in [`backend/prisma/SEED_README.md`](backend/prisma/SEED_README.md).
+2. **Desktop** (.NET 9 SDK): `cd desktop && dotnet run --project src/Presentation/QuanLyTauCa.Desktop.UI`
+   ([details](desktop/README.md)).
+3. **Mobile** (Flutter): `cd mobile && flutter run` on an Android emulator, or add
+   `--dart-define=API_URL=http://<your-pc-ip>:3000` for a real phone ([details](mobile/README.md)).
 
 ## 👥 Team
 

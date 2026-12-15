@@ -174,7 +174,6 @@ app.*.map.json
 
 # === Generated Documentation ===
 doc/api/
-*.md
 
 # === Project Specific (FVMMS) ===
 # VMS test GPS data
@@ -228,4 +227,3 @@ test_screenshots/
 
 
 schema.prisma
-.github/

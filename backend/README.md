@@ -1,10 +1,10 @@
 # FVMMS Backend
 
 REST and WebSocket API for **Nautilus / FVMMS**, a fishing vessel monitoring and management system.
-It serves the [desktop app](https://github.com/nguyenndinhquy/fvmms-desktop) used by authorities and fleet owners,
-and the [mobile app](https://github.com/nguyenndinhquy/fvmms-mobile) used by captains and fishermen.
+It serves the [desktop app](../desktop/) used by authorities and fleet owners,
+and the [mobile app](../mobile/) used by captains and fishermen.
 
-Project hub: [Nautilus-Fisheries-Vessel-Monitoring-System](https://github.com/nguyenndinhquy/Nautilus-Fisheries-Vessel-Monitoring-System)
+Part of the [Nautilus monorepo](../README.md).
 
 **Stack:** Node.js · Express · TypeScript · Prisma · PostgreSQL + PostGIS · JWT · Zod · Socket.IO · Swagger
 
