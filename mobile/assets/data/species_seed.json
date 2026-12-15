@@ -1,0 +1,62 @@
+[
+  {
+    "code": "TUN",
+    "name": "Tuna",
+    "name_vi": "Cá ngừ",
+    "scientific_name": "Thunnus"
+  },
+  {
+    "code": "SKJ",
+    "name": "Skipjack Tuna",
+    "name_vi": "Cá ngừ sọc dưa",
+    "scientific_name": "Katsuwonus pelamis"
+  },
+  {
+    "code": "YFT",
+    "name": "Yellowfin Tuna",
+    "name_vi": "Cá ngừ vàng",
+    "scientific_name": "Thunnus albacares"
+  },
+  {
+    "code": "SWO",
+    "name": "Swordfish",
+    "name_vi": "Cá kiếm",
+    "scientific_name": "Xiphias gladius"
+  },
+  {
+    "code": "MAH",
+    "name": "Mahi-mahi",
+    "name_vi": "Cá nục",
+    "scientific_name": "Coryphaena hippurus"
+  },
+  {
+    "code": "SNP",
+    "name": "Red Snapper",
+    "name_vi": "Cá hồng",
+    "scientific_name": "Lutjanus campechanus"
+  },
+  {
+    "code": "GRP",
+    "name": "Grouper",
+    "name_vi": "Cá mú",
+    "scientific_name": "Epinephelus"
+  },
+  {
+    "code": "SQD",
+    "name": "Squid",
+    "name_vi": "Mực ống",
+    "scientific_name": "Loligo"
+  },
+  {
+    "code": "OCP",
+    "name": "Octopus",
+    "name_vi": "B\u1ea1ch tuộc",
+    "scientific_name": "Octopus vulgaris"
+  },
+  {
+    "code": "SHR",
+    "name": "Shrimp",
+    "name_vi": "Tôm",
+    "scientific_name": "Penaeus"
+  }
+]
