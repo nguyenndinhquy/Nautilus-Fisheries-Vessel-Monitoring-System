@@ -62,7 +62,7 @@ class _HomepageState extends State<Homepage> {
         BlocProvider(
           create: (context) => NotificationCubit(
             repository: NotificationRepository(
-              baseUrl: 'http://localhost:3000',
+              baseUrl: AppConfig.baseUrl,
             ),
           )..loadNotifications('default_user'),
         ),

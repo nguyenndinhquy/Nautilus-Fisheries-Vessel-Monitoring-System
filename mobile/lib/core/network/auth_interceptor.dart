@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:quanlytauca/core/config/app_config.dart';
 import 'package:quanlytauca/core/services/token_service.dart';
 
 /// Interceptor to automatically inject tokens and handle 401 errors with refresh logic
@@ -55,7 +56,7 @@ class AuthInterceptor extends Interceptor {
         }
 
         // Call refresh token API
-        final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:3000/api'));
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiUrl));
         final response = await dio.post(
           '/auth/refresh-token',
           data: {'refreshToken': refreshToken},
@@ -77,7 +78,7 @@ class AuthInterceptor extends Interceptor {
               'Bearer $newAccessToken';
 
           final retryDio = Dio(
-            BaseOptions(baseUrl: 'http://10.0.2.2:3000/api'),
+            BaseOptions(baseUrl: AppConfig.apiUrl),
           );
           final retryResponse = await retryDio.fetch(err.requestOptions);
 
@@ -113,7 +114,7 @@ class AuthInterceptor extends Interceptor {
     for (var options in _requestQueue) {
       try {
         options.headers['Authorization'] = 'Bearer $newAccessToken';
-        final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:3000/api'));
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiUrl));
         await dio.fetch(options);
       } catch (e) {
         print('❌ Failed to process queued request: $e');

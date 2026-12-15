@@ -1,3 +1,4 @@
+import 'package:quanlytauca/core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -14,7 +15,7 @@ class NotificationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => NotificationCubit(
-        repository: NotificationRepository(baseUrl: 'http://localhost:3000'),
+        repository: NotificationRepository(baseUrl: AppConfig.baseUrl),
       )..loadNotifications(userId),
       child: const _NotificationView(),
     );

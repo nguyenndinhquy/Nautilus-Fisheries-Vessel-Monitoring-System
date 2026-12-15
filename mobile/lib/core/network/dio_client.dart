@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:quanlytauca/core/config/app_config.dart';
 import 'package:quanlytauca/core/network/auth_interceptor.dart';
 
 /// Singleton Dio client for making HTTP requests
@@ -11,7 +12,7 @@ class DioClient {
   DioClient._internal() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: 'http://10.0.2.2:3000/api',
+        baseUrl: AppConfig.apiUrl,
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         headers: {
