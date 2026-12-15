@@ -66,11 +66,6 @@ graph LR
 3. **Mobile** (Flutter): `cd mobile && flutter run` on an Android emulator, or add
    `--dart-define=API_URL=http://<your-pc-ip>:3000` for a real phone ([details](mobile/README.md)).
 
-## 👥 Team
-
-Built in 2025 by [Đình Quý](https://github.com/nguyenndinhquy) (backend, database, mobile and desktop), with
-[TruongHieuHuy](https://github.com/TruongHieuHuy) contributing to the desktop app.
-
 ---
 
 Vietnam Fisheries Vessel Monitoring Project, 2025
